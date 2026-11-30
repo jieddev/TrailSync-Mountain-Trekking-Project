@@ -82,6 +82,12 @@ model User {
   // Terms of Use and Privacy Policy accepted at registration; null for accounts made before agreements existed.
   termsAcceptedAt           DateTime?
   termsVersion              String?
+  // Set when a coordinator deactivates the account (guides only, for now).
+  // Role-guarded routes refuse deactivated users; their history is kept.
+  deactivatedAt             DateTime?
+  deactivatedById           String?
+  deactivatedBy             User?              @relation("UserDeactivator", fields: [deactivatedById], references: [id], onDelete: SetNull)
+  deactivatedUsers          User[]             @relation("UserDeactivator")
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
   bookings                  Booking[]

@@ -65,6 +65,8 @@ The backend verifies the token with Firebase Admin, takes the Firebase UID from 
 
 Roles are `HIKER`, `GUIDE`, and `COORDINATOR`, stored on the backend. The frontend may use the role for navigation, but every protected endpoint checks the role itself; a hidden button is not authorization. Public registration always creates a `HIKER`. There is no endpoint for changing roles: an operator promotes an already-registered user from the backend with `npm run set-role -- <email> <ROLE>` (see `backend/README.md`).
 
+A coordinator can deactivate a guide's account (§7, guide account management). Every role-guarded endpoint, and `GET /api/v1/users/me`, refuses a deactivated account with `403 ACCOUNT_DEACTIVATED`. The check is made before the role check, and it applies even while the guide still holds an unexpired ID token.
+
 ### Changing the contract
 
 Any new or changed endpoint must be documented here in the same PR: method, path, auth, role, request, success response, and error codes. Renaming or removing a field that another layer depends on is a breaking change and must be agreed first; additive changes are preferred.
@@ -188,7 +190,7 @@ Returns the caller's profile. **Auth:** Bearer token. **Role:** any. (Also serve
 
 `age` is `null` for accounts made before registration asked for it; those accounts cannot book.
 
-Errors: `401 UNAUTHORIZED`, `404 PROFILE_NOT_FOUND` (valid Firebase account without a TrailSync profile), `500 INTERNAL_SERVER_ERROR`.
+Errors: `401 UNAUTHORIZED`, `403 ACCOUNT_DEACTIVATED` (a coordinator deactivated the account), `404 PROFILE_NOT_FOUND` (valid Firebase account without a TrailSync profile), `500 INTERNAL_SERVER_ERROR`.
 
 ---
 
@@ -581,6 +583,8 @@ How the queue works:
 2. Guides on a trek, by name.
 3. Off-duty guides, by name.
 
+Deactivated guides are left out (they also don't count in `GET /api/v1/coordinator/summary`).
+
 Errors: `401`, `403`, `404 PROFILE_NOT_FOUND`, `500`.
 
 ### `POST /api/v1/coordinator/guides/:guideId/availability`
@@ -589,7 +593,7 @@ Errors: `401`, `403`, `404 PROFILE_NOT_FOUND`, `500`.
 - `AVAILABLE` puts an off-duty guide at the **end** of the queue. A guide who is already `AVAILABLE` keeps their place.
 - `OFF_DUTY` removes the guide from the queue. Use it when the front guide is not at the office.
 
-Errors: `422 VALIDATION_ERROR` (`INVALID_STATUS`), `409 GUIDE_ON_TREK`, `404 GUIDE_NOT_FOUND`, `401`, `403`, `500`.
+Errors: `422 VALIDATION_ERROR` (`INVALID_STATUS`), `409 GUIDE_ON_TREK`, `409 GUIDE_DEACTIVATED` (reactivate the account first), `404 GUIDE_NOT_FOUND`, `401`, `403`, `500`.
 
 ### `GET /api/v1/guides/me`
 
@@ -672,6 +676,63 @@ Errors: `409 APPLICATION_NOT_PENDING`, `404 APPLICATION_NOT_FOUND`, `409 ACCOUNT
 **Role:** `COORDINATOR`. Optional body `{ "reason": "…" }`, at most 500 characters.
 
 Errors: `422 VALIDATION_ERROR` (`INVALID_REASON`, `TOO_LONG`), `409 APPLICATION_NOT_PENDING`, `404 APPLICATION_NOT_FOUND`.
+
+### Guide account management
+
+These endpoints are for approved guides (users with the `GUIDE` role). Other users return `404 GUIDE_NOT_FOUND`.
+- **Deactivating** is the normal way to remove a guide. It is reversible, and the guide's bookings, certificates, GPS points, incidents and analytics are kept.
+- **Permanent deletion** is allowed only for a guide with no history at all, for example one approved by mistake.
+
+Guide account representation:
+
+```json
+{
+  "id": "guide-id",
+  "fullName": "Ana Reyes",
+  "email": "ana@example.com",
+  "dutyStatus": "OFF_DUTY",
+  "createdAt": "2026-10-20T00:00:00.000Z",
+  "deactivatedAt": null,
+  "deactivatedBy": null,
+  "completedTreks": 4,
+  "canDelete": false
+}
+```
+
+`canDelete` is true when no booking, incident or GPS point refers to the guide.
+
+### `GET /api/v1/coordinator/guide-accounts`
+
+**Role:** `COORDINATOR`. Returns `{ "items": [...] }` with every guide, active and deactivated, sorted by name.
+
+### `PATCH /api/v1/coordinator/guide-accounts/:guideId`
+
+**Role:** `COORDINATOR`. Body: `{ "fullName": "…" }`. The name is trimmed, its inner spaces are collapsed, and it can be at most 150 characters. The email can't be changed, because it is the guide's Firebase sign-in. `200` returns the account.
+
+Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `TOO_LONG`), `404 GUIDE_NOT_FOUND`.
+
+### `POST /api/v1/coordinator/guide-accounts/:guideId/deactivate`
+
+**Role:** `COORDINATOR`. Runs under the guide queue lock and does the following:
+1. Sets the guide `OFF_DUTY`, which takes them out of the queue.
+2. Records `deactivatedAt` and `deactivatedBy`.
+3. Disables the guide's Firebase login and revokes its refresh tokens.
+
+`200` returns the account plus `loginDisabled`. `loginDisabled` is `false` when the Firebase call failed. The guide is still refused by the API in that case.
+
+Errors: `409 GUIDE_ON_TREK`, `409 ALREADY_DEACTIVATED`, `404 GUIDE_NOT_FOUND`.
+
+### `POST /api/v1/coordinator/guide-accounts/:guideId/reactivate`
+
+**Role:** `COORDINATOR`. Clears the deactivation and re-enables the Firebase login. The guide starts `OFF_DUTY` and reports in from the app as usual. `200` returns the account plus `loginEnabled`.
+
+Errors: `409 NOT_DEACTIVATED`, `404 GUIDE_NOT_FOUND`.
+
+### `DELETE /api/v1/coordinator/guide-accounts/:guideId`
+
+**Role:** `COORDINATOR`. Permanently deletes the guide's user, dispatch row, guide account request and Firebase login, so the email can apply again. `200` returns `{ "id", "loginDeleted" }`, where `loginDeleted` is `false` if the Firebase login could not be removed.
+
+Errors: `409 GUIDE_HAS_HISTORY` (deactivate instead), `404 GUIDE_NOT_FOUND`.
 
 ---
 

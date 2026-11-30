@@ -7,6 +7,11 @@ import {
   checkInBooking,
   completeTrek,
   confirmBooking,
+  deactivateGuide,
+  deleteGuide,
+  listGuideAccounts,
+  reactivateGuide,
+  renameGuide,
   resendCertificates,
   declineGuideApplication,
   getCoordinatorBooking,
@@ -297,5 +302,54 @@ describe('coordinator API', () => {
         body: JSON.stringify({ status: 'OFF_DUTY' }),
       },
     ])
+  })
+
+  it('manages guide accounts', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async () =>
+        jsonResponse({ items: [], id: 'guide-1' }, 200),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    const base = 'http://localhost:3000/api/v1/coordinator/guide-accounts'
+    const auth = { Authorization: 'Bearer private-token' }
+
+    await expect(listGuideAccounts('private-token')).resolves.toEqual([])
+    await renameGuide('private-token', 'guide-1', 'Ana Reyes')
+    await deactivateGuide('private-token', 'guide-1')
+    await reactivateGuide('private-token', 'guide-1')
+    await deleteGuide('private-token', 'guide-1')
+
+    expect(fetchMock.mock.calls).toEqual([
+      [base, { method: 'GET', headers: auth }],
+      [
+        `${base}/guide-1`,
+        {
+          method: 'PATCH',
+          headers: { ...auth, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fullName: 'Ana Reyes' }),
+        },
+      ],
+      [`${base}/guide-1/deactivate`, { method: 'POST', headers: auth }],
+      [`${base}/guide-1/reactivate`, { method: 'POST', headers: auth }],
+      [`${base}/guide-1`, { method: 'DELETE', headers: auth }],
+    ])
+  })
+
+  it('surfaces the refusal code when a guide cannot be deleted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ error: { code: 'GUIDE_HAS_HISTORY' } }, 409),
+        ),
+    )
+    await expect(deleteGuide('private-token', 'guide-1')).rejects.toMatchObject(
+      {
+        status: 409,
+        code: 'GUIDE_HAS_HISTORY',
+      },
+    )
   })
 })

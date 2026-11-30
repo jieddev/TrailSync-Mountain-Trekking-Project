@@ -17,9 +17,9 @@ coordinatorSummaryRouter.get("/", async (request, response) => {
     const [bookingGroups, arrivingToday, guideGroups, nextUp, pendingApplications, openIncidents, activeRestrictions] = await Promise.all([
       prisma.booking.groupBy({ by: ["status", "downpaymentStatus"], _count: { _all: true } }),
       prisma.booking.count({ where: { status: "CONFIRMED", scheduledDate: today } }),
-      prisma.guide.groupBy({ by: ["dutyStatus"], where: { user: { role: "GUIDE" } }, _count: { _all: true } }),
+      prisma.guide.groupBy({ by: ["dutyStatus"], where: { user: { role: "GUIDE", deactivatedAt: null } }, _count: { _all: true } }),
       prisma.guide.findFirst({
-        where: { dutyStatus: "AVAILABLE", user: { role: "GUIDE" } },
+        where: { dutyStatus: "AVAILABLE", user: { role: "GUIDE", deactivatedAt: null } },
         select: { id: true, user: { select: { fullName: true } } },
         orderBy: [{ availableSince: "asc" }, { id: "asc" }],
       }),

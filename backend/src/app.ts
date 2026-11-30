@@ -13,6 +13,7 @@ import { asObject, validAge } from "./lib/validation.js";
 import { bookingsRouter } from "./routes/bookings.js";
 import { coordinatorAnalyticsRouter } from "./routes/coordinator-analytics.js";
 import { coordinatorBookingsRouter } from "./routes/coordinator-bookings.js";
+import { coordinatorGuideAccountsRouter } from "./routes/coordinator-guide-accounts.js";
 import { coordinatorGuideApplicationsRouter } from "./routes/coordinator-guide-applications.js";
 import { coordinatorGuidesRouter } from "./routes/coordinator-guides.js";
 import { coordinatorIncidentsRouter } from "./routes/coordinator-incidents.js";
@@ -47,6 +48,7 @@ app.use("/api/v1/coordinator/bookings", coordinatorBookingsRouter);
 app.use("/api/v1/guide-applications", guideApplicationsRouter);
 app.use("/api/v1/coordinator/guide-applications", coordinatorGuideApplicationsRouter);
 app.use("/api/v1/coordinator/guides", coordinatorGuidesRouter);
+app.use("/api/v1/coordinator/guide-accounts", coordinatorGuideAccountsRouter);
 app.use("/api/v1/coordinator/trail-restrictions", coordinatorTrailRestrictionsRouter);
 app.use("/api/v1/coordinator/incidents", coordinatorIncidentsRouter);
 app.use("/api/v1/coordinator/live-treks", coordinatorLiveTreksRouter);
@@ -217,6 +219,7 @@ app.get(["/users/me", "/api/v1/users/me"], requireFirebaseAuth, async (request, 
         email: true,
         age: true,
         role: true,
+        deactivatedAt: true,
       },
     });
 
@@ -235,7 +238,18 @@ app.get(["/users/me", "/api/v1/users/me"], requireFirebaseAuth, async (request, 
       });
     }
 
-    return response.status(200).json(user);
+    const { deactivatedAt, ...profile } = user;
+    if (deactivatedAt) {
+      return response.status(403).json({
+        error: {
+          code: "ACCOUNT_DEACTIVATED",
+          message: "This account has been deactivated. Contact the coordinator.",
+        },
+        requestId: requestId(request),
+      });
+    }
+
+    return response.status(200).json(profile);
   } catch (error) {
     log.error(
       { requestId: requestId(request), err: error },

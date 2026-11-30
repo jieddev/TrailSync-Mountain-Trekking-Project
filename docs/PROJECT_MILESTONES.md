@@ -114,6 +114,11 @@ Rules: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) §5.2–5.3, agreed in [`CHECK
 - [x] Coordinator web area in the same web app: one shared `/login`, then role-based redirects to the coordinator layout under `/coordinator/*`.
 - [x] Booking queue API (`GET /api/v1/coordinator/bookings`, `GET /api/v1/coordinator/bookings/:bookingId`) and review screens (`/coordinator/bookings`, `/coordinator/bookings/:bookingId`) that use the existing confirm endpoint.
 - [x] Guide account requests: guides apply from the guide app; coordinators approve or decline at `/coordinator/guide-applications`.
+- [x] Guide account management at `/coordinator/guide-accounts` ("Manage guides"):
+  - search, plus Active and Deactivated tabs
+  - edit a guide's name
+  - deactivate and reactivate: the account is blocked with `ACCOUNT_DEACTIVATED` and the Firebase login is disabled, while trek history is kept
+  - permanent delete, only for guides with no history
 - [x] Physical check-in on the scheduled Manila date (`POST …/check-in`, page `/coordinator/bookings/:bookingId/check-in`):
   - mark booked participants present or absent
   - add walk-ins up to 5 people in total

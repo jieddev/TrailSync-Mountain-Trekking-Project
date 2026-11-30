@@ -339,8 +339,19 @@ describe('GET /users/me', () => {
         email: true,
         age: true,
         role: true,
+        deactivatedAt: true,
       },
     });
+  });
+
+  it('refuses a deactivated account', async () => {
+    verifyIdToken.mockResolvedValue({ uid: 'firebase-guide-uid' } as never);
+    findUniqueUser.mockResolvedValue({ id: 'guide-user', role: 'GUIDE', deactivatedAt: new Date() } as never);
+
+    const response = await request(app).get('/users/me').set('Authorization', 'Bearer token');
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('ACCOUNT_DEACTIVATED');
   });
 
   it('rejects a request without a bearer token', async () => {

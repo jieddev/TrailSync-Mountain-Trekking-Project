@@ -252,3 +252,70 @@ export function setGuideAvailability(
     'Could not update this guide.',
   )
 }
+
+// Guide account management (deactivate, reactivate, rename, delete).
+export type GuideAccount = {
+  id: string
+  fullName: string
+  email: string
+  dutyStatus: GuideDutyStatus
+  createdAt: string
+  deactivatedAt: string | null
+  deactivatedBy: { id: string; fullName: string } | null
+  completedTreks: number
+  // Only a guide with no bookings, incidents or GPS history can be deleted.
+  canDelete: boolean
+}
+
+const guideAccountsPath = '/api/v1/coordinator/guide-accounts'
+const guideAccountPath = (guideId: string, action?: string) =>
+  `${guideAccountsPath}/${encodeURIComponent(guideId)}${action ? `/${action}` : ''}`
+
+// Every guide, active and deactivated, sorted by name.
+export async function listGuideAccounts(idToken: string) {
+  const { items } = await requestJson<{ items: GuideAccount[] }>(
+    guideAccountsPath,
+    { idToken },
+    'Could not load guide accounts.',
+  )
+  return items
+}
+
+export function renameGuide(
+  idToken: string,
+  guideId: string,
+  fullName: string,
+) {
+  return requestJson<GuideAccount>(
+    guideAccountPath(guideId),
+    { idToken, method: 'PATCH', body: { fullName } },
+    'Could not update the guide’s name.',
+  )
+}
+
+// loginDisabled is false when the Firebase login could not be disabled; the
+// guide is still refused by the API.
+export function deactivateGuide(idToken: string, guideId: string) {
+  return requestJson<GuideAccount & { loginDisabled: boolean }>(
+    guideAccountPath(guideId, 'deactivate'),
+    { idToken, method: 'POST' },
+    'Could not deactivate the guide.',
+  )
+}
+
+export function reactivateGuide(idToken: string, guideId: string) {
+  return requestJson<GuideAccount & { loginEnabled: boolean }>(
+    guideAccountPath(guideId, 'reactivate'),
+    { idToken, method: 'POST' },
+    'Could not reactivate the guide.',
+  )
+}
+
+// Permanent. Refused (GUIDE_HAS_HISTORY) once the guide has any trek history.
+export function deleteGuide(idToken: string, guideId: string) {
+  return requestJson<{ id: string; loginDeleted: boolean }>(
+    guideAccountPath(guideId),
+    { idToken, method: 'DELETE' },
+    'Could not delete the guide.',
+  )
+}

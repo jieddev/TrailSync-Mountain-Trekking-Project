@@ -18,11 +18,14 @@ export function requireRole(...roles: UserRole[]) {
     try {
       const profile = await prisma.user.findUnique({
         where: { firebaseUid: roleRequest.authUser.firebaseUid },
-        select: { id: true, fullName: true, role: true },
+        select: { id: true, fullName: true, role: true, deactivatedAt: true },
       });
       if (!profile) return fail(response, 404, "PROFILE_NOT_FOUND", "User profile was not found.");
+      // Checked here because an ID token stays valid for up to an hour after
+      // the Firebase login is disabled.
+      if (profile.deactivatedAt) return fail(response, 403, "ACCOUNT_DEACTIVATED", "This account has been deactivated. Contact the coordinator.");
       if (!roles.includes(profile.role)) return fail(response, 403, "FORBIDDEN", "You do not have access to this resource.");
-      roleRequest.profile = profile;
+      roleRequest.profile = { id: profile.id, fullName: profile.fullName, role: profile.role };
       return next();
     } catch (error) {
       request.log?.error({ requestId: request.id, err: error }, "Role lookup failed");

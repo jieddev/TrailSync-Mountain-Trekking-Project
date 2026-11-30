@@ -15,6 +15,7 @@ import CheckInPage from '../features/coordinator/pages/CheckInPage'
 import CoordinatorBookingDetailPage from '../features/coordinator/pages/CoordinatorBookingDetailPage'
 import CoordinatorDashboardPage from '../features/coordinator/pages/CoordinatorDashboardPage'
 import DispatchPage from '../features/coordinator/pages/DispatchPage'
+import GuideAccountsPage from '../features/coordinator/pages/GuideAccountsPage'
 import GuideApplicationsPage from '../features/coordinator/pages/GuideApplicationsPage'
 import GuideQueuePage from '../features/coordinator/pages/GuideQueuePage'
 import IncidentsPage from '../features/coordinator/pages/IncidentsPage'
@@ -185,6 +186,7 @@ export default function App() {
             <Route path="dispatch" element={<DispatchPage />} />
             <Route path="live-map" element={<LiveMapPage />} />
             <Route path="guides" element={<GuideQueuePage />} />
+            <Route path="guide-accounts" element={<GuideAccountsPage />} />
             <Route
               path="trail-restrictions"
               element={<TrailRestrictionsPage />}
