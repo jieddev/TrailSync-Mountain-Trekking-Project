@@ -16,7 +16,7 @@ coordinatorGuidesRouter.use(requireFirebaseAuth, requireRole("COORDINATOR"));
 // guides who are off duty.
 coordinatorGuidesRouter.get("/", async (request, response) => {
   try {
-    const guides = await prisma.guide.findMany({ where: { user: { role: "GUIDE" } }, select: guideSelect, orderBy: [{ availableSince: "asc" }, { id: "asc" }] });
+    const guides = await prisma.guide.findMany({ where: { user: { role: "GUIDE", deactivatedAt: null } }, select: guideSelect, orderBy: [{ availableSince: "asc" }, { id: "asc" }] });
     const queue = guides.filter((guide) => guide.dutyStatus === "AVAILABLE");
     const assigned = guides.filter((guide) => guide.dutyStatus === "ASSIGNED").sort(byName);
     const offDuty = guides.filter((guide) => guide.dutyStatus === "OFF_DUTY").sort(byName);

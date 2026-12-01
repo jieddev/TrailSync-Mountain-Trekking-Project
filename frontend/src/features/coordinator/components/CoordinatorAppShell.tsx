@@ -63,6 +63,7 @@ const navSections: { heading: string | null; items: NavItem[] }[] = [
         badge: (summary) => summary.guideApplications.pending,
         badgeLabel: 'pending',
       },
+      { to: '/coordinator/guide-accounts', label: 'Manage guides' },
     ],
   },
   {

@@ -66,9 +66,11 @@ export async function completeTrek(tx: Tx, bookingId: string, now = new Date()) 
 // A guide on an assigned trek cannot change state until the trek is completed.
 export async function setAvailability(tx: Tx, guideId: string, status: AvailabilityStatus, now = new Date()) {
   await lockGuideQueue(tx);
-  const guide = await tx.guide.findUnique({ where: { id: guideId }, select: { dutyStatus: true } });
+  const guide = await tx.guide.findUnique({ where: { id: guideId }, select: { dutyStatus: true, user: { select: { deactivatedAt: true } } } });
   if (!guide) return "GUIDE_NOT_FOUND" as const;
   if (guide.dutyStatus === "ASSIGNED") return "GUIDE_ON_TREK" as const;
+  // A deactivated guide stays off duty until a coordinator reactivates them.
+  if (guide.user.deactivatedAt) return "GUIDE_DEACTIVATED" as const;
   if (guide.dutyStatus !== status) {
     await tx.guide.update({ where: { id: guideId }, data: { dutyStatus: status, availableSince: status === "AVAILABLE" ? now : null } });
   }

@@ -64,7 +64,7 @@ describe("Coordinator guide queue", () => {
     ] as never);
     const response = await get("/api/v1/coordinator/guides");
     expect(response.status).toBe(200);
-    expect(findGuides).toHaveBeenCalledWith(expect.objectContaining({ where: { user: { role: "GUIDE" } }, orderBy: [{ availableSince: "asc" }, { id: "asc" }] }));
+    expect(findGuides).toHaveBeenCalledWith(expect.objectContaining({ where: { user: { role: "GUIDE", deactivatedAt: null } }, orderBy: [{ availableSince: "asc" }, { id: "asc" }] }));
     expect(response.body.items.map((item: any) => [item.fullName, item.dutyStatus, item.queuePosition])).toEqual([
       ["Pedro", "AVAILABLE", 1], ["Maria", "AVAILABLE", 2], ["Juan", "ASSIGNED", null], ["Ana", "OFF_DUTY", null], ["Carlo", "OFF_DUTY", null],
     ]);
@@ -73,7 +73,7 @@ describe("Coordinator guide queue", () => {
   });
 
   it("puts a guide who reports in at the end of the queue", async () => {
-    findGuide.mockResolvedValue({ dutyStatus: "OFF_DUTY" } as never);
+    findGuide.mockResolvedValue({ dutyStatus: "OFF_DUTY", user: { deactivatedAt: null } } as never);
     findGuideOrThrow.mockResolvedValue(guide("g-carlo", "Carlo", "AVAILABLE", since(5)) as never);
     countGuides.mockResolvedValue(3 as never);
     const response = await post("/api/v1/coordinator/guides/g-carlo/availability", { status: "AVAILABLE" });
@@ -84,24 +84,28 @@ describe("Coordinator guide queue", () => {
   });
 
   it("marks a guide off duty, and keeps the place of a guide who is already available", async () => {
-    findGuide.mockResolvedValueOnce({ dutyStatus: "AVAILABLE" } as never);
+    findGuide.mockResolvedValueOnce({ dutyStatus: "AVAILABLE", user: { deactivatedAt: null } } as never);
     findGuideOrThrow.mockResolvedValue(guide("g-pedro", "Pedro", "OFF_DUTY") as never);
     const offDuty = await post("/api/v1/coordinator/guides/g-pedro/availability", { status: "OFF_DUTY" });
     expect(offDuty.status).toBe(200);
     expect(offDuty.body.queuePosition).toBeNull();
     expect(updateGuide).toHaveBeenCalledWith({ where: { id: "g-pedro" }, data: { dutyStatus: "OFF_DUTY", availableSince: null } });
     updateGuide.mockClear();
-    findGuide.mockResolvedValueOnce({ dutyStatus: "AVAILABLE" } as never);
+    findGuide.mockResolvedValueOnce({ dutyStatus: "AVAILABLE", user: { deactivatedAt: null } } as never);
     findGuideOrThrow.mockResolvedValue(guide("g-pedro", "Pedro", "AVAILABLE", since(1)) as never);
     expect((await post("/api/v1/coordinator/guides/g-pedro/availability", { status: "AVAILABLE" })).status).toBe(200);
     expect(updateGuide).not.toHaveBeenCalled();
   });
 
   it("refuses to change a guide on an assigned trek, unknown guides, and invalid states", async () => {
-    findGuide.mockResolvedValueOnce({ dutyStatus: "ASSIGNED" } as never);
+    findGuide.mockResolvedValueOnce({ dutyStatus: "ASSIGNED", user: { deactivatedAt: null } } as never);
     const onTrek = await post("/api/v1/coordinator/guides/g-juan/availability", { status: "OFF_DUTY" });
     expect(onTrek.status).toBe(409);
     expect(onTrek.body.error.code).toBe("GUIDE_ON_TREK");
+    findGuide.mockResolvedValueOnce({ dutyStatus: "OFF_DUTY", user: { deactivatedAt: new Date() } } as never);
+    const deactivated = await post("/api/v1/coordinator/guides/g-juan/availability", { status: "AVAILABLE" });
+    expect(deactivated.status).toBe(409);
+    expect(deactivated.body.error.code).toBe("GUIDE_DEACTIVATED");
     findGuide.mockResolvedValueOnce(null);
     expect((await post("/api/v1/coordinator/guides/missing/availability", { status: "OFF_DUTY" })).status).toBe(404);
     const invalid = await post("/api/v1/coordinator/guides/g-juan/availability", { status: "ASSIGNED" });
@@ -135,7 +139,7 @@ describe("Guide self-service", () => {
   it("lets a guide report in for themselves, never for someone else", async () => {
     findGuide
       .mockResolvedValueOnce(guide("g-juan", "Juan", "OFF_DUTY") as never)
-      .mockResolvedValueOnce({ dutyStatus: "OFF_DUTY" } as never);
+      .mockResolvedValueOnce({ dutyStatus: "OFF_DUTY", user: { deactivatedAt: null } } as never);
     findGuideOrThrow.mockResolvedValue(guide("g-juan", "Juan", "AVAILABLE", since(9)) as never);
     const response = await post("/api/v1/guides/me/availability", { status: "AVAILABLE", guideId: "g-pedro" });
     expect(response.status).toBe(200);

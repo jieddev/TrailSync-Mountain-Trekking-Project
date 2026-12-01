@@ -18,6 +18,12 @@ const refusalMessages: Record<string, string> = {
   GUIDE_ON_TREK:
     'This guide is on an assigned trek. Complete the trek before changing their availability.',
   GUIDE_NOT_FOUND: 'This guide no longer exists.',
+  GUIDE_DEACTIVATED:
+    'This guide’s account is deactivated. Reactivate it in Manage guides first.',
+  ALREADY_DEACTIVATED: 'This guide’s account is already deactivated.',
+  NOT_DEACTIVATED: 'This guide’s account is already active.',
+  GUIDE_HAS_HISTORY:
+    'This guide has trek history, so the account can’t be deleted. Deactivate it instead.',
   TRAIL_RESTRICTED:
     'This trail is closed today. Lift the restriction in Trail restrictions before checking in or dispatching a guide.',
 }

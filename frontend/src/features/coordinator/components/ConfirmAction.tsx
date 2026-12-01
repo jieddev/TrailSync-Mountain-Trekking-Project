@@ -1,6 +1,10 @@
 import { useState, type ReactNode } from 'react'
 
-import { primaryButtonClass, secondaryButtonClass } from '../lib/ui'
+import {
+  dangerButtonClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../lib/ui'
 
 type ConfirmActionProps = {
   label: string
@@ -10,6 +14,8 @@ type ConfirmActionProps = {
   question: ReactNode
   onConfirm: () => Promise<void>
   fullWidth?: boolean
+  // 'danger' for destructive actions; 'secondary' for a quieter first button.
+  tone?: 'primary' | 'secondary' | 'danger'
 }
 
 // Two-step button: the first click asks, the second runs the action.
@@ -20,7 +26,11 @@ export default function ConfirmAction({
   question,
   onConfirm,
   fullWidth = false,
+  tone = 'primary',
 }: ConfirmActionProps) {
+  const confirmClass =
+    tone === 'danger' ? dangerButtonClass : primaryButtonClass
+  const openClass = tone === 'secondary' ? secondaryButtonClass : confirmClass
   const [isAsking, setIsAsking] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
 
@@ -37,7 +47,7 @@ export default function ConfirmAction({
   if (!isAsking) {
     return (
       <button
-        className={`${fullWidth ? 'w-full ' : ''}${primaryButtonClass}`}
+        className={`${fullWidth ? 'w-full ' : ''}${openClass}`}
         onClick={() => setIsAsking(true)}
         type="button"
       >
@@ -51,7 +61,7 @@ export default function ConfirmAction({
       <p className="text-sm leading-6 text-[#52675e]">{question}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
-          className={primaryButtonClass}
+          className={confirmClass}
           disabled={isBusy}
           onClick={() => void handleConfirm()}
           type="button"

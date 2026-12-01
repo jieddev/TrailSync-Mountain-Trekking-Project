@@ -106,7 +106,7 @@ describe("Coordinator summary", () => {
 
     expect(response.body.guides).toEqual({ available: 3, onTrek: 2, nextUp: { id: "guide-juan", fullName: "Juan" } });
     expect(frontGuide).toHaveBeenCalledWith(expect.objectContaining({
-      where: { dutyStatus: "AVAILABLE", user: { role: "GUIDE" } },
+      where: { dutyStatus: "AVAILABLE", user: { role: "GUIDE", deactivatedAt: null } },
       orderBy: [{ availableSince: "asc" }, { id: "asc" }],
     }));
   });
