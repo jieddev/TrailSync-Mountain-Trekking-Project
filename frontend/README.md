@@ -26,7 +26,7 @@ npm run dev
 
 ### Google Maps 3D preview
 
-The authenticated home page includes a Google Maps 3D preview for the
+The public home page and each trail page include a Google Maps 3D preview for the
 provisional Sulfatara and Mt. Malingatong trails. Their routes
 (`public/trails/sulfatara.kml`, `public/trails/mt-malingatong.kml`) are
 sections of the Wikiloc track in

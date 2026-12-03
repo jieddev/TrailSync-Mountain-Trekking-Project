@@ -62,7 +62,7 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 
 ## 3. Hiker home ✅
 
-- [x] Protected `/home` route with login redirects.
+- [x] Public `/home`: visitors browse without an account. Only the booking pages ask for a login, then return the hiker to the page they wanted.
 - [x] Responsive app shell, navigation, and booking entry point.
 - [x] Shows the TrailSync profile from `GET /api/v1/users/me`.
 - [x] Redesigned home: 3D Google Maps preview of Sulfatara and Mt. Malingatong (provisional KML), a next-trek card, a weather card, and trail cards.
@@ -86,7 +86,7 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 
 **Web: done**
 
-- [x] Trails page (`/trails`) from `GET /api/v1/trails`; each card links to the booking form with that trail preselected.
+- [x] Trails page (`/trails`) from `GET /api/v1/trails`; each card links to the trail's page (`/trails/:slug`) and to the booking form with that trail preselected. No login needed.
 - [x] Booking form (`/bookings/new`): pick a trail, date/time, owner age/address, up to 4 more participants (limit from the API package), payment option and receipt, waiver checkbox.
 - [x] Show price and downpayment returned by the API (never calculated in the browser).
 - [x] My bookings list (`/bookings`) and booking detail (`/bookings/:bookingId`) with status.

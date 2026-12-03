@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import type { ReturnState } from '../../../app/role-routes'
+
 type AuthPageLayoutProps = {
   children: ReactNode
   description: string
   formTitle: string
   footerPrompt: string
+  // Keeps the page to return to when switching between login and sign-up.
+  footerState: ReturnState
   footerText: string
   footerTo: string
   title: string
@@ -16,6 +20,7 @@ export default function AuthPageLayout({
   description,
   formTitle,
   footerPrompt,
+  footerState,
   footerText,
   footerTo,
   title,
@@ -26,7 +31,7 @@ export default function AuthPageLayout({
         <div className="lg:pt-0">
           <Link
             className="inline-flex rounded-sm text-[11px] font-bold uppercase tracking-[0.16em] text-[#008755] outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f7f7f1]"
-            to="/login"
+            to="/home"
           >
             TrailSync access
           </Link>
@@ -53,6 +58,7 @@ export default function AuthPageLayout({
             {footerPrompt}{' '}
             <Link
               className="font-bold text-[#007e4f] underline-offset-4 outline-none hover:text-[#005f3c] hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#008755]"
+              state={footerState}
               to={footerTo}
             >
               {footerText}

@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useAuth } from '../../../app/AuthContext'
+import { useProfile } from '../../../app/ProfileContext'
 import { listTrails, type Trail } from '../../../lib/trails-api'
 import { formatMoney } from '../../booking/lib/booking-form'
+import {
+  groupSizeLabel,
+  guideCountLabel,
+} from '../../booking/lib/trail-package'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import NextTrekCard from '../components/NextTrekCard'
 import TrailPreviewMap from '../components/TrailPreviewMap'
-import { useHikerProfile } from '../hiker-profile'
 import { TRAIL_PREVIEWS } from '../trail-previews'
 
 const primaryLinkClass =
@@ -29,7 +34,9 @@ function greeting(now = new Date()) {
 }
 
 export default function HikerHomePage() {
-  const profile = useHikerProfile()
+  const { user } = useAuth()
+  const profileState = useProfile()
+  const profile = profileState.status === 'loaded' ? profileState.profile : null
   const weather = useWeather()
   const [previewId, setPreviewId] = useState(TRAIL_PREVIEWS[0].id)
   const [trails, setTrails] = useState<Trail[]>([])
@@ -37,7 +44,8 @@ export default function HikerHomePage() {
     TRAIL_PREVIEWS.find((trail) => trail.id === previewId) ?? TRAIL_PREVIEWS[0]
   const trail = trails.find((item) => item.slug === preview.id)
   // Older accounts only have fullName, so fall back to its first word.
-  const firstName = profile.firstName ?? profile.fullName.trim().split(/\s+/)[0]
+  const firstName =
+    profile?.firstName ?? profile?.fullName.trim().split(/\s+/)[0]
 
   useEffect(() => {
     let isCurrent = true
@@ -63,20 +71,25 @@ export default function HikerHomePage() {
             id="welcome-title"
             className="font-serif text-4xl font-bold leading-tight tracking-[-0.045em] text-[#002d20] sm:text-5xl"
           >
-            {greeting()}, {firstName}
+            {user
+              ? `${greeting()}${firstName ? `, ${firstName}` : ''}`
+              : 'Find your next climb'}
           </h1>
           <p className="mt-2 max-w-xl text-base leading-7 text-[#52675e]">
-            Plan your next climb, check on your bookings, and see how the
-            mountain looks today.
+            {user
+              ? 'Plan your next climb, check on your bookings, and see how the mountain looks today.'
+              : 'Explore the trails, compare guided group packages, and check the weather. You only need an account when you’re ready to book.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link className={primaryLinkClass} to="/trails">
-            Book a trek
+            {user ? 'Book a trek' : 'Browse trails'}
           </Link>
-          <Link className={secondaryLinkClass} to="/bookings">
-            My bookings
-          </Link>
+          {user && (
+            <Link className={secondaryLinkClass} to="/bookings">
+              My bookings
+            </Link>
+          )}
         </div>
       </section>
 
@@ -128,22 +141,36 @@ export default function HikerHomePage() {
                   </>
                 )}
               </p>
+              {trail && (
+                <p className="mt-0.5 text-sm font-semibold text-[#173a2e]">
+                  {groupSizeLabel(trail.package)} ·{' '}
+                  {guideCountLabel(trail.package)}
+                </p>
+              )}
             </div>
-            <Link
-              className={primaryLinkClass}
-              to={
-                trail
-                  ? `/bookings/new?trailId=${encodeURIComponent(trail.id)}`
-                  : '/trails'
-              }
-            >
-              Book this trail
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                className={secondaryLinkClass}
+                to={`/trails/${encodeURIComponent(preview.id)}`}
+              >
+                View details
+              </Link>
+              <Link
+                className={primaryLinkClass}
+                to={
+                  trail
+                    ? `/bookings/new?trailId=${encodeURIComponent(trail.id)}`
+                    : '/trails'
+                }
+              >
+                Book this trail
+              </Link>
+            </div>
           </div>
         </section>
 
         <div className="grid gap-6">
-          <NextTrekCard />
+          {user && <NextTrekCard />}
           <WeatherCard compact state={weather} />
         </div>
       </div>
