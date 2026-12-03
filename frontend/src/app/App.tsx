@@ -1,13 +1,14 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import LoginPage from '../features/auth/pages/LoginPage'
 import RegisterPage from '../features/auth/pages/RegisterPage'
 import BookingDetailPage from '../features/booking/pages/BookingDetailPage'
 import BookingFormPage from '../features/booking/pages/BookingFormPage'
 import MyBookingsPage from '../features/booking/pages/MyBookingsPage'
+import TrailDetailPage from '../features/booking/pages/TrailDetailPage'
 import TrailsPage from '../features/booking/pages/TrailsPage'
 import CoordinatorLayout from '../features/coordinator/components/CoordinatorLayout'
 import BookingQueuePage from '../features/coordinator/pages/BookingQueuePage'
@@ -22,6 +23,7 @@ import IncidentsPage from '../features/coordinator/pages/IncidentsPage'
 import LiveMapPage from '../features/coordinator/pages/LiveMapPage'
 import TrailRestrictionsPage from '../features/coordinator/pages/TrailRestrictionsPage'
 import HikerLayout from '../features/home/components/HikerLayout'
+import RequireHiker from '../features/home/components/RequireHiker'
 import HikerHomePage from '../features/home/pages/HikerHomePage'
 import { AuthContext, type AuthState, useAuth } from './AuthContext'
 import { ProfileContext, type ProfileState, useProfile } from './ProfileContext'
@@ -29,6 +31,7 @@ import {
   coordinatorHomePath,
   hikerHomePath,
   homePathForRole,
+  returnPath,
 } from './role-routes'
 import { auth } from '../lib/firebase'
 import { ApiError, getCurrentUserProfile } from '../lib/users-api'
@@ -110,11 +113,11 @@ const loadingAccount = (
 )
 
 // Role checks here only choose what to show; the API enforces every role.
-function ProtectedHikerLayout() {
-  const { user, isLoading } = useAuth()
+// Open to visitors; the booking pages inside it add RequireHiker.
+function PublicHikerLayout() {
+  const { isLoading } = useAuth()
   const profile = useProfile()
   if (isLoading) return loadingAccount
-  if (!user) return <Navigate to="/login" replace />
   if (profile.status === 'loaded' && profile.profile.role === 'COORDINATOR')
     return <Navigate to={coordinatorHomePath} replace />
   return <HikerLayout />
@@ -132,10 +135,9 @@ function ProtectedCoordinatorLayout() {
 }
 
 function RoleHome() {
-  const { user, isLoading } = useAuth()
+  const { isLoading } = useAuth()
   const profile = useProfile()
   if (isLoading) return loadingAccount
-  if (!user) return <Navigate to="/login" replace />
   if (profile.status === 'loading') return loadingAccount
   return (
     <Navigate
@@ -151,8 +153,13 @@ function RoleHome() {
 
 function LoginRoute() {
   const { user, isLoading } = useAuth()
+  const location = useLocation()
   if (isLoading) return null
-  return user ? <Navigate to="/" replace /> : <LoginPage />
+  return user ? (
+    <Navigate to={returnPath(location.state)} replace />
+  ) : (
+    <LoginPage />
+  )
 }
 
 export default function App() {
@@ -162,15 +169,18 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route element={<ProtectedHikerLayout />}>
+          <Route element={<PublicHikerLayout />}>
             <Route path="/home" element={<HikerHomePage />} />
             <Route path="/trails" element={<TrailsPage />} />
-            <Route path="/bookings" element={<MyBookingsPage />} />
-            <Route path="/bookings/new" element={<BookingFormPage />} />
-            <Route
-              path="/bookings/:bookingId"
-              element={<BookingDetailPage />}
-            />
+            <Route path="/trails/:trailSlug" element={<TrailDetailPage />} />
+            <Route element={<RequireHiker />}>
+              <Route path="/bookings" element={<MyBookingsPage />} />
+              <Route path="/bookings/new" element={<BookingFormPage />} />
+              <Route
+                path="/bookings/:bookingId"
+                element={<BookingDetailPage />}
+              />
+            </Route>
           </Route>
           <Route path="/coordinator" element={<ProtectedCoordinatorLayout />}>
             <Route index element={<CoordinatorDashboardPage />} />

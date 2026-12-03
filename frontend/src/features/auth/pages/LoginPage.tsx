@@ -1,7 +1,8 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 
+import { returnPath, type ReturnState } from '../../../app/role-routes'
 import AuthFormField from '../components/AuthFormField'
 import AuthPageLayout from '../components/AuthPageLayout'
 import AuthSubmitButton from '../components/AuthSubmitButton'
@@ -20,15 +21,16 @@ const initialValues: LoginFormValues = {
   password: '',
 }
 
-type LoginNavigationState = {
+type LoginNavigationState = ReturnState & {
   email?: string
   successMessage?: string
 }
 
 export default function LoginPage() {
   const location = useLocation()
-  const navigate = useNavigate()
   const registrationState = location.state as LoginNavigationState | null
+  const from = returnPath(location.state)
+  const isBooking = from.startsWith('/bookings/new')
   const [values, setValues] = useState<LoginFormValues>({
     ...initialValues,
     email: registrationState?.email ?? '',
@@ -71,8 +73,7 @@ export default function LoginPage() {
         values.email.trim(),
         values.password,
       )
-      // "/" sends each role to its own area (see RoleHome in App.tsx).
-      navigate('/', { replace: true })
+      // LoginRoute in App.tsx leaves this page once the user is signed in.
     } catch (error) {
       const code = (error as { code?: string }).code
 
@@ -102,7 +103,10 @@ export default function LoginPage() {
       footerPrompt="New to TrailSync?"
       footerText="Create an account"
       footerTo="/register"
-      formTitle="Sign in to TrailSync."
+      footerState={{ from }}
+      formTitle={
+        isBooking ? 'Log in to book your trek.' : 'Sign in to TrailSync.'
+      }
       title="Welcome back to TrailSync."
     >
       <form className="space-y-3" noValidate onSubmit={handleSubmit}>

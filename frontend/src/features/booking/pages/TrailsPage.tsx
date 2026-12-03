@@ -6,7 +6,8 @@ import { listTrails, type Trail } from '../../../lib/trails-api'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailClosureNotice from '../components/TrailClosureNotice'
-import { formatMoney } from '../lib/booking-form'
+import TrailPackageDetails from '../components/TrailPackageDetails'
+import { trailPhotoUrl } from '../lib/trail-photos'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
 type TrailsState =
@@ -75,14 +76,18 @@ function TrailCard({
   trail: Trail
   closures: TrailClosure[]
 }) {
-  const hasFees =
-    trail.fees.garbage + trail.fees.environmental + trail.fees.entrancePerPerson >
-    0
-  const money = (amount: number) =>
-    formatMoney({ amount, currency: trail.package.price.currency })
+  const photoUrl = trailPhotoUrl(trail.slug)
 
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#d5e1da] bg-white p-6">
+      {photoUrl && (
+        <img
+          alt={`${trail.name} trail`}
+          className="mb-5 aspect-video w-full rounded-xl object-cover"
+          loading="lazy"
+          src={photoUrl}
+        />
+      )}
       <h2 className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]">
         {trail.name}
       </h2>
@@ -92,47 +97,22 @@ function TrailCard({
         </p>
       )}
       <TrailClosureNotice className="mt-4" closures={closures} />
-      <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[#e7ece8] pt-4 text-sm">
-        <div>
-          <dt className="font-semibold text-[#70857b]">Package price</dt>
-          <dd className="mt-1 text-lg font-bold text-[#173a2e]">
-            {formatMoney(trail.package.price)}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-[#70857b]">
-            Downpayment{hasFees && ' from'} (
-            {trail.paymentRequirement.downpaymentPercent}%)
-          </dt>
-          <dd className="mt-1 text-lg font-bold text-[#173a2e]">
-            {formatMoney(trail.paymentRequirement)}
-          </dd>
-        </div>
-        {hasFees && (
-          <div className="col-span-2">
-            <dt className="sr-only">Additional fees</dt>
-            <dd className="text-[#52675e]">
-              Plus {money(trail.fees.garbage)} garbage fee,{' '}
-              {money(trail.fees.environmental)} environmental fee and{' '}
-              {money(trail.fees.entrancePerPerson)} entrance fee per person
-            </dd>
-          </div>
-        )}
-        <div className="col-span-2">
-          <dt className="sr-only">Group size</dt>
-          <dd className="text-[#52675e]">
-            Up to {trail.package.maximumParticipants} participants ·{' '}
-            {trail.package.guideCount}{' '}
-            {trail.package.guideCount === 1 ? 'guide' : 'guides'}
-          </dd>
-        </div>
-      </dl>
-      <Link
-        className="mt-6 inline-flex self-start rounded-lg bg-[#477a69] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3a6457] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"
-        to={`/bookings/new?trailId=${encodeURIComponent(trail.id)}`}
-      >
-        Book this trail
-      </Link>
+      <TrailPackageDetails trail={trail} />
+      <div className="mt-auto flex flex-wrap gap-3 pt-6">
+        <Link
+          className="inline-flex rounded-lg bg-[#477a69] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3a6457] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"
+          to={`/bookings/new?trailId=${encodeURIComponent(trail.id)}`}
+        >
+          Book this trail
+        </Link>
+        <Link
+          aria-label={`View details of ${trail.name}`}
+          className="inline-flex rounded-lg border border-[#d5e1da] bg-white px-4 py-2.5 text-sm font-bold text-[#173a2e] hover:bg-[#f3f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"
+          to={`/trails/${encodeURIComponent(trail.slug)}`}
+        >
+          View details
+        </Link>
+      </div>
     </article>
   )
 }

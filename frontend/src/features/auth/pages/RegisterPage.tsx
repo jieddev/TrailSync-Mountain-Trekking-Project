@@ -1,7 +1,8 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
+import { returnPath } from '../../../app/role-routes'
 import AuthFormField from '../components/AuthFormField'
 import AuthPageLayout from '../components/AuthPageLayout'
 import AuthSubmitButton from '../components/AuthSubmitButton'
@@ -17,6 +18,7 @@ import {
 
 import {
   createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from 'firebase/auth'
@@ -57,6 +59,7 @@ const initialValues: RegisterFormValues = {
 
 export default function RegisterPage() {
   const navigate = useNavigate()
+  const from = returnPath(useLocation().state)
   const [values, setValues] = useState<RegisterFormValues>(initialValues)
   const [errors, setErrors] = useState<FormErrors<RegisterFormValues>>({})
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -272,11 +275,21 @@ export default function RegisterPage() {
         idToken: await credential.user.getIdToken(),
       })
 
+      // The profile didn't exist yet when Firebase first signed this account
+      // in. Signing in again makes the app load it.
       await signOut(auth)
+      try {
+        await signInWithEmailAndPassword(auth, registeredEmail, values.password)
+        navigate(from, { replace: true })
+        return
+      } catch (error) {
+        console.error('Sign-in after registration failed:', error)
+      }
 
       navigate('/login', {
         replace: true,
         state: {
+          from,
           email: registeredEmail,
           successMessage:
             'Account created successfully! Please log in to continue.',
@@ -313,6 +326,7 @@ export default function RegisterPage() {
       description="Create your account and start planning your next TrailSync trekking experience."
       footerPrompt="Already have an account?"
       footerText="Log in"
+      footerState={{ from }}
       footerTo="/login"
       formTitle="Create your account."
       title="Start your TrailSync journey."
