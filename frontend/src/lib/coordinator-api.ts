@@ -6,8 +6,20 @@ import type {
   ParticipantInput,
 } from './bookings-api'
 
+// Another booking whose receipt used the same GCash reference number: a
+// possibly reused screenshot. Only the single-booking route fills it in.
+export type DuplicateReference = {
+  bookingId: string
+  receiptStatus: 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+}
+
 export type CoordinatorBooking = Booking & {
   owner: { id: string; fullName: string; email: string }
+  payment: Booking['payment'] & {
+    receipts: (Booking['payment']['receipts'][number] & {
+      duplicateOf?: DuplicateReference[]
+    })[]
+  }
 }
 
 const coordinatorBookingsPath = '/api/v1/coordinator/bookings'

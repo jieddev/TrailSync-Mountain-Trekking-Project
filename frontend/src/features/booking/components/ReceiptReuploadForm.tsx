@@ -30,10 +30,16 @@ export default function ReceiptReuploadForm({
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const referenceRequired = !booking.payment.method.testMode
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
-    const validationErrors = validateReceipt(receipt, referenceNumber)
+    const validationErrors = validateReceipt(
+      receipt,
+      referenceNumber,
+      referenceRequired,
+    )
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
@@ -81,6 +87,7 @@ export default function ReceiptReuploadForm({
         receiptError={errors.receipt}
         referenceNumber={referenceNumber}
         referenceNumberError={errors.referenceNumber}
+        referenceRequired={referenceRequired}
       />
       <div>
         <AuthSubmitButton isLoading={isSubmitting} label="Upload new receipt" />

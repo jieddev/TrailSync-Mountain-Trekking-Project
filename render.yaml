@@ -47,6 +47,9 @@ services:
         sync: false
       - key: GCASH_ACCOUNT_NUMBER
         sync: false
+      # Optional; defaults to /payments/gcash-qr.png in the web app.
+      - key: GCASH_QR_IMAGE_PATH
+        sync: false
 
   - type: web
     name: trailsync-web

@@ -51,7 +51,8 @@ Brevo may ask you to finish your profile before it sends. Mail from a free Gmail
    | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Same as in `backend/.env`. Keep the key on one line with `\n`. |
    | `BREVO_API_KEY`, `MAIL_FROM` | From step 2. |
    | `OPENWEATHER_API_KEY` | Same as in `backend/.env`. |
-   | `GCASH_ACCOUNT_NAME`, `GCASH_ACCOUNT_NUMBER` | The tourism office's account, or leave them blank to show the placeholders. |
+   | `GCASH_ACCOUNT_NAME`, `GCASH_ACCOUNT_NUMBER` | The GCash account hikers pay into. Use the name exactly as GCash shows it to senders (it is masked, e.g. `JU*N D*** C.`). Setting **both** turns payments live: the real account and QR are shown, the 13-digit reference number becomes required, and the "Test mode" labels disappear. Leave them blank to stay in test mode with placeholders. |
+   | `GCASH_QR_IMAGE_PATH` | Optional. The live QR image in the web app; defaults to `/payments/gcash-qr.png`, so commit the real QR as `frontend/public/payments/gcash-qr.png`. |
 
    **`trailsync-web`**
 

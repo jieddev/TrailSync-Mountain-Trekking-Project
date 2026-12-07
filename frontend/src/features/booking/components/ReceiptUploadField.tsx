@@ -10,6 +10,9 @@ type ReceiptUploadFieldProps = {
   onReferenceNumberChange: (value: string) => void
   receiptError?: string
   referenceNumberError?: string
+  // True when payments are live: the coordinator matches the reference number
+  // against the GCash account's transaction history.
+  referenceRequired?: boolean
   idPrefix?: string
 }
 
@@ -21,6 +24,7 @@ export default function ReceiptUploadField({
   onReferenceNumberChange,
   receiptError,
   referenceNumberError,
+  referenceRequired = false,
   idPrefix = 'payment',
 }: ReceiptUploadFieldProps) {
   const generatedId = useId()
@@ -102,10 +106,18 @@ export default function ReceiptUploadField({
       <AuthFormField
         autoComplete="off"
         error={referenceNumberError}
-        hint="Optional. The 13-digit Ref. No. on your GCash receipt."
+        hint={
+          referenceRequired
+            ? 'The 13-digit Ref. No. on your GCash receipt.'
+            : 'Optional. The 13-digit Ref. No. on your GCash receipt.'
+        }
         id={`${idPrefix}-reference-number`}
         inputMode="numeric"
-        label="GCash reference number (optional)"
+        label={
+          referenceRequired
+            ? 'GCash reference number'
+            : 'GCash reference number (optional)'
+        }
         name="referenceNumber"
         onChange={(event) => onReferenceNumberChange(event.target.value)}
         type="text"
