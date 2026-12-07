@@ -37,6 +37,16 @@ export default function GcashPaymentPanel({
           />
           <figcaption className="pt-1 text-center text-xs text-[#70857b]">
             Scan in the GCash app
+            {/* On a phone the QR can't be scanned from the same screen: save it,
+                then use "Upload QR" in GCash. */}
+            <a
+              className="mt-1 block font-bold text-[#007e4f] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"
+              download="TrailSync-GCash-QR.png"
+              href={method.qrImagePath}
+            >
+              Save QR image
+            </a>
+            <span className="block">then use Upload QR in GCash</span>
           </figcaption>
         </figure>
         <div className="text-sm">
