@@ -7,6 +7,7 @@ import { completeTrek, dispatchFrontGuide, lockGuideQueue } from "../lib/guide-q
 import { fail, type ErrorDetail } from "../lib/http-errors.js";
 import { manilaToday } from "../lib/manila-date.js";
 import { MAX_PARTICIPANTS, balanceDueOnSite } from "../lib/package-policy.js";
+import { notifyPaymentRejected } from "../lib/payment-emails.js";
 import { prisma } from "../lib/prisma.js";
 import { receiptFileSelect, sendReceiptFile } from "../lib/receipt-upload.js";
 import { activeRestriction } from "../lib/trail-restrictions.js";
@@ -22,6 +23,45 @@ const coordinatorBookingInclude = { ...bookingInclude, owner: { select: { id: tr
 
 function coordinatorBookingResponse(booking: any) {
   return { ...bookingResponse(booking), owner: { id: booking.owner.id, fullName: booking.owner.fullName, email: booking.owner.email } };
+}
+
+type DuplicateUse = { bookingId: string; receiptStatus: string };
+
+// Other bookings whose receipts carry the same GCash reference numbers as this
+// one's: a reused screenshot. Shown to coordinators only, never to hikers.
+async function duplicateReferences(booking: { id: string; paymentReceipts?: { referenceNumber: string | null }[] }) {
+  const references = [...new Set((booking.paymentReceipts ?? []).map((receipt) => receipt.referenceNumber).filter((ref): ref is string => Boolean(ref)))];
+  const uses = new Map<string, DuplicateUse[]>();
+  if (!references.length) return uses;
+  const matches = await prisma.paymentReceipt.findMany({
+    where: { referenceNumber: { in: references }, bookingId: { not: booking.id } },
+    select: { referenceNumber: true, bookingId: true, status: true },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const match of matches) {
+    const list = uses.get(match.referenceNumber!) ?? [];
+    list.push({ bookingId: match.bookingId, receiptStatus: match.status });
+    uses.set(match.referenceNumber!, list);
+  }
+  return uses;
+}
+
+// The coordinator representation plus, on each receipt, duplicateOf: the other
+// bookings that used its reference number.
+function withDuplicates(uses: Map<string, DuplicateUse[]>) {
+  return (booking: any) => {
+    const response = coordinatorBookingResponse(booking);
+    return {
+      ...response,
+      payment: {
+        ...response.payment,
+        receipts: response.payment.receipts.map((receipt: { referenceNumber: string | null }) => ({
+          ...receipt,
+          duplicateOf: receipt.referenceNumber ? uses.get(receipt.referenceNumber) ?? [] : [],
+        })),
+      },
+    };
+  };
 }
 
 // Check-in and dispatch refusals (CHECK_IN_AND_DISPATCH_RULES.md), keyed by error code.
@@ -161,7 +201,7 @@ coordinatorBookingsRouter.get("/:bookingId", async (request, response) => {
   try {
     const booking = await prisma.booking.findUnique({ where: { id: request.params.bookingId }, include: coordinatorBookingInclude });
     if (!booking) return fail(response, 404, "BOOKING_NOT_FOUND", "Booking was not found.");
-    return response.status(200).json(await withTrailRestriction(prisma, booking, coordinatorBookingResponse));
+    return response.status(200).json(await withTrailRestriction(prisma, booking, withDuplicates(await duplicateReferences(booking))));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Coordinator booking lookup failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve booking.");
@@ -259,7 +299,9 @@ coordinatorBookingsRouter.post("/:bookingId/payment/reject", async (request, res
       return { booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: coordinatorBookingInclude }) };
     });
     if ("refusal" in result) return refuse(response, result.refusal);
-    return response.status(200).json(await withTrailRestriction(prisma, result.booking as any, coordinatorBookingResponse));
+    response.status(200).json(await withTrailRestriction(prisma, result.booking as any, coordinatorBookingResponse));
+    void notifyPaymentRejected(bookingId, reason.trim(), request.log);
+    return response;
   } catch (error) {
     if (error instanceof PaymentRaceError) return refuse(response, "PAYMENT_NOT_REJECTABLE");
     request.log?.error({ requestId: request.id, err: error }, "Payment rejection failed");

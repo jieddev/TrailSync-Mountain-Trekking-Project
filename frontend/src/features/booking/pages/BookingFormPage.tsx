@@ -119,6 +119,10 @@ export default function BookingFormPage() {
 
   const { trails } = trailsState
   const selectedTrail = trails.find((trail) => trail.id === values.trailId)
+  // Live GCash payments need the reference number to match the transfer.
+  const referenceRequired = (form: typeof values) =>
+    trails.find((trail) => trail.id === form.trailId)?.paymentRequirement.method
+      .testMode === false
   // The limit comes from the API package; before a trail is chosen, use the
   // strictest one so the form never allows more than any package permits.
   const maxParticipants = selectedTrail
@@ -135,7 +139,15 @@ export default function BookingFormPage() {
 
   function updateValues(next: BookingFormValues) {
     setValues(next)
-    if (hasSubmitted) setErrors(validateBookingForm(next, maxAdditional, today))
+    if (hasSubmitted)
+      setErrors(
+        validateBookingForm(
+          next,
+          maxAdditional,
+          today,
+          referenceRequired(next),
+        ),
+      )
   }
 
   function setField(
@@ -188,7 +200,12 @@ export default function BookingFormPage() {
     event.preventDefault()
     setHasSubmitted(true)
     setFormError('')
-    const validationErrors = validateBookingForm(values, maxAdditional, today)
+    const validationErrors = validateBookingForm(
+      values,
+      maxAdditional,
+      today,
+      referenceRequired(values),
+    )
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) {
       setFormError('Review the highlighted fields and try again.')
@@ -553,10 +570,7 @@ export default function BookingFormPage() {
                   <div className="grid gap-4">
                     <GcashPaymentPanel
                       amount={{
-                        amount: amountDueOnline(
-                          costs,
-                          values.paymentOption,
-                        ),
+                        amount: amountDueOnline(costs, values.paymentOption),
                         currency: selectedTrail.paymentRequirement.currency,
                       }}
                       method={selectedTrail.paymentRequirement.method}
@@ -572,6 +586,9 @@ export default function BookingFormPage() {
                       receiptError={errors.receipt}
                       referenceNumber={values.referenceNumber}
                       referenceNumberError={errors.referenceNumber}
+                      referenceRequired={
+                        !selectedTrail.paymentRequirement.method.testMode
+                      }
                     />
                   </div>
                 )}

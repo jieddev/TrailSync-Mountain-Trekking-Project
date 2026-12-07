@@ -227,7 +227,7 @@ Lists active trails, ordered by name. **Auth:** none.
 }
 ```
 
-`paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by GCash when booking (§4). `method` is where to send it: the account name and number for a manual transfer, and `qrImagePath`, a QR image served by the web app (`frontend/public`). The account comes from `GCASH_ACCOUNT_NAME` / `GCASH_ACCOUNT_NUMBER` (placeholders by default). `testMode` is always `true` for now: no money moves through TrailSync.
+`paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by GCash when booking (§4). `method` is where to send it: the account name and number for a manual transfer, and `qrImagePath`, a QR image served by the web app (`frontend/public`). The account comes from `GCASH_ACCOUNT_NAME` / `GCASH_ACCOUNT_NUMBER`. When both are set, payments are live: `testMode` is `false`, `qrImagePath` is `/payments/gcash-qr.png` (or `GCASH_QR_IMAGE_PATH`), and the reference number is required. Otherwise `testMode` is `true` with placeholder details and the sample QR. There is no payment gateway either way: hikers transfer in the GCash app and a coordinator checks the transfer against the account's history.
 
 ### `GET /api/v1/trails/:trailId`
 
@@ -253,7 +253,7 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 
 ## 4. Bookings
 
-One booking is one trekking group/package: one guide, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by GCash either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the GCash receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. **Test mode:** no money moves through TrailSync and any image is accepted as a receipt; the coordinator checks it by eye.
+One booking is one trekking group/package: one guide, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by GCash either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the GCash receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. No payment gateway is involved: the coordinator matches the screenshot's reference number and amount against the GCash account's transaction history. In **test mode** (`method.testMode`) no real money moves and any image can be accepted. The owner is emailed when the receipt is accepted (booking confirmed, with any cash balance due) or rejected (with the reason).
 
 All booking routes require a Bearer token. Hiker routes are scoped to bookings the caller owns.
 
@@ -305,7 +305,7 @@ Returned by every booking endpoint:
 - `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, and `completedAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
 - `payment.fees` (`garbage`, `environmental`, `entrance`) are snapshotted at booking; `entrance` is the per-person fee times the booked participants. `payment.totalAmount` is the package price plus those fees, and the downpayment is 50% of it. In the trail catalog, `paymentRequirement.amount` and `fullAmount` quote a one-person booking.
 - `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
-- `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the optional 13-digit GCash Ref. No. The image itself is read from the receipt file routes below; its stored file name is never returned.
+- `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
 - `downpaymentStatus` describes the GCash payment as a whole, despite its name: `PENDING_VERIFICATION` (a receipt awaits review), `VERIFIED`, or `REJECTED` (the last receipt was rejected; the hiker must upload a new one).
 - `trailRestriction` is `{ "startDate", "endDate", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
 
@@ -350,7 +350,7 @@ The request is `multipart/form-data` with these parts:
 | ----------------- | ----------------------------------------------------------------------- |
 | `booking`         | The booking details below, as a JSON string                             |
 | `receipt`         | The GCash receipt screenshot: one JPEG, PNG, or WebP image, at most 5 MB |
-| `referenceNumber` | Optional 13-digit GCash Ref. No. (spaces are ignored)                   |
+| `referenceNumber` | 13-digit GCash Ref. No. (spaces are ignored); required when live        |
 
 The `booking` JSON:
 
@@ -380,7 +380,7 @@ The `booking` JSON:
 
 `201` returns the booking with `PENDING_CONFIRMATION` / `PENDING_VERIFICATION`.
 
-`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `INVALID_TIME`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
+`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `INVALID_TIME`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `REFERENCE_NUMBER_REQUIRED` (live payments only), `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
 
 ### `GET /api/v1/bookings`
 
@@ -402,7 +402,7 @@ Moves a `CONFIRMED` booking to a new date/time. **Role:** `HIKER` (owner).
 
 ### `POST /api/v1/bookings/:bookingId/payment-receipt`
 
-Uploads a new GCash receipt after the coordinator rejected the last one. **Role:** `HIKER` (owner). Same `multipart/form-data` parts as booking creation, without `booking`: `receipt` (required) and `referenceNumber` (optional).
+Uploads a new GCash receipt after the coordinator rejected the last one. **Role:** `HIKER` (owner). Same `multipart/form-data` parts as booking creation, without `booking`: `receipt` (required) and `referenceNumber` (required when live, optional in test mode).
 
 `201` returns the booking with a new `SUBMITTED` receipt and `downpaymentStatus: PENDING_VERIFICATION`. Errors: `422 VALIDATION_ERROR` (receipt detail codes as above), `404 BOOKING_NOT_FOUND` (also for another owner's booking), `409 RECEIPT_UPLOAD_NOT_ALLOWED` (the booking is not `PENDING_CONFIRMATION` / `REJECTED`), `401`, `403`, `500`.
 
@@ -439,6 +439,8 @@ The booking representation from §4 plus the owner's contact details:
 ```
 
 (Other fields are as in §4 and omitted here.)
+
+On `GET /api/v1/coordinator/bookings/:bookingId` only, each receipt also carries `duplicateOf`: the other bookings whose receipts used the same `referenceNumber`, as `[{ "bookingId": "...", "receiptStatus": "ACCEPTED" }]` (empty when none). A non-empty list means the screenshot may be reused; hikers never see it.
 
 ### `GET /api/v1/coordinator/bookings`
 
@@ -1029,7 +1031,7 @@ Rules:
 - **Guides:** every account with the `GUIDE` role, including guides with no treks; most treks first.
 - **Response times:** medians in whole minutes from the SOS to acknowledgement and to resolution; `null` when there is none.
 - **Closure days:** inclusive days of each restriction inside the range. A lifted closure stops counting on the Manila day it was lifted.
-- **Booked value:** the sum of `packagePrice` of completed bookings. `testMode` is `true` while GCash runs in test mode; it is not money received.
+- **Booked value:** the sum of `packagePrice` of completed bookings. `testMode` mirrors the payment method's (`true` until the GCash account is configured). Either way it is what was booked, not money received.
 
 `200`:
 

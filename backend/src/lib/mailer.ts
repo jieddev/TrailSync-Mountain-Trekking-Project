@@ -101,3 +101,48 @@ export async function sendVerificationCodeEmail(to: string, code: string) {
     logger.info({ to, code }, "No mail service configured; verification code email not sent");
   }
 }
+
+export type PaymentEmailBooking = {
+  recipient: string;
+  trailName: string;
+  scheduledDate: string; // YYYY-MM-DD, Asia/Manila
+  scheduledTime: string;
+  amountPaid: number;
+  balanceDueOnSite: number;
+  bookingUrl: string | null;
+};
+
+const peso = (amount: number) => `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+function scheduleText(date: string, time: string) {
+  const day = new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-PH", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  return `${day}, ${time}`;
+}
+
+// Tells the booking owner the coordinator accepted their GCash payment and the trek is confirmed.
+export async function sendPaymentAcceptedEmail(to: string, booking: PaymentEmailBooking) {
+  const schedule = scheduleText(booking.scheduledDate, booking.scheduledTime);
+  const balance = booking.balanceDueOnSite > 0
+    ? `Please bring ${peso(booking.balanceDueOnSite)} in cash for the remaining balance, paid at check-in.`
+    : "Your package is fully paid.";
+  const subject = `Booking confirmed: ${booking.trailName} on ${schedule}`;
+  const link = booking.bookingUrl ? `\n\nView your booking: ${booking.bookingUrl}` : "";
+  const text = `Hi ${booking.recipient},\n\nWe received your GCash payment of ${peso(booking.amountPaid)} and your trek is confirmed.\n\nTrail: ${booking.trailName}\nSchedule: ${schedule}\n\n${balance}${link}\n\nSee you on the trail,\nTrailSync`;
+  const html = `<p>Hi ${escapeHtml(booking.recipient)},</p><p>We received your GCash payment of <strong>${escapeHtml(peso(booking.amountPaid))}</strong> and your trek is confirmed.</p><p>Trail: <strong>${escapeHtml(booking.trailName)}</strong><br>Schedule: <strong>${escapeHtml(schedule)}</strong></p><p>${escapeHtml(balance)}</p>${booking.bookingUrl ? `<p><a href="${escapeHtml(booking.bookingUrl)}">View your booking</a></p>` : ""}<p>See you on the trail,<br>TrailSync</p>`;
+
+  if (!(await deliver({ to, subject, text, html }))) {
+    logger.info({ to, subject }, "No mail service configured; payment accepted email not sent");
+  }
+}
+
+// Tells the booking owner why their GCash receipt was rejected and asks for a new one.
+export async function sendPaymentRejectedEmail(to: string, booking: PaymentEmailBooking, reason: string) {
+  const subject = `Action needed: your GCash receipt for ${booking.trailName}`;
+  const link = booking.bookingUrl ? `\n\nUpload a new screenshot: ${booking.bookingUrl}` : "\n\nOpen your booking in TrailSync to upload a new screenshot.";
+  const text = `Hi ${booking.recipient},\n\nA tourism coordinator could not accept the GCash receipt for your ${booking.trailName} trek on ${scheduleText(booking.scheduledDate, booking.scheduledTime)}.\n\nReason: ${reason}${link}\n\nYour booking stays pending until a receipt is accepted.\n\nTrailSync`;
+  const html = `<p>Hi ${escapeHtml(booking.recipient)},</p><p>A tourism coordinator could not accept the GCash receipt for your <strong>${escapeHtml(booking.trailName)}</strong> trek on ${escapeHtml(scheduleText(booking.scheduledDate, booking.scheduledTime))}.</p><p>Reason: ${escapeHtml(reason)}</p>${booking.bookingUrl ? `<p><a href="${escapeHtml(booking.bookingUrl)}">Upload a new screenshot</a></p>` : "<p>Open your booking in TrailSync to upload a new screenshot.</p>"}<p>Your booking stays pending until a receipt is accepted.</p><p>TrailSync</p>`;
+
+  if (!(await deliver({ to, subject, text, html }))) {
+    logger.info({ to, subject }, "No mail service configured; payment rejected email not sent");
+  }
+}

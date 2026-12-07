@@ -8,8 +8,8 @@ export type TrailPackage = {
   guideCount: number
 }
 
-// Where hikers send their GCash payment. Test mode: no money moves through
-// TrailSync and the coordinator checks the uploaded screenshot by eye.
+// Where hikers send their GCash payment. testMode is true until the real
+// account is configured: the details are placeholders and no money moves.
 export type PaymentMethod = {
   provider: 'GCASH'
   accountName: string

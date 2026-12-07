@@ -60,6 +60,16 @@ describe('validateReceipt', () => {
       'referenceNumber',
     )
   })
+
+  it('requires the reference number when payments are live', () => {
+    expect(validateReceipt(image('image/png'), '  ', true)).toEqual({
+      referenceNumber:
+        'Enter the 13-digit reference number from your GCash receipt.',
+    })
+    expect(validateReceipt(image('image/png'), '1234567890123', true)).toEqual(
+      {},
+    )
+  })
 })
 
 describe('validateBookingForm', () => {

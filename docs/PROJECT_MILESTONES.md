@@ -79,7 +79,8 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
   - the hiker chooses 50% or full payment and uploads a receipt screenshot with the booking
   - the coordinator views it, then accepts (confirms) or rejects it with a reason; after a rejection the hiker uploads again
   - the 50% balance is collected in cash at check-in
-  - screenshots are stored on the backend disk (`UPLOAD_DIR`) and served only to the owner and coordinators; every upload is kept (`payment_receipts`)
+  - screenshots are stored in the database (`payment_receipt_files`) and served only to the owner and coordinators; every upload is kept (`payment_receipts`)
+- [x] Live GCash without a gateway: real account and QR from env, required reference number, duplicate reference warning for coordinators, and accept/reject emails to the hiker.
 - [x] Owner and every participant must be 18 or older (`backend/src/lib/package-policy.ts`).
 - [x] Trek waiver accepted at booking; the accepted version and time are stored (`Booking.waiverAcceptedAt`, `waiverVersion`).
 - [x] API tests for users, trails, bookings, and payments.
@@ -212,7 +213,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - SOS count and median times to acknowledge and resolve, days each trail was closed
   - booked value per month, labelled test mode
   - charts with Recharts, loaded only on this page
-- [ ] **Blocked:** official certificate signing; real GCash account and an automated payment provider (receipts are checked by hand in test mode until decided).
+- [ ] **Blocked:** official certificate signing; an automated payment provider (GCash receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)
 

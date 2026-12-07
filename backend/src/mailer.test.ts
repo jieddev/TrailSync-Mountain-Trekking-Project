@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { parseMailFrom, sendCertificateEmail, sendVerificationCodeEmail } from "./lib/mailer.js";
+import { parseMailFrom, sendCertificateEmail, sendPaymentAcceptedEmail, sendPaymentRejectedEmail, sendVerificationCodeEmail } from "./lib/mailer.js";
 
 const fetchMock = vi.fn();
 
@@ -51,6 +51,40 @@ describe("Sending email through Brevo", () => {
     vi.stubEnv("BREVO_API_KEY", "");
     await sendVerificationCodeEmail("hiker@example.com", "123456");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("GCash payment review emails", () => {
+  const booking = {
+    recipient: "Ana <Cruz>", trailName: "Sulfatara", scheduledDate: "2026-12-10", scheduledTime: "08:00",
+    amountPaid: 325, balanceDueOnSite: 325, bookingUrl: "https://trailsync.example/bookings/booking-1",
+  };
+
+  it("confirms the booking and asks for the cash balance", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 201 }));
+    await sendPaymentAcceptedEmail("hiker@example.com", booking);
+    const body = sentBody();
+    expect(body.subject).toBe("Booking confirmed: Sulfatara on Thursday, December 10, 2026, 08:00");
+    expect(body.textContent).toContain("₱325");
+    expect(body.textContent).toContain("Please bring ₱325 in cash");
+    expect(body.htmlContent).toContain("Ana &#60;Cruz&#62;");
+    expect(body.htmlContent).toContain('href="https://trailsync.example/bookings/booking-1"');
+  });
+
+  it("says a fully paid package needs no cash", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 201 }));
+    await sendPaymentAcceptedEmail("hiker@example.com", { ...booking, amountPaid: 650, balanceDueOnSite: 0 });
+    expect(sentBody().textContent).toContain("Your package is fully paid.");
+  });
+
+  it("gives the rejection reason, escaped, and asks for a new screenshot", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 201 }));
+    await sendPaymentRejectedEmail("hiker@example.com", booking, "Amount <is> wrong");
+    const body = sentBody();
+    expect(body.subject).toBe("Action needed: your GCash receipt for Sulfatara");
+    expect(body.textContent).toContain("Reason: Amount <is> wrong");
+    expect(body.htmlContent).toContain("Amount &#60;is&#62; wrong");
+    expect(body.textContent).toContain("Upload a new screenshot: https://trailsync.example/bookings/booking-1");
   });
 });
 

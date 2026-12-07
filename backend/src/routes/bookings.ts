@@ -3,6 +3,8 @@ import { CURRENT_WAIVER_VERSION } from "../lib/agreements.js";
 import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
+import { paymentsLive } from "../lib/payment-config.js";
+import { notifyPaymentAccepted } from "../lib/payment-emails.js";
 import { prisma } from "../lib/prisma.js";
 import { parseReceiptSubmission, receiptFileData, receiptFileSelect, receiptUpload, sendReceiptFile } from "../lib/receipt-upload.js";
 import { activeRestriction } from "../lib/trail-restrictions.js";
@@ -99,7 +101,7 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
     }
     if (!isPaymentOption(body.paymentOption)) details.push({ field: "paymentOption", code: "INVALID_PAYMENT_OPTION", message: `Choose ${PAYMENT_OPTIONS.join(" or ")}.` });
     if (body.acceptedWaiverVersion !== CURRENT_WAIVER_VERSION) details.push({ field: "acceptedWaiverVersion", code: "WAIVER_NOT_ACCEPTED", message: "Agree to the Trek Waiver and Trail Rules to book." });
-    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"));
+    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"), { requireReference: paymentsLive() });
     if ("details" in submission) details.push(...submission.details);
     if (details.length || "details" in submission) return validation(response, details);
     const paymentOption = body.paymentOption as "DOWNPAYMENT" | "FULL";
@@ -235,11 +237,14 @@ bookingsRouter.post("/:bookingId/confirm", async (request, response) => {
         });
         if (!accepted.count) throw new Conflict();
       }
-      return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude });
+      return { booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude }), paymentAccepted: awaitingReview };
     });
     if (result === "BOOKING_NOT_FOUND") return fail(response, 404, "BOOKING_NOT_FOUND", "Booking was not found.");
     if (result === "BOOKING_NOT_CONFIRMABLE") return fail(response, 409, "BOOKING_NOT_CONFIRMABLE", "Booking cannot be confirmed in its current state.");
-    return response.status(200).json(await withTrailRestriction(prisma, result));
+    response.status(200).json(await withTrailRestriction(prisma, result.booking));
+    // A rescheduled booking re-confirmed without a new receipt gets no email.
+    if (result.paymentAccepted) void notifyPaymentAccepted(bookingId, request.log);
+    return response;
   } catch (error) {
     if (error instanceof Conflict) return fail(response, 409, "BOOKING_NOT_CONFIRMABLE", "Booking cannot be confirmed in its current state.");
     request.log?.error({ requestId: request.id, err: error }, "Booking confirmation failed");
@@ -253,7 +258,7 @@ bookingsRouter.post("/:bookingId/payment-receipt", receiptUpload, async (request
     const profile = await currentProfile(request as AuthenticatedRequest);
     if ("error" in profile) return fail(response, profile.error === "UNAUTHORIZED" ? 401 : 404, profile.error, profile.error === "PROFILE_NOT_FOUND" ? "User profile was not found." : "Authentication is required.");
     if (profile.role !== "HIKER") return fail(response, 403, "FORBIDDEN", "Only hikers can upload payment receipts.");
-    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"));
+    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"), { requireReference: paymentsLive() });
     if ("details" in submission) return fail(response, 422, "VALIDATION_ERROR", "Review the payment receipt and try again.", submission.details);
     const bookingId = request.params.bookingId as string;
     const owned = await prisma.booking.findFirst({

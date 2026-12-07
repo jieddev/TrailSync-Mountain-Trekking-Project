@@ -446,6 +446,34 @@ export default function CoordinatorBookingDetailPage() {
                   </dl>
                 </div>
               )}
+              {receiptToReview &&
+                (receiptToReview.duplicateOf?.length ?? 0) > 0 && (
+                  <div
+                    className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm leading-6 text-rose-800"
+                    role="alert"
+                  >
+                    <p className="font-bold">
+                      This reference number was already used on another booking.
+                    </p>
+                    <p>
+                      The screenshot may be reused. Check the GCash transaction
+                      history before accepting.
+                    </p>
+                    <ul className="mt-1 list-disc pl-5">
+                      {receiptToReview.duplicateOf!.map((use) => (
+                        <li key={`${use.bookingId}-${use.receiptStatus}`}>
+                          <Link
+                            className="font-semibold underline"
+                            to={`/coordinator/bookings/${use.bookingId}`}
+                          >
+                            Booking {use.bookingId.slice(0, 8)}
+                          </Link>{' '}
+                          (receipt {use.receiptStatus.toLowerCase()})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               {receiptToReview || booking.downpaymentStatus === 'VERIFIED' ? (
                 isAskingToConfirm ? (
                   <>
@@ -478,7 +506,9 @@ export default function CoordinatorBookingDetailPage() {
                   <>
                     <p className="mt-3 text-sm leading-6 text-[#52675e]">
                       {receiptToReview
-                        ? 'Check that the screenshot shows the right amount sent to the office GCash account. Test mode: no money moves through TrailSync, so any image can be accepted.'
+                        ? booking.payment.method.testMode
+                          ? 'Check that the screenshot shows the right amount sent to the office GCash account. Test mode: no money moves through TrailSync, so any image can be accepted.'
+                          : `Before accepting, open the GCash app for ${booking.payment.method.accountNumber} and find an incoming transfer with this reference number for exactly ${money(receiptToReview.amount)}. A screenshot alone is not proof of payment.`
                         : 'The payment was verified before the reschedule.'}
                     </p>
                     <button
