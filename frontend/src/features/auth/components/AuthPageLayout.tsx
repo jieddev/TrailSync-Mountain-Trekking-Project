@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { ReturnState } from '../../../app/role-routes'
+import CoverPhoto from '../../../components/CoverPhoto'
 
 type AuthPageLayoutProps = {
   children: ReactNode
@@ -26,24 +27,33 @@ export default function AuthPageLayout({
   title,
 }: AuthPageLayoutProps) {
   return (
-    <main className="min-h-screen bg-[#f7f7f1] px-5 py-8 text-[#062f22] sm:px-10 sm:py-12 lg:grid lg:grid-rows-[1fr_auto] lg:px-[7.2%] lg:py-7">
-      <section className="mx-auto grid w-full max-w-[1056px] gap-10 lg:min-h-0 lg:grid-cols-[minmax(0,432px)_minmax(0,528px)] lg:items-center lg:gap-24">
-        <div className="lg:pt-0">
+    <main className="min-h-screen bg-[#f7f7f1] text-[#062f22] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <aside className="relative overflow-hidden px-5 pb-10 pt-10 sm:px-10 sm:pb-14 sm:pt-14 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:self-start lg:px-[12%] lg:py-10">
+        <CoverPhoto
+          overlay="bg-linear-to-b from-[#002d20]/75 via-[#002d20]/55 to-[#002d20]/85"
+          position="object-[10%_50%]"
+        />
+        <div className="relative lg:my-auto">
           <Link
-            className="inline-flex rounded-sm text-[11px] font-bold uppercase tracking-[0.16em] text-[#008755] outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f7f7f1]"
+            className="inline-flex rounded-sm text-[11px] font-bold uppercase tracking-[0.16em] text-[#a8e6c8] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-[#002d20]"
             to="/home"
           >
             TrailSync access
           </Link>
-          <h1 className="mt-4 max-w-md font-serif text-5xl font-bold leading-[0.9] tracking-[-0.055em] text-[#002d20] sm:text-6xl lg:text-[4.7rem]">
+          <h1 className="mt-4 max-w-md font-serif text-5xl font-bold leading-[0.9] tracking-[-0.055em] text-white sm:text-6xl lg:text-[4.7rem]">
             {title}
           </h1>
-          <p className="mt-7 max-w-[28rem] text-base leading-7 text-[#52675e]">
+          <p className="mt-7 max-w-[28rem] text-base leading-7 text-white/85">
             {description}
           </p>
         </div>
+        <p className="relative hidden text-xs text-white/75 lg:block">
+          TrailSync · Trekking journeys, connected.
+        </p>
+      </aside>
 
-        <div className="w-full lg:pt-0">
+      <div className="flex flex-col px-5 py-8 sm:px-10 sm:py-12 lg:min-h-screen lg:justify-center lg:px-[9%] lg:py-10">
+        <div className="mx-auto w-full max-w-[528px]">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#008755]">
             Account access
           </p>
@@ -64,11 +74,11 @@ export default function AuthPageLayout({
               {footerText}
             </Link>
           </p>
+          <p className="mt-10 text-xs text-[#52675e] lg:hidden">
+            TrailSync · Trekking journeys, connected.
+          </p>
         </div>
-      </section>
-      <p className="mt-10 text-xs text-[#52675e] lg:mt-0">
-        TrailSync · Trekking journeys, connected.
-      </p>
+      </div>
     </main>
   )
 }

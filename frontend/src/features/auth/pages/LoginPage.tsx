@@ -104,9 +104,7 @@ export default function LoginPage() {
       footerText="Create an account"
       footerTo="/register"
       footerState={{ from }}
-      formTitle={
-        isBooking ? 'Log in to book your trek.' : 'Sign in to TrailSync.'
-      }
+      formTitle={isBooking ? 'Log in to book your trek.' : 'Sign in.'}
       title="Welcome back to TrailSync."
     >
       <form className="space-y-3" noValidate onSubmit={handleSubmit}>
