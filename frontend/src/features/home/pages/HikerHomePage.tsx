@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../../app/AuthContext'
 import { useProfile } from '../../../app/ProfileContext'
+import CoverPhoto from '../../../components/CoverPhoto'
 import { listTrails, type Trail } from '../../../lib/trails-api'
 import { formatMoney } from '../../booking/lib/booking-form'
 import {
@@ -64,24 +65,25 @@ export default function HikerHomePage() {
     <>
       <section
         aria-labelledby="welcome-title"
-        className="flex flex-wrap items-end justify-between gap-6"
+        className="relative flex min-h-[260px] flex-wrap items-end justify-between gap-6 overflow-hidden rounded-2xl px-6 py-8 sm:min-h-[300px] sm:px-10 sm:py-10"
       >
-        <div>
+        <CoverPhoto position="object-[0%_0%]" />
+        <div className="relative">
           <h1
             id="welcome-title"
-            className="font-serif text-4xl font-bold leading-tight tracking-[-0.045em] text-[#002d20] sm:text-5xl"
+            className="font-serif text-4xl font-bold leading-tight tracking-[-0.045em] text-white sm:text-5xl"
           >
             {user
               ? `${greeting()}${firstName ? `, ${firstName}` : ''}`
               : 'Find your next climb'}
           </h1>
-          <p className="mt-2 max-w-xl text-base leading-7 text-[#52675e]">
+          <p className="mt-2 max-w-xl text-base leading-7 text-white/85">
             {user
               ? 'Plan your next climb, check on your bookings, and see how the mountain looks today.'
               : 'Explore the trails, compare guided group packages, and check the weather. You only need an account when you’re ready to book.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="relative flex flex-wrap gap-3">
           <Link className={primaryLinkClass} to="/trails">
             {user ? 'Book a trek' : 'Browse trails'}
           </Link>
