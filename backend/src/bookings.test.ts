@@ -1,5 +1,5 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./lib/firebase-admin.js", () => ({ firebaseAuth: { verifyIdToken: vi.fn() } }));
 vi.mock("./lib/prisma.js", () => ({
@@ -65,6 +65,14 @@ beforeEach(() => {
   trailLookup.mockResolvedValue({ id: "trl_sulfatara", packagePrice: 550, garbageFee: 0, environmentalFee: 0, entranceFeePerPerson: 0 } as never);
   transaction.mockImplementation(async (callback: any) => callback(tx) as never);
   tx.guide.count.mockResolvedValue(1 as never);
+  // 2026-11-10 08:30 in Manila, so the 2026-11-20 bookings below are in the future.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-10T00:30:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe("Booking Foundation", () => {
@@ -336,6 +344,46 @@ describe("Trail restrictions on hiker bookings", () => {
     expect(response.status).toBe(200);
     expect(response.body.items[0].trailRestriction).toEqual(closure);
     expect(response.body.items[1].trailRestriction).toBeNull();
+  });
+});
+
+describe("Booking at least a day ahead", () => {
+  it("refuses a booking for today", async () => {
+    const response = await postBooking({ ...createBody(), scheduledDate: "2026-11-10" });
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toContainEqual(expect.objectContaining({ field: "scheduledDate", code: "DATE_TOO_SOON" }));
+    expect(tx.booking.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a past date", async () => {
+    const response = await postBooking({ ...createBody(), scheduledDate: "2026-11-01" });
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toContainEqual(expect.objectContaining({ field: "scheduledDate", code: "DATE_TOO_SOON" }));
+  });
+
+  it("accepts tomorrow", async () => {
+    tx.booking.create.mockResolvedValue(booking({ scheduledDate: "2026-11-11" }) as never);
+    expect((await postBooking({ ...createBody(), scheduledDate: "2026-11-11" })).status).toBe(201);
+  });
+
+  it("accepts today when same-day booking is turned on for development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ALLOW_SAME_DAY_BOOKING", "true");
+    tx.booking.create.mockResolvedValue(booking({ scheduledDate: "2026-11-10" }) as never);
+    expect((await postBooking({ ...createBody(), scheduledDate: "2026-11-10" })).status).toBe(201);
+  });
+
+  it("refuses rescheduling onto today", async () => {
+    const response = await request(app).post("/api/v1/bookings/booking-1/reschedule").set("Authorization", "Bearer token").send({ scheduledDate: "2026-11-10", scheduledTime: "09:00" });
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toContainEqual(expect.objectContaining({ field: "scheduledDate", code: "DATE_TOO_SOON" }));
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("tells the hiker the earliest date a booking can be moved to", async () => {
+    tx.booking.findFirst.mockResolvedValue(booking() as never);
+    const response = await request(app).get("/api/v1/bookings/booking-1").set("Authorization", "Bearer token");
+    expect(response.body.earliestBookingDate).toBe("2026-11-11");
   });
 });
 

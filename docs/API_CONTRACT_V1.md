@@ -211,6 +211,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "name": "Mt. Malingatong",
       "description": null,
       "guidesOnDuty": true,
+      "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 680, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
       "paymentRequirement": { "downpaymentPercent": 50, "amount": 390, "currency": "PHP", "fullAmount": 780, "method": { "provider": "GCASH", "accountName": "TrailSync Tourism Office (TEST)", "accountNumber": "0917 000 0000", "qrImagePath": "/payments/gcash-qr-sample.png", "testMode": true } }
@@ -221,6 +222,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "name": "Sulfatara",
       "description": null,
       "guidesOnDuty": true,
+      "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
       "paymentRequirement": { "downpaymentPercent": 50, "amount": 325, "currency": "PHP", "fullAmount": 650, "method": { "…": "as above" } }
@@ -232,6 +234,8 @@ Lists active trails, ordered by name. **Auth:** none.
 `paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by GCash when booking (§4). `method` is where to send it: the account name and number for a manual transfer, and `qrImagePath`, a QR image served by the web app (`frontend/public`). The account comes from `GCASH_ACCOUNT_NAME` / `GCASH_ACCOUNT_NUMBER`. When both are set, payments are live: `testMode` is `false`, `qrImagePath` is `/payments/gcash-qr.png` (or `GCASH_QR_IMAGE_PATH`), and the reference number is required. Otherwise `testMode` is `true` with placeholder details and the sample QR. There is no payment gateway either way: hikers transfer in the GCash app and a coordinator checks the transfer against the account's history.
 
 `guidesOnDuty` is `false` while no guide is on duty (no active guide is `AVAILABLE` or `ASSIGNED`, §6). New bookings are refused then (`409 NO_GUIDES_ON_DUTY`, §4), so the web app greys out booking. It is the same for every trail.
+
+`earliestBookingDate` (`YYYY-MM-DD`) is the first date a new booking or reschedule may use: tomorrow on the Asia/Manila calendar. For development only, `ALLOW_SAME_DAY_BOOKING=true` makes it today; the switch is ignored when `NODE_ENV=production`.
 
 ### `GET /api/v1/trails/:trailId`
 
@@ -384,7 +388,7 @@ The `booking` JSON:
 
 `201` returns the booking with `PENDING_CONFIRMATION` / `PENDING_VERIFICATION`.
 
-`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `INVALID_TIME`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `REFERENCE_NUMBER_REQUIRED` (live payments only), `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 NO_GUIDES_ON_DUTY` (no guide is `AVAILABLE` or `ASSIGNED` right now, §6; checked before the trail closure), `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
+`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `DATE_TOO_SOON` (`scheduledDate` is before `earliestBookingDate`, §3), `INVALID_TIME`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `REFERENCE_NUMBER_REQUIRED` (live payments only), `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 NO_GUIDES_ON_DUTY` (no guide is `AVAILABLE` or `ASSIGNED` right now, §6; checked before the trail closure), `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
 
 ### `GET /api/v1/bookings`
 
@@ -392,7 +396,7 @@ Lists the caller's bookings, newest first, as `{ "items": [...] }`. **Role:** `H
 
 ### `GET /api/v1/bookings/:bookingId`
 
-Returns one booking owned by the caller. **Role:** `HIKER`. Errors: `401`, `403`, `404 BOOKING_NOT_FOUND` (also for bookings owned by someone else), `500`.
+Returns one booking owned by the caller. **Role:** `HIKER`. The hiker's booking routes add `earliestBookingDate` (§3), the first date the booking can be rescheduled to. Errors: `401`, `403`, `404 BOOKING_NOT_FOUND` (also for bookings owned by someone else), `500`.
 
 ### `POST /api/v1/bookings/:bookingId/reschedule`
 
@@ -402,7 +406,7 @@ Moves a `CONFIRMED` booking to a new date/time. **Role:** `HIKER` (owner).
 { "scheduledDate": "2026-11-21", "scheduledTime": "09:00" }
 ```
 
-`200` returns the same booking with the new schedule and `status: PENDING_CONFIRMATION`. Trail, participants, price, and the verified payment are kept; no new receipt is required. Errors: `422 VALIDATION_ERROR`, `404 BOOKING_NOT_FOUND`, `409 RESCHEDULE_NOT_ALLOWED` (not currently `CONFIRMED`), `409 TRAIL_RESTRICTED` (the booking's trail is closed on the new date), `401`, `403`, `500`.
+`200` returns the same booking with the new schedule and `status: PENDING_CONFIRMATION`. Trail, participants, price, and the verified payment are kept; no new receipt is required. Errors: `422 VALIDATION_ERROR`, `404 BOOKING_NOT_FOUND`, `409 RESCHEDULE_NOT_ALLOWED` (not currently `CONFIRMED`), `422 DATE_TOO_SOON` detail (the new date is before `earliestBookingDate`), `409 TRAIL_RESTRICTED` (the booking's trail is closed on the new date), `401`, `403`, `500`.
 
 ### `POST /api/v1/bookings/:bookingId/payment-receipt`
 

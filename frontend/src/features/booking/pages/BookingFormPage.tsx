@@ -30,7 +30,6 @@ import {
   formatDateRange,
   formatMoney,
   MIN_PARTICIPANT_AGE,
-  todayLocalIso,
   toCreateBookingInput,
   validateBookingForm,
 } from '../lib/booking-form'
@@ -138,7 +137,8 @@ export default function BookingFormPage() {
   const maxAdditional = maxParticipants - 1
   const groupSize = 1 + values.additionalParticipants.length
   const costs = selectedTrail ? bookingCosts(selectedTrail, groupSize) : null
-  const today = todayLocalIso()
+  // Tomorrow in Manila, or today when the server allows same-day booking.
+  const earliestDate = (selectedTrail ?? trails[0]).earliestBookingDate
   const closureOnDate =
     selectedTrail && values.scheduledDate
       ? closureOn(closures[selectedTrail.id] ?? [], values.scheduledDate)
@@ -151,7 +151,7 @@ export default function BookingFormPage() {
         validateBookingForm(
           next,
           maxAdditional,
-          today,
+          earliestDate,
           referenceRequired(next),
         ),
       )
@@ -210,7 +210,7 @@ export default function BookingFormPage() {
     const validationErrors = validateBookingForm(
       values,
       maxAdditional,
-      today,
+      earliestDate,
       referenceRequired(values),
     )
     setErrors(validationErrors)
@@ -344,7 +344,7 @@ export default function BookingFormPage() {
                 error={errors.scheduledDate}
                 id="scheduledDate"
                 label="Date"
-                min={today}
+                min={earliestDate}
                 name="scheduledDate"
                 onChange={(event) =>
                   setField('scheduledDate', event.target.value)

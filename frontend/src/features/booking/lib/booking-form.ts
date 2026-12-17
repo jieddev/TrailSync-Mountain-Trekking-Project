@@ -111,13 +111,6 @@ export function isOptionalEmail(value: string) {
   return !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 }
 
-// The date in the hiker's own timezone, as YYYY-MM-DD for <input type="date">.
-export function todayLocalIso(now = new Date()) {
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
-
 // Today's Asia/Manila date, used only to decide which actions to show; the API
 // enforces the check-in date itself.
 export function manilaTodayIso(now = new Date()) {
@@ -129,15 +122,21 @@ export function manilaTodayIso(now = new Date()) {
   }).format(now)
 }
 
+// earliestDate comes from the API (the trail's or booking's earliestBookingDate):
+// tomorrow in Manila, or today when the server allows same-day booking.
 export function validateSchedule(
   values: ScheduleFormValues,
-  today = todayLocalIso(),
+  earliestDate: string,
+  today = manilaTodayIso(),
 ): BookingFormErrors {
   const errors: BookingFormErrors = {}
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.scheduledDate)) {
     errors.scheduledDate = 'Choose a date.'
-  } else if (values.scheduledDate < today) {
-    errors.scheduledDate = 'Choose today or a later date.'
+  } else if (values.scheduledDate < earliestDate) {
+    errors.scheduledDate =
+      earliestDate > today
+        ? 'Book at least one day ahead. Choose tomorrow or a later date.'
+        : 'Choose today or a later date.'
   }
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(values.scheduledTime)) {
     errors.scheduledTime = 'Choose a time.'
@@ -148,13 +147,13 @@ export function validateSchedule(
 export function validateBookingForm(
   values: BookingFormValues,
   maxAdditionalParticipants: number,
-  today = todayLocalIso(),
+  earliestDate: string,
   requireReference = false,
 ): BookingFormErrors {
   const errors: BookingFormErrors = {}
 
   if (!values.trailId) errors.trailId = 'Select a trail.'
-  Object.assign(errors, validateSchedule(values, today))
+  Object.assign(errors, validateSchedule(values, earliestDate))
   if (!values.ownerAddress.trim()) errors.ownerAddress = 'Enter your address.'
 
   if (values.additionalParticipants.length > maxAdditionalParticipants) {

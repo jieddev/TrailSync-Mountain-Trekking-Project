@@ -1,5 +1,5 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./lib/firebase-admin.js", () => ({ firebaseAuth: { verifyIdToken: vi.fn() } }));
 vi.mock("./lib/prisma.js", () => ({
@@ -15,7 +15,12 @@ const mtMalingatong = { id: "trl_mt_malingatong", slug: "mt-malingatong", name: 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.guide.count).mockResolvedValue(2 as never);
+  // 2026-11-10 08:30 in Manila.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-10T00:30:00Z"));
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("Trail catalog", () => {
   it("lists active trails, each with its own package price and downpayment", async () => {
@@ -24,12 +29,12 @@ describe("Trail catalog", () => {
     expect(response.status).toBe(200);
     expect(prisma.trail.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { isActive: true } }));
     expect(response.body).toEqual({ items: [{
-      id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, guidesOnDuty: true,
+      id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, guidesOnDuty: true, earliestBookingDate: "2026-11-11",
       package: { price: { amount: 680, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
       paymentRequirement: { downpaymentPercent: 50, amount: 390, currency: "PHP", fullAmount: 780, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
     }, {
-      id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, guidesOnDuty: true,
+      id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, guidesOnDuty: true, earliestBookingDate: "2026-11-11",
       package: { price: { amount: 550, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
       paymentRequirement: { downpaymentPercent: 50, amount: 325, currency: "PHP", fullAmount: 650, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
@@ -47,6 +52,13 @@ describe("Trail catalog", () => {
     const missing = await request(app).get("/api/v1/trails/unknown");
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe("TRAIL_NOT_FOUND");
+  });
+
+  it("gives the earliest date a trail can be booked, tomorrow in Manila", async () => {
+    vi.mocked(prisma.trail.findMany).mockResolvedValue([sulfatara] as never);
+    vi.mocked(prisma.trail.findFirst).mockResolvedValue(sulfatara as never);
+    expect((await request(app).get("/api/v1/trails")).body.items[0].earliestBookingDate).toBe("2026-11-11");
+    expect((await request(app).get("/api/v1/trails/trl_sulfatara")).body.earliestBookingDate).toBe("2026-11-11");
   });
 
   it("tells hikers when no guide is on duty, so booking is closed", async () => {

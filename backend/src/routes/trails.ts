@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { earliestBookingDate } from "../lib/booking-window.js";
 import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail } from "../lib/http-errors.js";
 import { manilaToday } from "../lib/manila-date.js";
@@ -15,6 +16,7 @@ type TrailRecord = {
 const trailSelect = { id: true, slug: true, name: true, description: true, packagePrice: true, garbageFee: true, environmentalFee: true, entranceFeePerPerson: true } as const;
 
 // guidesOnDuty is false while no guide is on duty; new bookings are refused then.
+// earliestBookingDate is tomorrow in Manila (today with ALLOW_SAME_DAY_BOOKING in development).
 function trailResponse(trail: TrailRecord, onDuty: boolean) {
   // The entrance fee depends on group size, so catalog amounts quote one hiker.
   const quote = pricingFor(trail, 1);
@@ -24,6 +26,7 @@ function trailResponse(trail: TrailRecord, onDuty: boolean) {
     name: trail.name,
     description: trail.description,
     guidesOnDuty: onDuty,
+    earliestBookingDate: earliestBookingDate(),
     package: { price: { amount: trail.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: GUIDE_COUNT },
     fees: { garbage: trail.garbageFee, environmental: trail.environmentalFee, entrancePerPerson: trail.entranceFeePerPerson },
     paymentRequirement: {
