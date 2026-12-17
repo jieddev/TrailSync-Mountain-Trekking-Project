@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { CURRENT_WAIVER_VERSION } from "../lib/agreements.js";
+import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
@@ -112,7 +113,8 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
     const { totalAmount: _totalAmount, ...pricing } = pricingFor(trail, 1 + (additional as unknown[]).length);
     const receiptFile = receiptFileData(submission.receipt);
     const booking = await prisma.$transaction(async (tx) => {
-      if (await activeRestriction(tx, trail.id, body.scheduledDate as string)) return null;
+      if (!(await guidesOnDuty(tx))) return "NO_GUIDES_ON_DUTY" as const;
+      if (await activeRestriction(tx, trail.id, body.scheduledDate as string)) return "TRAIL_RESTRICTED" as const;
       return tx.booking.create({
         data: {
           ownerId: profile.id,
@@ -142,7 +144,8 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
         }, include: bookingInclude,
       });
     });
-    if (!booking) return trailRestricted(response);
+    if (booking === "NO_GUIDES_ON_DUTY") return fail(response, 409, "NO_GUIDES_ON_DUTY", "No guides are on duty right now, so booking is closed. Please try again later.");
+    if (booking === "TRAIL_RESTRICTED") return trailRestricted(response);
     return response.status(201).json(await withTrailRestriction(prisma, booking));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Booking creation failed");

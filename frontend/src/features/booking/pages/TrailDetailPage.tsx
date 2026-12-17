@@ -6,6 +6,8 @@ import TrailPreviewMap from '../../home/components/TrailPreviewMap'
 import { TRAIL_PREVIEWS } from '../../home/trail-previews'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
+import BookTrailLink from '../components/BookTrailLink'
+import NoGuidesNotice from '../components/NoGuidesNotice'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailClosureNotice from '../components/TrailClosureNotice'
@@ -125,12 +127,11 @@ function TrailDetails({ trail }: { trail: Trail }) {
             <p className="mt-4 text-sm leading-6 text-[#52675e]">
               The group size includes the person booking.
             </p>
-            <Link
+            {!trail.guidesOnDuty && <NoGuidesNotice className="mt-4" />}
+            <BookTrailLink
               className="mt-5 flex justify-center rounded-lg bg-[#477a69] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3a6457] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"
-              to={`/bookings/new?trailId=${encodeURIComponent(trail.id)}`}
-            >
-              Book this trail
-            </Link>
+              trail={trail}
+            />
           </section>
           <WeatherCard compact state={weather} />
         </div>

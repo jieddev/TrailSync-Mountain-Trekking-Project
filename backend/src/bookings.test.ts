@@ -7,6 +7,7 @@ vi.mock("./lib/prisma.js", () => ({
     trailRestriction: { findFirst: vi.fn(), findMany: vi.fn() },
     user: { findUnique: vi.fn() },
     trail: { findFirst: vi.fn() },
+    guide: { count: vi.fn() },
     booking: { create: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn() },
     paymentReceipt: { create: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
@@ -22,6 +23,7 @@ const verify = vi.mocked(firebaseAuth.verifyIdToken);
 const userLookup = vi.mocked(prisma.user.findUnique);
 const trailLookup = vi.mocked(prisma.trail.findFirst);
 const tx = {
+  guide: { count: vi.mocked(prisma.guide.count) },
   trailRestriction: { findFirst: vi.mocked(prisma.trailRestriction.findFirst) },
   booking: {
     create: vi.mocked(prisma.booking.create),
@@ -62,6 +64,7 @@ beforeEach(() => {
   userLookup.mockResolvedValue(owner as never);
   trailLookup.mockResolvedValue({ id: "trl_sulfatara", packagePrice: 550, garbageFee: 0, environmentalFee: 0, entranceFeePerPerson: 0 } as never);
   transaction.mockImplementation(async (callback: any) => callback(tx) as never);
+  tx.guide.count.mockResolvedValue(1 as never);
 });
 
 describe("Booking Foundation", () => {
@@ -333,6 +336,17 @@ describe("Trail restrictions on hiker bookings", () => {
     expect(response.status).toBe(200);
     expect(response.body.items[0].trailRestriction).toEqual(closure);
     expect(response.body.items[1].trailRestriction).toBeNull();
+  });
+});
+
+describe("Guides on duty", () => {
+  it("refuses a new booking while no guide is on duty", async () => {
+    tx.guide.count.mockResolvedValue(0 as never);
+    const response = await postBooking(createBody());
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("NO_GUIDES_ON_DUTY");
+    expect(tx.guide.count).toHaveBeenCalledWith({ where: { dutyStatus: { in: ["AVAILABLE", "ASSIGNED"] }, user: { deactivatedAt: null } } });
+    expect(tx.booking.create).not.toHaveBeenCalled();
   });
 });
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./lib/firebase-admin.js", () => ({ firebaseAuth: { verifyIdToken: vi.fn() } }));
 vi.mock("./lib/prisma.js", () => ({
-  prisma: { trail: { findMany: vi.fn(), findFirst: vi.fn() } },
+  prisma: { trail: { findMany: vi.fn(), findFirst: vi.fn() }, guide: { count: vi.fn() } },
 }));
 
 import { app } from "./app.js";
@@ -14,6 +14,7 @@ const mtMalingatong = { id: "trl_mt_malingatong", slug: "mt-malingatong", name: 
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(prisma.guide.count).mockResolvedValue(2 as never);
 });
 
 describe("Trail catalog", () => {
@@ -23,12 +24,12 @@ describe("Trail catalog", () => {
     expect(response.status).toBe(200);
     expect(prisma.trail.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { isActive: true } }));
     expect(response.body).toEqual({ items: [{
-      id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null,
+      id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, guidesOnDuty: true,
       package: { price: { amount: 680, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
       paymentRequirement: { downpaymentPercent: 50, amount: 390, currency: "PHP", fullAmount: 780, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
     }, {
-      id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null,
+      id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, guidesOnDuty: true,
       package: { price: { amount: 550, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
       paymentRequirement: { downpaymentPercent: 50, amount: 325, currency: "PHP", fullAmount: 650, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
@@ -46,5 +47,14 @@ describe("Trail catalog", () => {
     const missing = await request(app).get("/api/v1/trails/unknown");
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe("TRAIL_NOT_FOUND");
+  });
+
+  it("tells hikers when no guide is on duty, so booking is closed", async () => {
+    vi.mocked(prisma.guide.count).mockResolvedValue(0 as never);
+    vi.mocked(prisma.trail.findMany).mockResolvedValue([sulfatara] as never);
+    vi.mocked(prisma.trail.findFirst).mockResolvedValue(sulfatara as never);
+    expect((await request(app).get("/api/v1/trails")).body.items[0].guidesOnDuty).toBe(false);
+    expect((await request(app).get("/api/v1/trails/trl_sulfatara")).body.guidesOnDuty).toBe(false);
+    expect(prisma.guide.count).toHaveBeenCalledWith({ where: { dutyStatus: { in: ["AVAILABLE", "ASSIGNED"] }, user: { deactivatedAt: null } } });
   });
 });

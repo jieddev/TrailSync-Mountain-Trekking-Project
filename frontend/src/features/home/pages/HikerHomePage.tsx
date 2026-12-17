@@ -5,6 +5,7 @@ import { useAuth } from '../../../app/AuthContext'
 import { useProfile } from '../../../app/ProfileContext'
 import CoverPhoto from '../../../components/CoverPhoto'
 import { listTrails, type Trail } from '../../../lib/trails-api'
+import BookTrailLink from '../../booking/components/BookTrailLink'
 import { formatMoney } from '../../booking/lib/booking-form'
 import {
   groupSizeLabel,
@@ -157,16 +158,13 @@ export default function HikerHomePage() {
               >
                 View details
               </Link>
-              <Link
-                className={primaryLinkClass}
-                to={
-                  trail
-                    ? `/bookings/new?trailId=${encodeURIComponent(trail.id)}`
-                    : '/trails'
-                }
-              >
-                Book this trail
-              </Link>
+              {trail ? (
+                <BookTrailLink className={primaryLinkClass} trail={trail} />
+              ) : (
+                <Link className={primaryLinkClass} to="/trails">
+                  Book this trail
+                </Link>
+              )}
             </div>
           </div>
         </section>

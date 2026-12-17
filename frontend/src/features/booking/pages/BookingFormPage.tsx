@@ -16,6 +16,7 @@ import DayForecastNote from '../../weather/components/DayForecastNote'
 import { useWeather } from '../../weather/lib/use-weather'
 import Alert from '../components/Alert'
 import GcashPaymentPanel from '../components/GcashPaymentPanel'
+import NoGuidesNotice from '../components/NoGuidesNotice'
 import ReceiptUploadField from '../components/ReceiptUploadField'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
@@ -70,6 +71,9 @@ export default function BookingFormPage() {
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Set when the server refuses a booking because the last guide went off duty
+  // after the trails loaded.
+  const [guidesWentOffDuty, setGuidesWentOffDuty] = useState(false)
   const requestedTrailId = searchParams.get('trailId')
   const weather = useWeather()
   const closures = useTrailClosures(
@@ -119,6 +123,9 @@ export default function BookingFormPage() {
 
   const { trails } = trailsState
   const selectedTrail = trails.find((trail) => trail.id === values.trailId)
+  // The server refuses every new booking while no guide is on duty.
+  const bookingPaused =
+    guidesWentOffDuty || trails.some((trail) => !trail.guidesOnDuty)
   // Live GCash payments need the reference number to match the transfer.
   const referenceRequired = (form: typeof values) =>
     trails.find((trail) => trail.id === form.trailId)?.paymentRequirement.method
@@ -249,6 +256,14 @@ export default function BookingFormPage() {
             'This trail is closed on this date. Choose another date.',
         })
         setFormError('This trail is closed on the date you picked.')
+      } else if (
+        error instanceof ApiError &&
+        error.code === 'NO_GUIDES_ON_DUTY'
+      ) {
+        setGuidesWentOffDuty(true)
+        setFormError(
+          'No guides are on duty right now, so your booking wasn’t sent. Please try again later.',
+        )
       } else if (error instanceof ApiError && error.status === 413) {
         setErrors({ receipt: 'The screenshot must be 5 MB or smaller.' })
         setFormError('Review the highlighted fields and try again.')
@@ -268,6 +283,7 @@ export default function BookingFormPage() {
         Pick a trail and schedule, then tell us who is joining. You count as one
         of the participants.
       </PageHeader>
+      {bookingPaused && <NoGuidesNotice className="mb-6" />}
 
       <form
         className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start"
@@ -692,7 +708,11 @@ export default function BookingFormPage() {
               )}
             </AgreementCheckbox>
           </div>
-          <AuthSubmitButton isLoading={isSubmitting} label="Send booking" />
+          <AuthSubmitButton
+            disabled={bookingPaused}
+            isLoading={isSubmitting}
+            label="Send booking"
+          />
           <p
             aria-live="polite"
             className="min-h-5 pt-2 text-sm text-rose-600"

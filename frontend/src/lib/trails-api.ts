@@ -40,6 +40,8 @@ export type Trail = {
   slug: string
   name: string
   description: string | null
+  // False while no guide is on duty; the server refuses new bookings then.
+  guidesOnDuty: boolean
   package: TrailPackage
   fees: TrailFees
   paymentRequirement: TrailPaymentRequirement
