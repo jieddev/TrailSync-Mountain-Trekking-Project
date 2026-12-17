@@ -40,6 +40,10 @@ export type Trail = {
   slug: string
   name: string
   description: string | null
+  // False while no guide is on duty; the server refuses new bookings then.
+  guidesOnDuty: boolean
+  // YYYY-MM-DD: tomorrow in Manila (today if the server allows same-day booking).
+  earliestBookingDate: string
   package: TrailPackage
   fees: TrailFees
   paymentRequirement: TrailPaymentRequirement

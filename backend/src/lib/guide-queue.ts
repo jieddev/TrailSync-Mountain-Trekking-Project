@@ -1,4 +1,4 @@
-import type { BookingStatus, Prisma } from "@prisma/client";
+import type { BookingStatus, Prisma, PrismaClient } from "@prisma/client";
 
 // FIFO guide dispatch rules (PROJECT_CONTEXT.md §5.3). The queue is the AVAILABLE
 // guides ordered by when they became available; dispatch always takes the front
@@ -87,6 +87,14 @@ export async function queuePosition(tx: Tx, guide: { id: string; dutyStatus: str
     },
   });
   return ahead + 1;
+}
+
+// Hikers can book only while at least one guide is on duty: waiting in the
+// queue (AVAILABLE) or out on a trek (ASSIGNED). Guides who are OFF_DUTY or
+// deactivated don't count.
+export async function guidesOnDuty(db: Tx | PrismaClient) {
+  const count = await db.guide.count({ where: { dutyStatus: { in: ["AVAILABLE", "ASSIGNED"] }, user: { deactivatedAt: null } } });
+  return count > 0;
 }
 
 export function isActiveTrek(status: BookingStatus) {

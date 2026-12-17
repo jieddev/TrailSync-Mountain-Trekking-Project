@@ -7,6 +7,8 @@ const sulfatara: Trail = {
   slug: 'sulfatara',
   name: 'Sulfatara',
   description: null,
+  guidesOnDuty: true,
+  earliestBookingDate: '2026-10-19',
   package: {
     price: { amount: 550, currency: 'PHP' },
     maximumParticipants: 5,

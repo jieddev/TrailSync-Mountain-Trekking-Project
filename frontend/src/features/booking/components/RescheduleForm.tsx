@@ -10,7 +10,7 @@ import {
   type BookingFormErrors,
   type ScheduleFormValues,
   fieldErrorsFromApi,
-  todayLocalIso,
+  manilaTodayIso,
   validateSchedule,
 } from '../lib/booking-form'
 
@@ -31,7 +31,8 @@ export default function RescheduleForm({
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const today = todayLocalIso()
+  // The server enforces the real limit; today is only a fallback.
+  const earliestDate = booking.earliestBookingDate ?? manilaTodayIso()
 
   function setField(name: keyof ScheduleFormValues, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
@@ -40,7 +41,7 @@ export default function RescheduleForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
-    const validationErrors = validateSchedule(values, today)
+    const validationErrors = validateSchedule(values, earliestDate)
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
@@ -93,7 +94,7 @@ export default function RescheduleForm({
             error={errors.scheduledDate}
             id="rescheduleDate"
             label="New date"
-            min={today}
+            min={earliestDate}
             name="scheduledDate"
             onChange={(event) => setField('scheduledDate', event.target.value)}
             type="date"

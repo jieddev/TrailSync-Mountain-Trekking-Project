@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 
 import type { TrailClosure } from '../../../lib/trail-restrictions-api'
 import { listTrails, type Trail } from '../../../lib/trails-api'
+import BookTrailLink from '../components/BookTrailLink'
+import NoGuidesNotice from '../components/NoGuidesNotice'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailClosureNotice from '../components/TrailClosureNotice'
@@ -56,6 +58,10 @@ export default function TrailsPage() {
           No trails are open for booking right now. Please check back later.
         </StatusCard>
       )}
+      {state.status === 'loaded' &&
+        state.trails.some((trail) => !trail.guidesOnDuty) && (
+          <NoGuidesNotice className="mb-6" />
+        )}
       {state.status === 'loaded' && state.trails.length > 0 && (
         <ul className="grid gap-4 md:grid-cols-2">
           {state.trails.map((trail) => (
@@ -99,12 +105,10 @@ function TrailCard({
       <TrailClosureNotice className="mt-4" closures={closures} />
       <TrailPackageDetails trail={trail} />
       <div className="mt-auto flex flex-wrap gap-3 pt-6">
-        <Link
+        <BookTrailLink
           className="inline-flex rounded-lg bg-[#477a69] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3a6457] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"
-          to={`/bookings/new?trailId=${encodeURIComponent(trail.id)}`}
-        >
-          Book this trail
-        </Link>
+          trail={trail}
+        />
         <Link
           aria-label={`View details of ${trail.name}`}
           className="inline-flex rounded-lg border border-[#d5e1da] bg-white px-4 py-2.5 text-sm font-bold text-[#173a2e] hover:bg-[#f3f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2"

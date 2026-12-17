@@ -7,7 +7,6 @@ import {
   formatMoney,
   manilaTodayIso,
   MAX_RECEIPT_BYTES,
-  todayLocalIso,
   toCreateBookingInput,
   validateBookingForm,
   validateReceipt,
@@ -176,13 +175,39 @@ describe('validateBookingForm', () => {
 })
 
 describe('validateSchedule', () => {
-  it('allows today but not a past date', () => {
+  it('asks for a date at least a day ahead when the earliest date is tomorrow', () => {
+    const tomorrow = '2026-10-19'
     expect(
-      validateSchedule({ scheduledDate: today, scheduledTime: '08:00' }, today),
+      validateSchedule(
+        { scheduledDate: tomorrow, scheduledTime: '08:00' },
+        tomorrow,
+        today,
+      ),
+    ).toEqual({})
+    expect(
+      validateSchedule(
+        { scheduledDate: today, scheduledTime: '08:00' },
+        tomorrow,
+        today,
+      ),
+    ).toEqual({
+      scheduledDate:
+        'Book at least one day ahead. Choose tomorrow or a later date.',
+    })
+  })
+
+  it('allows today but not a past date when same-day booking is on', () => {
+    expect(
+      validateSchedule(
+        { scheduledDate: today, scheduledTime: '08:00' },
+        today,
+        today,
+      ),
     ).toEqual({})
     expect(
       validateSchedule(
         { scheduledDate: '2026-10-17', scheduledTime: '08:00' },
+        today,
         today,
       ),
     ).toEqual({ scheduledDate: 'Choose today or a later date.' })
@@ -255,10 +280,6 @@ describe('fieldErrorsFromApi', () => {
 describe('formatting helpers', () => {
   it('formats API money without recalculating it', () => {
     expect(formatMoney({ amount: 550, currency: 'PHP' })).toBe('₱550')
-  })
-
-  it('formats today as a local YYYY-MM-DD date', () => {
-    expect(todayLocalIso(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
   })
 })
 

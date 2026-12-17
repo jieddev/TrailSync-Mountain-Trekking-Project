@@ -1,7 +1,9 @@
 import { Router, type Response } from "express";
 import { CURRENT_WAIVER_VERSION } from "../lib/agreements.js";
+import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
-import { bookingInclude, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
+import { bookingInclude, bookingResponse, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
+import { earliestBookingDate, sameDayBookingAllowed } from "../lib/booking-window.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
 import { paymentsLive } from "../lib/payment-config.js";
 import { notifyPaymentAccepted } from "../lib/payment-emails.js";
@@ -26,11 +28,22 @@ function validTime(value: unknown): value is string {
   return true;
 }
 
+// Used for new bookings and reschedules alike: both must be at least a day ahead.
 function validateSchedule(body: Record<string, unknown>) {
   const details: Details[] = [];
+  const earliest = earliestBookingDate();
   if (!validDate(body.scheduledDate)) details.push({ field: "scheduledDate", code: "INVALID_DATE", message: "Use a valid date in YYYY-MM-DD format." });
+  // YYYY-MM-DD strings compare correctly as text.
+  else if (body.scheduledDate < earliest) {
+    details.push({ field: "scheduledDate", code: "DATE_TOO_SOON", message: sameDayBookingAllowed() ? "Choose today or a later date." : "Book at least one day ahead. Choose tomorrow or a later date." });
+  }
   if (!validTime(body.scheduledTime)) details.push({ field: "scheduledTime", code: "INVALID_TIME", message: "Use a valid time in HH:mm format." });
   return details;
+}
+
+// The hiker's booking representation also carries the earliest date it can be moved to.
+function hikerBookingResponse(booking: Parameters<typeof bookingResponse>[0]) {
+  return { ...bookingResponse(booking), earliestBookingDate: earliestBookingDate() };
 }
 
 function trailRestricted(response: Response) {
@@ -112,7 +125,8 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
     const { totalAmount: _totalAmount, ...pricing } = pricingFor(trail, 1 + (additional as unknown[]).length);
     const receiptFile = receiptFileData(submission.receipt);
     const booking = await prisma.$transaction(async (tx) => {
-      if (await activeRestriction(tx, trail.id, body.scheduledDate as string)) return null;
+      if (!(await guidesOnDuty(tx))) return "NO_GUIDES_ON_DUTY" as const;
+      if (await activeRestriction(tx, trail.id, body.scheduledDate as string)) return "TRAIL_RESTRICTED" as const;
       return tx.booking.create({
         data: {
           ownerId: profile.id,
@@ -142,8 +156,9 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
         }, include: bookingInclude,
       });
     });
-    if (!booking) return trailRestricted(response);
-    return response.status(201).json(await withTrailRestriction(prisma, booking));
+    if (booking === "NO_GUIDES_ON_DUTY") return fail(response, 409, "NO_GUIDES_ON_DUTY", "No guides are on duty right now, so booking is closed. Please try again later.");
+    if (booking === "TRAIL_RESTRICTED") return trailRestricted(response);
+    return response.status(201).json(await withTrailRestriction(prisma, booking, hikerBookingResponse));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Booking creation failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not create booking.");
@@ -156,7 +171,7 @@ bookingsRouter.get("/", async (request, response) => {
     if ("error" in profile) return fail(response, profile.error === "UNAUTHORIZED" ? 401 : 404, profile.error, profile.error === "PROFILE_NOT_FOUND" ? "User profile was not found." : "Authentication is required.");
     if (profile.role !== "HIKER") return fail(response, 403, "FORBIDDEN", "Only hikers can view these bookings.");
     const bookings = await prisma.booking.findMany({ where: { ownerId: profile.id }, include: bookingInclude, orderBy: { createdAt: "desc" } });
-    return response.status(200).json({ items: await withTrailRestrictions(prisma, bookings) });
+    return response.status(200).json({ items: await withTrailRestrictions(prisma, bookings, hikerBookingResponse) });
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Booking list failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve bookings.");
@@ -170,7 +185,7 @@ bookingsRouter.get("/:bookingId", async (request, response) => {
     if (profile.role !== "HIKER") return fail(response, 403, "FORBIDDEN", "Only hikers can view bookings.");
     const booking = await prisma.booking.findFirst({ where: { id: request.params.bookingId, ownerId: profile.id }, include: bookingInclude });
     if (!booking) return fail(response, 404, "BOOKING_NOT_FOUND", "Booking was not found.");
-    return response.status(200).json(await withTrailRestriction(prisma, booking));
+    return response.status(200).json(await withTrailRestriction(prisma, booking, hikerBookingResponse));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Booking lookup failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve booking.");
@@ -200,7 +215,7 @@ bookingsRouter.post("/:bookingId/reschedule", async (request, response) => {
       const owned = await prisma.booking.findFirst({ where: { id: request.params.bookingId, ownerId: profile.id }, select: { id: true } });
       return owned ? fail(response, 409, "RESCHEDULE_NOT_ALLOWED", "Booking cannot be rescheduled in its current state.") : fail(response, 404, "BOOKING_NOT_FOUND", "Booking was not found.");
     }
-    return response.status(200).json(await withTrailRestriction(prisma, booking));
+    return response.status(200).json(await withTrailRestriction(prisma, booking, hikerBookingResponse));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Booking reschedule failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not reschedule booking.");
@@ -282,7 +297,7 @@ bookingsRouter.post("/:bookingId/payment-receipt", receiptUpload, async (request
       return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: bookingInclude });
     });
     if (!booking) return uploadNotAllowed();
-    return response.status(201).json(await withTrailRestriction(prisma, booking));
+    return response.status(201).json(await withTrailRestriction(prisma, booking, hikerBookingResponse));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Payment receipt upload failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not upload the payment receipt.");

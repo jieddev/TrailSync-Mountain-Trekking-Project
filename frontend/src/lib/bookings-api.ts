@@ -85,6 +85,9 @@ export type Booking = {
   payment: BookingPayment
   // The coordinator's closure of this trail on the booking's date, if any.
   trailRestriction: BookingTrailRestriction | null
+  // The earliest date the hiker can reschedule to. Only the hiker's own
+  // booking routes send it, not the coordinator's.
+  earliestBookingDate?: string
   createdAt: string
   updatedAt: string
 }
