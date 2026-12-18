@@ -10,6 +10,7 @@ import { TrailClosedTag } from '../../booking/components/BookingRestrictionNotic
 import PageHeader from '../../booking/components/PageHeader'
 import StatusBadge from '../../booking/components/StatusBadge'
 import StatusCard from '../../booking/components/StatusCard'
+import TrekNumber from '../../booking/components/TrekNumber'
 import { formatMoney, formatSchedule } from '../../booking/lib/booking-form'
 import { useCoordinatorSummary } from '../lib/coordinator-summary'
 import {
@@ -17,6 +18,7 @@ import {
   coordinatorPaymentLabel,
   coordinatorStatusLabel,
 } from '../lib/coordinator-status'
+import { searchByTrekNumber } from '../lib/trek-search'
 
 type QueueState =
   | { status: 'loading' }
@@ -34,6 +36,11 @@ export default function BookingQueuePage() {
     bookingTabs.find((tab) => tab.key === searchParams.get('tab')) ??
     bookingTabs[0]
   const [state, setState] = useState<QueueState>({ status: 'loading' })
+  const [trekSearch, setTrekSearch] = useState('')
+  // Only completed treks have a number to search by.
+  const canSearch = activeTab.key === 'completed'
+  const loaded = state.status === 'loaded' ? state.bookings : []
+  const bookings = canSearch ? searchByTrekNumber(loaded, trekSearch) : loaded
 
   useEffect(() => {
     let isCurrent = true
@@ -119,7 +126,24 @@ export default function BookingQueuePage() {
       {state.status === 'loaded' && state.bookings.length === 0 && (
         <StatusCard title="Nothing here">{activeTab.empty}</StatusCard>
       )}
-      {state.status === 'loaded' && state.bookings.length > 0 && (
+      {canSearch && loaded.length > 0 && (
+        <label className="mb-5 block max-w-sm text-sm font-bold text-[#173a2e]">
+          Search by trek number
+          <input
+            className="mt-2 w-full rounded-lg border border-[#d5e1da] bg-white px-3 py-2.5 font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"
+            onChange={(event) => setTrekSearch(event.target.value)}
+            placeholder="TRK-2026-0001"
+            type="search"
+            value={trekSearch}
+          />
+        </label>
+      )}
+      {loaded.length > 0 && bookings.length === 0 && (
+        <StatusCard role="status" title="No matching trek">
+          No completed trek has a number matching “{trekSearch.trim()}”.
+        </StatusCard>
+      )}
+      {bookings.length > 0 && (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-[#d5e1da] bg-white md:block">
             <table className="w-full text-left text-sm">
@@ -146,14 +170,14 @@ export default function BookingQueuePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e7ece8]">
-                {state.bookings.map((booking) => (
+                {bookings.map((booking) => (
                   <QueueRow booking={booking} key={booking.id} />
                 ))}
               </tbody>
             </table>
           </div>
           <ul className="grid gap-3 md:hidden">
-            {state.bookings.map((booking) => (
+            {bookings.map((booking) => (
               <QueueCard booking={booking} key={booking.id} />
             ))}
           </ul>
@@ -173,6 +197,7 @@ function QueueRow({ booking }: { booking: CoordinatorBooking }) {
         <p className="mt-1 text-[#52675e]">
           {formatSchedule(booking.scheduledDate, booking.scheduledTime)}
         </p>
+        <TrekNumber booking={booking} />
         <TrailClosedTag booking={booking} />
       </td>
       <td className="px-4 py-4">
@@ -227,6 +252,7 @@ function QueueCard({ booking }: { booking: CoordinatorBooking }) {
         <p className="mt-1 text-sm text-[#52675e]">
           {formatSchedule(booking.scheduledDate, booking.scheduledTime)}
         </p>
+        <TrekNumber booking={booking} />
         <TrailClosedTag booking={booking} />
         <p className="mt-3 text-sm text-[#173a2e]">
           {booking.owner.fullName} · {booking.participantCount}{' '}

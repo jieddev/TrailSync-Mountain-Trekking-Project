@@ -16,6 +16,7 @@ export async function sendTrekCertificates(bookingId: string, log: Logger = defa
       select: {
         status: true,
         completedAt: true,
+        trekNumber: true,
         trail: { select: { name: true } },
         owner: { select: { email: true } },
         guide: { select: { user: { select: { fullName: true } } } },
@@ -44,6 +45,7 @@ export async function sendTrekCertificates(bookingId: string, log: Logger = defa
           trailName: booking.trail.name,
           date: booking.completedAt ?? new Date(),
           guideName: booking.guide?.user.fullName ?? "TrailSync Guide",
+          trekNumber: booking.trekNumber,
         });
         await sendCertificateEmail(to, participant.name, booking.trail.name, pdf);
         sent++;

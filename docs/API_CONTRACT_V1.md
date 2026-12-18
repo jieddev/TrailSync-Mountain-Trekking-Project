@@ -287,6 +287,7 @@ Returned by every booking endpoint:
   "guideAssignedAt": null,
   "trekStartedAt": null,
   "completedAt": null,
+  "trekNumber": null,
   "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
   "paymentRequirement": { "downpaymentPercent": 50, "amount": 350, "currency": "PHP" },
   "payment": {
@@ -311,6 +312,7 @@ Returned by every booking endpoint:
 - `participants` are ordered owner first, then additional participants, then walk-ins. `kind` is `BOOKING_OWNER`, `ADDITIONAL_PARTICIPANT`, or `WALK_IN` (added at check-in). `attendance` is `PRESENT`, `ABSENT`, or `null` before check-in. `email` is where the participant's certificate goes (`null`: it goes to the booking owner); `certificateSentAt` is when it was emailed (§5).
 - `guide` is `{ "id", "fullName" }` once a guide is assigned at check-in, otherwise `null`. It stays set after completion.
 - `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, and `completedAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
+- `trekNumber` is the completed trek's unique number, such as `TRK-2026-0001`, or `null` until the trek is completed. The year is the Asia/Manila year of completion and the count restarts each year. It never changes and is never reused.
 - `payment.fees` (`garbage`, `environmental`, `entrance`) are snapshotted at booking; `entrance` is the per-person fee times the booked participants. `payment.totalAmount` is the package price plus those fees, and the downpayment is 50% of it. In the trail catalog, `paymentRequirement.amount` and `fullAmount` quote a one-person booking.
 - `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
 - `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
@@ -533,7 +535,7 @@ Errors:
 
 ### `POST /api/v1/coordinator/bookings/:bookingId/complete`
 
-Marks the trek completed and puts the guide back at the **end** of the queue (`AVAILABLE`). No request body. `200` returns the booking as `COMPLETED`.
+Marks the trek completed and puts the guide back at the **end** of the queue (`AVAILABLE`). No request body. `200` returns the booking as `COMPLETED`, with its new `trekNumber` (§4).
 
 This is the office fallback for when the guide cannot complete the trek from the app (for example, a dead phone). It accepts a trek that is `GUIDE_ASSIGNED` (never started) or `IN_PROGRESS`.
 
@@ -631,7 +633,7 @@ Errors:
 
 **Role:** `GUIDE`. The guide's complete-and-check-out step: `IN_PROGRESS` → `COMPLETED`, and the guide goes back to the **end** of the queue (`AVAILABLE`), the same rule as the coordinator's completion. No request body. `200` returns the booking (§4).
 
-After responding, the backend emails each hiker who was not marked absent a PDF certificate of achievement with their name, the trail, the completion date (Asia/Manila) and the guide. It goes to the participant's `email`, or to the booking owner's email when they have none. Email failures never undo the completion; they are logged and can be retried with the coordinator's resend.
+After responding, the backend emails each hiker who was not marked absent a PDF certificate of achievement with their name, the trail, the completion date (Asia/Manila), the guide and the trek number. It goes to the participant's `email`, or to the booking owner's email when they have none. Email failures never undo the completion; they are logged and can be retried with the coordinator's resend.
 
 Errors:
 - `409 TREK_NOT_IN_PROGRESS`: the trek was not started (start it first) or is already completed, so a retried completion is harmless.

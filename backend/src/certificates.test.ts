@@ -83,7 +83,7 @@ describe("Certificate PDF", () => {
   it("is one A4 landscape page, even for a very long name", async () => {
     const pdf = await renderCertificatePdf({
       recipient: "Maria Clara de los Santos y Rizal Mercado Alonso Realonda", trailName: "Mt. Malingatong",
-      date: new Date("2026-10-26T03:00:00Z"), guideName: "Juan Dela Cruz",
+      date: new Date("2026-10-26T03:00:00Z"), guideName: "Juan Dela Cruz", trekNumber: "TRK-2026-0001",
     });
     const doc = await PDFDocument.load(pdf);
     expect(doc.getPageCount()).toBe(1);

@@ -1,5 +1,7 @@
 import type { BookingStatus, Prisma, PrismaClient } from "@prisma/client";
 
+import { nextTrekNumber } from "./trek-number.js";
+
 // FIFO guide dispatch rules (PROJECT_CONTEXT.md §5.3). The queue is the AVAILABLE
 // guides ordered by when they became available; dispatch always takes the front
 // guide, with no skipping. Every function here takes the queue lock first, so
@@ -44,7 +46,7 @@ export async function dispatchFrontGuide(tx: Tx, bookingId: string, now = new Da
   return front;
 }
 
-// Completes the trek and sends the guide to the end of the queue. The coordinator
+// Completes the trek, gives it its trek number, and sends the guide to the end of the queue. The coordinator
 // can complete a trek the guide never started (e.g. a dead phone), so both active
 // statuses are accepted here; the guide's own rule is in guide-treks.ts.
 export async function completeTrek(tx: Tx, bookingId: string, now = new Date()) {
@@ -52,7 +54,7 @@ export async function completeTrek(tx: Tx, bookingId: string, now = new Date()) 
   const booking = await tx.booking.findUnique({ where: { id: bookingId }, select: { status: true, guideId: true } });
   if (!booking) return "BOOKING_NOT_FOUND" as const;
   if (!isActiveTrek(booking.status) || !booking.guideId) return "BOOKING_NOT_ON_TREK" as const;
-  await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED", completedAt: now } });
+  await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED", completedAt: now, trekNumber: await nextTrekNumber(tx, now) } });
   const released = await tx.guide.updateMany({
     where: { id: booking.guideId, dutyStatus: "ASSIGNED" },
     data: { dutyStatus: "AVAILABLE", availableSince: now },

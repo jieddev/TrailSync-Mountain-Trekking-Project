@@ -69,6 +69,8 @@ async function main() {
     paymentReceipts: (await tx.paymentReceipt.deleteMany()).count,
     bookingParticipants: (await tx.bookingParticipant.deleteMany()).count,
     bookings: (await tx.booking.deleteMany()).count,
+    // With no treks left, numbering starts again at 0001.
+    trekNumberCounters: (await tx.trekNumberCounter.deleteMany()).count,
     trailRestrictions: (await tx.trailRestriction.deleteMany()).count,
     guideApplications: (await tx.guideApplication.deleteMany()).count,
     guides: (await tx.guide.deleteMany()).count,
