@@ -1090,6 +1090,38 @@ Rules:
 
 `averageGroupSize` is `null` for a trail with no completed treks. `bookingsByStatus` lists only statuses that have bookings.
 
+### `GET /api/v1/coordinator/analytics/treks`
+
+Coordinator only. The completed treks behind the totals, for the printable summaries. Same `from`/`to` query, defaults, and errors as above. Every `COMPLETED` booking scheduled in the range, earliest first, with head counts only (no hiker names or contact details).
+
+`200`:
+
+```json
+{
+  "range": { "from": "2026-10-01", "to": "2026-10-20" },
+  "items": [
+    {
+      "id": "booking-id",
+      "scheduledDate": "2026-10-02",
+      "scheduledTime": "08:00",
+      "trail": { "id": "trl_sulfatara", "name": "Sulfatara" },
+      "guide": { "id": "guide-id", "fullName": "Juan Dela Cruz" },
+      "visitors": 3,
+      "walkIns": 1,
+      "absent": 1,
+      "trekStartedAt": "2026-10-02T00:30:00.000Z",
+      "completedAt": "2026-10-02T06:00:00.000Z"
+    }
+  ]
+}
+```
+
+`visitors` includes `walkIns` and excludes `absent`. `trekStartedAt` is `null` when a coordinator completed a trek the guide never started in the app.
+
+### `GET /api/v1/coordinator/analytics/incidents`
+
+Coordinator only. Same query and errors. Returns `{ "range": ..., "items": [...] }`: every SOS raised in the range, earliest first, in the incident representation from §10. Unlike `GET /api/v1/coordinator/incidents`, it is not capped at 100.
+
 ## 14. Planned APIs
 
 Not implemented. Each will be specified here once its business rules are confirmed (see the TBD list in `PROJECT_CONTEXT.md`); do not build against these names yet.

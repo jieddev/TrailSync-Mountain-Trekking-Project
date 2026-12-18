@@ -7,6 +7,7 @@ import {
   formatPeso,
   monthLabel,
   presetRange,
+  rangeFromParams,
   rangeProblem,
   trailColor,
   visitorRows,
@@ -43,6 +44,28 @@ describe('rangeProblem', () => {
     expect(rangeProblem({ from: '2025-01-01', to: '2026-10-01' })).toMatch(
       /one year/,
     )
+  })
+})
+
+describe('rangeFromParams', () => {
+  const read = (query: string) =>
+    rangeFromParams(new URLSearchParams(query), '2026-10-20')
+
+  it('uses a valid range from the URL', () => {
+    expect(read('from=2026-09-01&to=2026-09-30')).toEqual({
+      from: '2026-09-01',
+      to: '2026-09-30',
+    })
+  })
+
+  it.each([
+    '',
+    'from=2026-09-01',
+    'from=soon&to=today',
+    'from=2026-13-01&to=2026-13-02',
+    'from=2026-10-02&to=2026-10-01',
+  ])('falls back to the last six months for "%s"', (query) => {
+    expect(read(query)).toEqual({ from: '2026-05-01', to: '2026-10-20' })
   })
 })
 

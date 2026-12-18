@@ -1,5 +1,6 @@
 import { requestJson } from './api'
 import type { BookingStatus } from './bookings-api'
+import type { Incident } from './incidents-api'
 
 // GET /api/v1/coordinator/analytics (API_CONTRACT_V1.md §13). Dates are
 // Asia/Manila calendar dates; months are "YYYY-MM".
@@ -45,4 +46,45 @@ export function getCoordinatorAnalytics(
     { idToken },
     'Could not load analytics.',
   )
+}
+
+// One completed trek in a report: head counts only, no hiker details.
+// Visitors are the people who went, walk-ins included.
+export type ReportTrek = {
+  id: string
+  scheduledDate: string
+  scheduledTime: string
+  trail: { id: string; name: string }
+  guide: { id: string; fullName: string } | null
+  visitors: number
+  walkIns: number
+  absent: number
+  trekStartedAt: string | null
+  completedAt: string | null
+}
+
+// Completed treks scheduled in the range, earliest first.
+export async function getReportTreks(
+  idToken: string,
+  range: { from: string; to: string },
+) {
+  const { items } = await requestJson<{ items: ReportTrek[] }>(
+    `/api/v1/coordinator/analytics/treks?${new URLSearchParams(range)}`,
+    { idToken },
+    'Could not load the trek report.',
+  )
+  return items
+}
+
+// Every SOS raised in the range, earliest first.
+export async function getReportIncidents(
+  idToken: string,
+  range: { from: string; to: string },
+) {
+  const { items } = await requestJson<{ items: Incident[] }>(
+    `/api/v1/coordinator/analytics/incidents?${new URLSearchParams(range)}`,
+    { idToken },
+    'Could not load the incident report.',
+  )
+  return items
 }

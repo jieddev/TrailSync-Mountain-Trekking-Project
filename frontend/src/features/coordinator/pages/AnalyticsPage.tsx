@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Bar,
   BarChart,
@@ -25,6 +26,7 @@ import {
   formatMinutes,
   formatPeso,
   presetRange,
+  rangeFromParams,
   rangePresets,
   rangeProblem,
   singleSeriesColor,
@@ -33,7 +35,12 @@ import {
   type DateRange,
   type RangePreset,
 } from '../lib/analytics'
-import { cardClass } from '../lib/ui'
+import { reportPath, type ReportId } from '../lib/analytics-report'
+import {
+  cardClass,
+  tableCellClass as tableCell,
+  tableHeadClass as tableHead,
+} from '../lib/ui'
 
 // The result for one range; anything else on screen is still loading.
 type LoadResult = { key: string } & (
@@ -85,14 +92,17 @@ function StatTile({
   value,
   detail,
   tag,
+  to,
 }: {
   label: string
   value: string | number
   detail?: string
   tag?: string
+  // Opens the printable summary behind the figure.
+  to?: string
 }) {
-  return (
-    <li className="rounded-2xl border border-[#d5e1da] bg-white p-5">
+  const content = (
+    <>
       <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#173a2e]">
         {label}
         {tag && (
@@ -105,6 +115,21 @@ function StatTile({
         {value}
       </p>
       {detail && <p className="mt-2 text-sm text-[#52675e]">{detail}</p>}
+    </>
+  )
+  const tileClass = 'rounded-2xl border border-[#d5e1da] bg-white p-5'
+  if (!to) return <li className={tileClass}>{content}</li>
+  return (
+    <li className="grid">
+      <Link
+        className={`${tileClass} flex flex-col hover:border-[#477a69] hover:bg-[#f7f9f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]`}
+        to={to}
+      >
+        {content}
+        <span className="mt-auto pt-3 text-sm font-bold text-[#007e4f]">
+          View summary <span aria-hidden="true">→</span>
+        </span>
+      </Link>
     </li>
   )
 }
@@ -342,9 +367,6 @@ function BookedValueChart({ analytics }: { analytics: CoordinatorAnalytics }) {
   )
 }
 
-const tableHead =
-  'border-b border-[#e7ece8] py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-[#70857b]'
-const tableCell = 'border-b border-[#f0f3f1] py-2 pr-4 text-[#173a2e]'
 const numberCell = `${tableCell} text-right tabular-nums`
 
 function TrailTable({ analytics }: { analytics: CoordinatorAnalytics }) {
@@ -445,9 +467,9 @@ function SafetySummary({ analytics }: { analytics: CoordinatorAnalytics }) {
 
 export default function AnalyticsPage() {
   const { user } = useAuth()
-  const [range, setRange] = useState<DateRange>(() =>
-    presetRange('last-6-months', manilaTodayIso()),
-  )
+  const [searchParams, setSearchParams] = useSearchParams()
+  const range = rangeFromParams(searchParams, manilaTodayIso())
+  const { from, to } = range
   const [result, setResult] = useState<LoadResult | null>(null)
   const key = rangeKey(range)
   const state = result?.key === key ? result : { status: 'loading' as const }
@@ -456,7 +478,7 @@ export default function AnalyticsPage() {
     let isCurrent = true
     user!
       .getIdToken()
-      .then((idToken) => getCoordinatorAnalytics(idToken, range))
+      .then((idToken) => getCoordinatorAnalytics(idToken, { from, to }))
       .then((analytics) => {
         if (isCurrent) setResult({ key, status: 'loaded', analytics })
       })
@@ -466,7 +488,7 @@ export default function AnalyticsPage() {
     return () => {
       isCurrent = false
     }
-  }, [user, range, key])
+  }, [user, from, to, key])
 
   return (
     <>
@@ -476,7 +498,11 @@ export default function AnalyticsPage() {
       </PageHeader>
 
       {/* Keyed so a preset resets the date inputs. */}
-      <RangePicker key={key} onChange={setRange} range={range} />
+      <RangePicker
+        key={key}
+        onChange={(next) => setSearchParams(next, { replace: true })}
+        range={range}
+      />
 
       {state.status === 'loading' && (
         <StatusCard role="status">Loading analytics…</StatusCard>
@@ -494,18 +520,25 @@ export default function AnalyticsPage() {
 }
 
 function AnalyticsBody({ analytics }: { analytics: CoordinatorAnalytics }) {
+  const summary = (id: ReportId) => reportPath(id, analytics.range)
   return (
     <div className="grid gap-6">
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           detail={`${analytics.visitors.walkIns} added as walk-ins`}
           label="Visitors"
+          to={summary('visitors')}
           value={analytics.visitors.total}
         />
-        <StatTile label="Completed treks" value={analytics.completedTreks} />
+        <StatTile
+          label="Completed treks"
+          to={summary('completed-treks')}
+          value={analytics.completedTreks}
+        />
         <StatTile
           detail={`${analytics.safety.openIncidents} not yet resolved`}
           label="SOS incidents"
+          to={summary('sos-incidents')}
           value={analytics.safety.incidents}
         />
         <StatTile

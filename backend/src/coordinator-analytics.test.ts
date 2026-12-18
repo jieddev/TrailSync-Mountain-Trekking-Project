@@ -115,6 +115,103 @@ describe("Coordinator analytics route", () => {
   });
 });
 
+describe("Analytics report records", () => {
+  const trek = {
+    id: "booking-1",
+    scheduledDate: "2026-10-02",
+    scheduledTime: "08:00",
+    trekStartedAt: new Date("2026-10-02T00:30:00Z"),
+    completedAt: new Date("2026-10-02T06:00:00Z"),
+    trail: { id: "trl_sulfatara", name: "Sulfatara" },
+    guide: { id: "g-juan", user: { fullName: "Juan" } },
+    participants: [owner, extra("ABSENT"), extra(null), walkIn],
+  };
+  const incident = {
+    id: "incident-1",
+    status: "OPEN",
+    latitude: null,
+    longitude: null,
+    accuracyM: null,
+    locationAt: null,
+    note: "Twisted ankle",
+    createdAt: new Date("2026-10-02T02:00:00Z"),
+    acknowledgedAt: null,
+    acknowledgedBy: null,
+    resolvedAt: null,
+    resolvedBy: null,
+    resolutionNote: null,
+    guide: { id: "g-juan", user: { fullName: "Juan" } },
+    booking: {
+      id: "booking-1",
+      status: "IN_PROGRESS",
+      scheduledDate: "2026-10-02",
+      scheduledTime: "08:00",
+      trail: { id: "trl_sulfatara", name: "Sulfatara" },
+      owner: { fullName: "Hiker One" },
+      _count: { participants: 4 },
+    },
+  };
+
+  it.each(["/treks", "/incidents"])("%s requires the coordinator role and a valid range", async (report) => {
+    expect((await request(app).get(`${path}${report}`)).status).toBe(401);
+    userLookup.mockResolvedValueOnce({ ...coordinator, role: "GUIDE" } as never);
+    expect((await get(report)).status).toBe(403);
+
+    const response = await get(`${report}?from=2026-10-10&to=2026-10-01`);
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].field).toBe("from");
+    expect(bookings).not.toHaveBeenCalled();
+    expect(incidents).not.toHaveBeenCalled();
+  });
+
+  it("lists completed treks with head counts and no hiker details", async () => {
+    bookings.mockResolvedValue([trek, { ...trek, id: "booking-2", guide: null, trekStartedAt: null, completedAt: null }] as never);
+    const response = await get("/treks?from=2026-10-01&to=2026-10-20");
+
+    expect(response.status).toBe(200);
+    expect(bookings).toHaveBeenCalledWith(expect.objectContaining({
+      where: { status: "COMPLETED", scheduledDate: { gte: "2026-10-01", lte: "2026-10-20" } },
+      orderBy: [{ scheduledDate: "asc" }, { scheduledTime: "asc" }],
+    }));
+    expect(response.body.range).toEqual({ from: "2026-10-01", to: "2026-10-20" });
+    expect(response.body.items[0]).toEqual({
+      id: "booking-1",
+      scheduledDate: "2026-10-02",
+      scheduledTime: "08:00",
+      trail: { id: "trl_sulfatara", name: "Sulfatara" },
+      guide: { id: "g-juan", fullName: "Juan" },
+      visitors: 3,
+      walkIns: 1,
+      absent: 1,
+      trekStartedAt: "2026-10-02T00:30:00.000Z",
+      completedAt: "2026-10-02T06:00:00.000Z",
+    });
+    expect(response.body.items[1]).toMatchObject({ guide: null, trekStartedAt: null, completedAt: null });
+  });
+
+  it("lists every incident raised in the range, oldest first", async () => {
+    incidents.mockResolvedValue([incident] as never);
+    const response = await get("/incidents?from=2026-10-01&to=2026-10-20");
+
+    expect(response.status).toBe(200);
+    const query = incidents.mock.calls[0][0]!;
+    expect(query).toMatchObject({
+      where: { createdAt: { gte: new Date("2026-09-30T16:00:00Z"), lt: new Date("2026-10-20T16:00:00Z") } },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(query.take).toBeUndefined();
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0]).toMatchObject({ id: "incident-1", note: "Twisted ankle", guide: { fullName: "Juan" } });
+  });
+
+  it("answers 500 when a query fails", async () => {
+    bookings.mockRejectedValue(new Error("db down"));
+    incidents.mockRejectedValue(new Error("db down"));
+    expect((await get("/treks")).status).toBe(500);
+    expect((await get("/incidents")).status).toBe(500);
+  });
+});
+
 describe("buildAnalytics", () => {
   const range = { from: "2026-09-01", to: "2026-10-31" };
   const base = {

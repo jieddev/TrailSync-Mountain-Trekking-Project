@@ -1,7 +1,8 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 
-import { buildAnalytics, parseRange, rangeInstants } from "../lib/analytics.js";
+import { buildAnalytics, headCount, parseRange, rangeInstants, type DateRange } from "../lib/analytics.js";
 import { fail } from "../lib/http-errors.js";
+import { incidentResponse, incidentSelect } from "../lib/incidents.js";
 import { prisma } from "../lib/prisma.js";
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole } from "../middleware/require-role.js";
@@ -11,11 +12,17 @@ import { requireRole } from "../middleware/require-role.js";
 export const coordinatorAnalyticsRouter = Router();
 coordinatorAnalyticsRouter.use(requireFirebaseAuth, requireRole("COORDINATOR"));
 
-coordinatorAnalyticsRouter.get("/", async (request, response) => {
+// The requested range, or null once a 400 has been sent.
+function readRange(request: Request, response: Response): DateRange | null {
   const range = parseRange(request.query);
-  if ("field" in range) {
-    return fail(response, 400, "VALIDATION_ERROR", range.message, [{ field: range.field, code: "INVALID", message: range.message }]);
-  }
+  if (!("field" in range)) return range;
+  fail(response, 400, "VALIDATION_ERROR", range.message, [{ field: range.field, code: "INVALID", message: range.message }]);
+  return null;
+}
+
+coordinatorAnalyticsRouter.get("/", async (request, response) => {
+  const range = readRange(request, response);
+  if (!range) return;
   const scheduled = { scheduledDate: { gte: range.from, lte: range.to } };
   const { start, end } = rangeInstants(range);
 
@@ -61,5 +68,58 @@ coordinatorAnalyticsRouter.get("/", async (request, response) => {
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Coordinator analytics failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve analytics.");
+  }
+});
+
+// The completed treks behind the visitor and trek totals, for the printable
+// reports. Head counts only: printed reports carry no hiker details.
+coordinatorAnalyticsRouter.get("/treks", async (request, response) => {
+  const range = readRange(request, response);
+  if (!range) return;
+  try {
+    const treks = await prisma.booking.findMany({
+      where: { status: "COMPLETED", scheduledDate: { gte: range.from, lte: range.to } },
+      select: {
+        id: true,
+        scheduledDate: true,
+        scheduledTime: true,
+        trekStartedAt: true,
+        completedAt: true,
+        trail: { select: { id: true, name: true } },
+        guide: { select: { id: true, user: { select: { fullName: true } } } },
+        participants: { select: { kind: true, attendance: true } },
+      },
+      orderBy: [{ scheduledDate: "asc" }, { scheduledTime: "asc" }],
+    });
+    return response.status(200).json({
+      range,
+      items: treks.map(({ guide, participants, ...trek }) => ({
+        ...trek,
+        guide: guide && { id: guide.id, fullName: guide.user.fullName },
+        ...headCount(participants),
+      })),
+    });
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Coordinator trek report failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the trek report.");
+  }
+});
+
+// Every SOS raised in the range. The incidents page's list is capped and has no
+// date filter, so a report cannot use it.
+coordinatorAnalyticsRouter.get("/incidents", async (request, response) => {
+  const range = readRange(request, response);
+  if (!range) return;
+  const { start, end } = rangeInstants(range);
+  try {
+    const incidents = await prisma.incident.findMany({
+      where: { createdAt: { gte: start, lt: end } },
+      select: incidentSelect,
+      orderBy: { createdAt: "asc" },
+    });
+    return response.status(200).json({ range, items: incidents.map(incidentResponse) });
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Coordinator incident report failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the incident report.");
   }
 });
