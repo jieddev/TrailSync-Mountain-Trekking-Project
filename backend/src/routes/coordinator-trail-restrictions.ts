@@ -1,3 +1,4 @@
+import { TrailRestrictionType } from "@prisma/client";
 import { Router, type Response } from "express";
 
 import { fail, type ErrorDetail } from "../lib/http-errors.js";
@@ -9,6 +10,7 @@ import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole, type RoleRequest } from "../middleware/require-role.js";
 
 const MAX_REASON_LENGTH = 500;
+const TYPES = Object.values(TrailRestrictionType);
 
 function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -24,6 +26,8 @@ function restrictionErrors(body: Record<string, unknown>, today: string) {
   if (!validDate(body.endDate)) details.push({ field: "endDate", code: "INVALID_DATE", message: "Use a valid date in YYYY-MM-DD format." });
   else if (validDate(body.startDate) && body.endDate < body.startDate) details.push({ field: "endDate", code: "END_BEFORE_START", message: "The last day cannot be before the first day." });
   else if (body.endDate < today) details.push({ field: "endDate", code: "DATE_IN_PAST", message: "The last day cannot be in the past." });
+  // Optional, so a client that does not send it yet still works.
+  if (body.type !== undefined && !TYPES.includes(body.type as TrailRestrictionType)) details.push({ field: "type", code: "INVALID_TYPE", message: "Use WEATHER, MAINTENANCE or OTHER." });
   if (!nonblank(body.reason)) details.push({ field: "reason", code: "REQUIRED", message: "Give a reason. Hikers and guides will see it." });
   else if (body.reason.trim().length > MAX_REASON_LENGTH) details.push({ field: "reason", code: "TOO_LONG", message: `Use at most ${MAX_REASON_LENGTH} characters.` });
   return details;
@@ -66,6 +70,7 @@ coordinatorTrailRestrictionsRouter.post("/", async (request, response) => {
         trailId: trail.id,
         startDate: body.startDate as string,
         endDate: body.endDate as string,
+        type: (body.type as TrailRestrictionType | undefined) ?? "OTHER",
         reason: (body.reason as string).trim(),
         createdById: (request as RoleRequest).profile!.id,
       },

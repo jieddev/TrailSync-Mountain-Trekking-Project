@@ -315,7 +315,7 @@ describe("Booking Foundation", () => {
 });
 
 describe("Trail restrictions on hiker bookings", () => {
-  const closure = { startDate: "2026-11-20", endDate: "2026-11-21", reason: "Heavy rain advisory" };
+  const closure = { startDate: "2026-11-20", endDate: "2026-11-21", type: "MAINTENANCE", reason: "Heavy rain advisory" };
 
   it("refuses a booking on a trail closed that date", async () => {
     tx.trailRestriction.findFirst.mockResolvedValue(closure as never);

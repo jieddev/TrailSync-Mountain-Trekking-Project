@@ -1,5 +1,6 @@
 import type { TrailClosure } from '../../../lib/trail-restrictions-api'
-import { formatDateRange } from '../lib/booking-form'
+import { formatDateRange, manilaTodayIso } from '../lib/booking-form'
+import { closedPhrase, closureDuration } from '../lib/trail-closure'
 import Alert from './Alert'
 
 type TrailClosureNoticeProps = {
@@ -7,25 +8,28 @@ type TrailClosureNoticeProps = {
   className?: string
 }
 
-// Lists a trail's current and upcoming closures with the coordinator's reason.
+// Lists a trail's current and upcoming closures: why, when, and for how long.
 export default function TrailClosureNotice({
   closures,
   className,
 }: TrailClosureNoticeProps) {
   if (!closures.length) return null
-  const closedToday = closures.some((closure) => closure.status === 'ACTIVE')
+  const today = manilaTodayIso()
+  const active = closures.find((closure) => closure.status === 'ACTIVE')
   return (
     <Alert
       className={className}
-      title={closedToday ? 'Closed today' : 'Upcoming closure'}
-      tone={closedToday ? 'danger' : 'warning'}
+      title={active ? `Today: ${closedPhrase(active)}` : 'Upcoming closure'}
+      tone={active ? 'danger' : 'warning'}
     >
       <ul>
         {closures.map((closure) => (
           <li key={closure.id}>
             <span className="font-semibold">
-              {formatDateRange(closure.startDate, closure.endDate)}:
+              {formatDateRange(closure.startDate, closure.endDate)} (
+              {closureDuration(closure, today)}):
             </span>{' '}
+            {closure.type === 'MAINTENANCE' && 'Trail maintenance. '}
             {closure.reason}
           </li>
         ))}

@@ -7,11 +7,16 @@ import {
   liftTrailRestriction,
   listTrailRestrictions,
   type TrailRestriction,
+  type TrailRestrictionType,
 } from '../../../lib/trail-restrictions-api'
 import { listTrails, type Trail } from '../../../lib/trails-api'
 import PageHeader from '../../booking/components/PageHeader'
 import StatusCard from '../../booking/components/StatusCard'
 import { formatDateRange, manilaTodayIso } from '../../booking/lib/booking-form'
+import {
+  closureDuration,
+  closureTypeLabels,
+} from '../../booking/lib/trail-closure'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import ConfirmAction from '../components/ConfirmAction'
@@ -28,6 +33,7 @@ type PageState =
 
 type FormValues = {
   trailId: string
+  type: TrailRestrictionType | ''
   startDate: string
   endDate: string
   reason: string
@@ -41,6 +47,13 @@ const statusLabels: Record<TrailRestriction['status'], string> = {
   LIFTED: 'Lifted',
 }
 
+const reasonExamples: Record<FormValues['type'], string> = {
+  '': 'what is happening on the trail',
+  WEATHER: '“PAGASA heavy rainfall warning”',
+  MAINTENANCE: '“Repairing the steps near the summit”',
+  OTHER: '“Trail blocked by a landslide”',
+}
+
 const fieldClass =
   'mt-2 w-full rounded-lg border border-[#d5e1da] bg-white px-3 py-2.5 text-sm text-[#173a2e] focus:border-[#008755] focus:outline-none focus:ring-2 focus:ring-[#008755]/30'
 const labelClass = 'block text-sm font-bold text-[#173a2e]'
@@ -48,6 +61,7 @@ const labelClass = 'block text-sm font-bold text-[#173a2e]'
 function validate(values: FormValues, today: string): FormErrors {
   const errors: FormErrors = {}
   if (!values.trailId) errors.trailId = 'Select a trail.'
+  if (!values.type) errors.type = 'Select why the trail is closed.'
   if (!values.startDate) errors.startDate = 'Choose the first closed day.'
   if (!values.endDate) errors.endDate = 'Choose the last closed day.'
   else if (values.startDate && values.endDate < values.startDate)
@@ -70,6 +84,7 @@ export default function TrailRestrictionsPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [values, setValues] = useState<FormValues>({
     trailId: '',
+    type: '',
     startDate: today,
     endDate: today,
     reason: '',
@@ -109,20 +124,28 @@ export default function TrailRestrictionsPage() {
     setNotice(null)
     const found = validate(values, today)
     setErrors(found)
-    if (Object.keys(found).length) return
+    const { type } = values
+    if (Object.keys(found).length || !type) return
 
     setIsSaving(true)
     try {
       const idToken = await user!.getIdToken()
       const created = await createTrailRestriction(idToken, {
         ...values,
+        type,
         reason: values.reason.trim(),
       })
       setNotice({
         tone: 'success',
-        text: `${created.trail.name} is closed for ${formatDateRange(created.startDate, created.endDate)}.`,
+        text: `${created.trail.name} is closed for ${closureDuration(created, created.startDate)}: ${formatDateRange(created.startDate, created.endDate)}.`,
       })
-      setValues({ trailId: '', startDate: today, endDate: today, reason: '' })
+      setValues({
+        trailId: '',
+        type: '',
+        startDate: today,
+        endDate: today,
+        reason: '',
+      })
       setReloadKey((key) => key + 1)
       refreshSummary()
     } catch (error) {
@@ -178,10 +201,11 @@ export default function TrailRestrictionsPage() {
   return (
     <>
       <PageHeader eyebrow="Coordinator" title="Trail restrictions">
-        Close a trail for bad weather or unsafe trail conditions. While a
-        restriction applies, TrailSync refuses new bookings and reschedules onto
-        those dates, check-in, guide dispatch, and trek starts. Existing
-        bookings are not changed; hikers and guides see your reason.
+        Close a trail for maintenance, bad weather, or unsafe conditions. While
+        a restriction applies, TrailSync refuses new bookings and reschedules
+        onto those dates, check-in, guide dispatch, and trek starts. Existing
+        bookings are not changed; hikers see the reason, the dates, and how long
+        it lasts.
       </PageHeader>
 
       {notice && (
@@ -203,12 +227,11 @@ export default function TrailRestrictionsPage() {
       )}
       {state.status === 'loaded' && (
         <div className="grid gap-6">
-          <WeatherCard state={weather} />
           <form className={cardClass} noValidate onSubmit={handleSubmit}>
             <h2 className="text-sm font-bold text-[#173a2e]">
               Restrict a trail
             </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className={labelClass} htmlFor="restriction-trail">
                   Trail
@@ -236,6 +259,36 @@ export default function TrailRestrictionsPage() {
                     id="restriction-trail-error"
                   >
                     {errors.trailId}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="restriction-type">
+                  Type
+                </label>
+                <select
+                  aria-describedby={
+                    errors.type ? 'restriction-type-error' : undefined
+                  }
+                  aria-invalid={Boolean(errors.type)}
+                  className={fieldClass}
+                  id="restriction-type"
+                  onChange={(event) => update('type', event.target.value)}
+                  value={values.type}
+                >
+                  <option value="">Select a type</option>
+                  {Object.entries(closureTypeLabels).map(([type, label]) => (
+                    <option key={type} value={type}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                {errors.type && (
+                  <p
+                    className="mt-1 text-sm text-rose-700"
+                    id="restriction-type-error"
+                  >
+                    {errors.type}
                   </p>
                 )}
               </div>
@@ -289,13 +342,24 @@ export default function TrailRestrictionsPage() {
                 )}
               </div>
             </div>
+            {values.startDate &&
+              values.endDate &&
+              values.startDate <= values.endDate && (
+                <p className="mt-3 text-sm text-[#52675e]" role="status">
+                  Closed for{' '}
+                  <span className="font-bold text-[#173a2e]">
+                    {closureDuration(values, values.startDate)}
+                  </span>
+                  , first and last day included.
+                </p>
+              )}
             <div className="mt-4">
               <label className={labelClass} htmlFor="restriction-reason">
                 Reason
               </label>
               <p className="mt-1 text-sm text-[#70857b]">
-                Shown to hikers and guides, for example “PAGASA heavy rainfall
-                warning” or “Trail damaged by a landslide”.
+                Shown to hikers and guides, for example{' '}
+                {reasonExamples[values.type]}.
               </p>
               <textarea
                 aria-describedby={
@@ -326,6 +390,8 @@ export default function TrailRestrictionsPage() {
             </button>
           </form>
 
+          <WeatherCard state={weather} />
+
           <section className={cardClass}>
             <h2 className="text-sm font-bold text-[#173a2e]">
               Closed now and upcoming ({current.length})
@@ -354,9 +420,11 @@ export default function TrailRestrictionsPage() {
                         {formatDateRange(
                           restriction.startDate,
                           restriction.endDate,
-                        )}
+                        )}{' '}
+                        ({closureDuration(restriction, today)})
                       </p>
                       <p className="mt-1 text-[#173a2e]">
+                        {closureTypeLabels[restriction.type]}:{' '}
                         {restriction.reason}
                       </p>
                       <p className="mt-1 text-[#70857b]">
@@ -395,7 +463,8 @@ export default function TrailRestrictionsPage() {
                         restriction.startDate,
                         restriction.endDate,
                       )}{' '}
-                      · {restriction.reason}
+                      · {closureTypeLabels[restriction.type]}:{' '}
+                      {restriction.reason}
                     </p>
                     <p className="mt-1 text-[#70857b]">
                       By {restriction.createdBy.fullName}
