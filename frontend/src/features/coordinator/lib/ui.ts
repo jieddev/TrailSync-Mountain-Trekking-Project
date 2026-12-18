@@ -10,3 +10,7 @@ export const linkButtonClass =
 export const cardClass = 'rounded-2xl border border-[#d5e1da] bg-white p-6'
 export const backLinkClass =
   'text-sm font-bold text-[#007e4f] underline-offset-4 hover:underline'
+export const tableHeadClass =
+  'border-b border-[#e7ece8] py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-[#70857b]'
+export const tableCellClass =
+  'border-b border-[#f0f3f1] py-2 pr-4 text-[#173a2e]'

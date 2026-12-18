@@ -96,8 +96,8 @@ export default function CoordinatorAppShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#f3f5f1] text-[#062f22] lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="bg-[#002d20] px-5 py-5 text-white lg:flex lg:min-h-screen lg:flex-col lg:px-5 lg:py-8">
+    <div className="min-h-screen bg-[#f3f5f1] text-[#062f22] lg:grid lg:grid-cols-[232px_minmax(0,1fr)] print:block print:min-h-0 print:bg-white">
+      <aside className="bg-[#002d20] px-5 py-5 text-white lg:flex lg:min-h-screen lg:flex-col lg:px-5 lg:py-8 print:hidden">
         <div className="flex items-center justify-between gap-3 lg:block">
           <div>
             <NavLink
@@ -179,7 +179,7 @@ export default function CoordinatorAppShell({
           </div>
         )}
       </aside>
-      <main className="w-full min-w-0 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <main className="w-full min-w-0 px-5 py-8 sm:px-8 lg:px-10 lg:py-10 print:p-0">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>

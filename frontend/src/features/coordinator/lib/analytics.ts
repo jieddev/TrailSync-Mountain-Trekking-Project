@@ -41,6 +41,24 @@ export function rangeProblem({ from, to }: DateRange): string | null {
   return null
 }
 
+const isDate = (value: string | null): value is string =>
+  value !== null &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value))
+
+// The range in the page's URL, or the last six months when it is missing or
+// unusable. Keeping it in the URL carries it to a report and back.
+export function rangeFromParams(
+  params: URLSearchParams,
+  today: string,
+): DateRange {
+  const from = params.get('from')
+  const to = params.get('to')
+  if (isDate(from) && isDate(to) && !rangeProblem({ from, to }))
+    return { from, to }
+  return presetRange('last-6-months', today)
+}
+
 const monthFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   year: 'numeric',

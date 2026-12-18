@@ -19,3 +19,15 @@ textarea,
 select {
   font: inherit;
 }
+
+/* Printed pages (and "Save as PDF"), such as the analytics reports. */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  :root {
+    background: #fff;
+  }
+}

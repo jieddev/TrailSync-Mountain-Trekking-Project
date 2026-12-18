@@ -213,6 +213,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - SOS count and median times to acknowledge and resolve, days each trail was closed
   - booked value per month, labelled test mode
   - charts with Recharts, loaded only on this page
+  - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
 - [ ] **Blocked:** official certificate signing; an automated payment provider (GCash receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)
