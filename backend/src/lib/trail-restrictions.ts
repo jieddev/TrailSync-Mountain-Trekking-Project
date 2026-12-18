@@ -1,7 +1,8 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient, TrailRestrictionType } from "@prisma/client";
 
 // Trail restrictions (PROJECT_MILESTONES.md Phase 8). A coordinator closes a
-// trail for an inclusive range of Asia/Manila dates. Weather is advisory only:
+// trail for an inclusive range of Asia/Manila dates, for weather, maintenance or
+// another reason. Weather is advisory only:
 // nothing here restricts a trail automatically, because the official weather
 // thresholds are not decided yet.
 
@@ -12,6 +13,7 @@ export const restrictionSelect = {
   trailId: true,
   startDate: true,
   endDate: true,
+  type: true,
   reason: true,
   liftedAt: true,
   createdAt: true,
@@ -20,7 +22,7 @@ export const restrictionSelect = {
   liftedBy: { select: { id: true, fullName: true } },
 } satisfies Prisma.TrailRestrictionSelect;
 
-type DateRange = { startDate: string; endDate: string; reason: string };
+type BookingRestriction = { startDate: string; endDate: string; type: TrailRestrictionType; reason: string };
 
 // YYYY-MM-DD strings compare correctly as text.
 const covers = (restriction: { startDate: string; endDate: string }, date: string) =>
@@ -49,12 +51,12 @@ export async function restrictionsForBookings(db: Db, bookings: DatedBooking[]) 
       startDate: { lte: dates[dates.length - 1] },
       endDate: { gte: dates[0] },
     },
-    select: { trailId: true, startDate: true, endDate: true, reason: true },
+    select: { trailId: true, startDate: true, endDate: true, type: true, reason: true },
     orderBy: { startDate: "asc" },
   });
-  return (booking: DatedBooking): DateRange | null => {
+  return (booking: DatedBooking): BookingRestriction | null => {
     const match = restrictions.find((restriction) => restriction.trailId === booking.trail.id && covers(restriction, booking.scheduledDate));
-    return match ? { startDate: match.startDate, endDate: match.endDate, reason: match.reason } : null;
+    return match ? { startDate: match.startDate, endDate: match.endDate, type: match.type, reason: match.reason } : null;
   };
 }
 
@@ -72,6 +74,7 @@ export function restrictionResponse(restriction: any, today: string) {
     trail: { id: restriction.trail.id, name: restriction.trail.name },
     startDate: restriction.startDate,
     endDate: restriction.endDate,
+    type: restriction.type,
     reason: restriction.reason,
     status: restrictionStatus(restriction, today),
     createdBy: { id: restriction.createdBy.id, fullName: restriction.createdBy.fullName },
@@ -87,6 +90,7 @@ export function publicRestrictionResponse(restriction: any, today: string) {
     id: restriction.id,
     startDate: restriction.startDate,
     endDate: restriction.endDate,
+    type: restriction.type,
     reason: restriction.reason,
     status: restrictionStatus(restriction, today),
   };

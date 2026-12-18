@@ -4,6 +4,7 @@ import type {
   PaymentRequirement,
   TrailPackage,
 } from './trails-api'
+import type { TrailRestrictionType } from './trail-restrictions-api'
 
 export type BookingStatus =
   | 'PENDING_CONFIRMATION'
@@ -95,6 +96,7 @@ export type Booking = {
 export type BookingTrailRestriction = {
   startDate: string
   endDate: string
+  type: TrailRestrictionType
   reason: string
 }
 

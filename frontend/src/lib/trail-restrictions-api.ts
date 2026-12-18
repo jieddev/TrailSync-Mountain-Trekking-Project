@@ -3,11 +3,15 @@ import { requestJson } from './api'
 // ACTIVE today, UPCOMING, ENDED (its last day has passed) or LIFTED early.
 export type TrailRestrictionStatus = 'ACTIVE' | 'UPCOMING' | 'ENDED' | 'LIFTED'
 
+// Why the trail is closed; OTHER leaves it to the written reason.
+export type TrailRestrictionType = 'WEATHER' | 'MAINTENANCE' | 'OTHER'
+
 // A closure as hikers see it, from the public trail endpoint.
 export type TrailClosure = {
   id: string
   startDate: string
   endDate: string
+  type: TrailRestrictionType
   reason: string
   status: TrailRestrictionStatus
 }
@@ -24,6 +28,7 @@ export type CreateTrailRestrictionInput = {
   trailId: string
   startDate: string
   endDate: string
+  type: TrailRestrictionType
   reason: string
 }
 

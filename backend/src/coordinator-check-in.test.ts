@@ -303,7 +303,7 @@ describe("Coordinator booking list filters", () => {
 });
 
 describe("Trail restrictions at check-in and dispatch", () => {
-  const closure = { startDate: "2026-10-20", endDate: "2026-10-20", reason: "Typhoon signal no. 1" };
+  const closure = { startDate: "2026-10-20", endDate: "2026-10-20", type: "WEATHER", reason: "Typhoon signal no. 1" };
   const findRestriction = vi.mocked(prisma.trailRestriction.findFirst);
 
   it("refuses check-in while the trail is closed today, without dispatching", async () => {

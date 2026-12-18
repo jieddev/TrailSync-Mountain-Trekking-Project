@@ -13,6 +13,7 @@ const closure: TrailClosure = {
   id: 'restriction-1',
   startDate: '2026-10-20',
   endDate: '2026-10-21',
+  type: 'WEATHER',
   reason: 'Heavy rain advisory',
   status: 'ACTIVE',
 }
@@ -49,6 +50,7 @@ describe('trail restrictions API', () => {
       trailId: 'trl_sulfatara',
       startDate: '2026-10-20',
       endDate: '2026-10-21',
+      type: 'MAINTENANCE' as const,
       reason: 'Heavy rain advisory',
     }
     stubFetch({})

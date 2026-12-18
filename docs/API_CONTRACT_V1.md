@@ -250,7 +250,7 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 ```json
 {
   "items": [
-    { "id": "restriction-id", "startDate": "2026-10-27", "endDate": "2026-10-28", "reason": "PAGASA heavy rainfall warning", "status": "UPCOMING" }
+    { "id": "restriction-id", "startDate": "2026-10-27", "endDate": "2026-10-28", "type": "WEATHER", "reason": "PAGASA heavy rainfall warning", "status": "UPCOMING" }
   ]
 }
 ```
@@ -315,7 +315,7 @@ Returned by every booking endpoint:
 - `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
 - `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
 - `downpaymentStatus` describes the GCash payment as a whole, despite its name: `PENDING_VERIFICATION` (a receipt awaits review), `VERIFIED`, or `REJECTED` (the last receipt was rejected; the hiker must upload a new one).
-- `trailRestriction` is `{ "startDate", "endDate", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
+- `trailRestriction` is `{ "startDate", "endDate", "type", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
 
 `package.price.amount` and `paymentRequirement.amount` are **snapshots** taken from the trail when the booking was created; later catalog price changes do not affect existing bookings.
 
@@ -748,7 +748,7 @@ Errors: `409 GUIDE_HAS_HISTORY` (deactivate instead), `404 GUIDE_NOT_FOUND`.
 
 ## 8. Trail restrictions
 
-A coordinator closes one trail for an inclusive range of Asia/Manila dates, for example for bad weather or trail damage. Weather data never closes a trail automatically: official weather thresholds are not decided yet (`PROJECT_CONTEXT.md` §11).
+A coordinator closes one trail for an inclusive range of Asia/Manila dates, for maintenance, bad weather, or another reason such as trail damage. Weather data never closes a trail automatically: official weather thresholds are not decided yet (`PROJECT_CONTEXT.md` §11).
 
 While a restriction applies to a trail and date, the server refuses with `409 TRAIL_RESTRICTED`:
 
@@ -766,6 +766,7 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
   "trail": { "id": "trl_sulfatara", "name": "Sulfatara" },
   "startDate": "2026-10-27",
   "endDate": "2026-10-28",
+  "type": "WEATHER",
   "reason": "PAGASA heavy rainfall warning",
   "status": "UPCOMING",
   "createdBy": { "id": "user-id", "fullName": "Office Coordinator" },
@@ -774,6 +775,8 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
   "liftedBy": null
 }
 ```
+
+`type` is `WEATHER`, `MAINTENANCE`, or `OTHER`. It only describes the closure: every type is enforced the same way. Closures made before types existed are `OTHER`. Clients work out how long a closure lasts from its inclusive dates.
 
 `status` is derived from today's Asia/Manila date: `ACTIVE` (applies today), `UPCOMING`, `ENDED` (its last day has passed), or `LIFTED`.
 
@@ -786,15 +789,16 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
 **Role:** `COORDINATOR`.
 
 ```json
-{ "trailId": "trl_sulfatara", "startDate": "2026-10-27", "endDate": "2026-10-28", "reason": "PAGASA heavy rainfall warning" }
+{ "trailId": "trl_sulfatara", "startDate": "2026-10-27", "endDate": "2026-10-28", "type": "WEATHER", "reason": "PAGASA heavy rainfall warning" }
 ```
 
 - `trailId` must be an active catalog trail.
 - `startDate` and `endDate` are `YYYY-MM-DD`; `endDate` is on or after `startDate` and not before today. A range may start in the past if it still applies today.
+- `type` is optional and defaults to `OTHER`; the web form requires it.
 - `reason` is required, at most 500 characters, and is shown to hikers and guides.
 - The coordinator is taken from the verified token.
 
-`201` returns the restriction. Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `INVALID_DATE`, `END_BEFORE_START`, `DATE_IN_PAST`, `TOO_LONG`, `UNSUPPORTED_TRAIL`), `401`, `403`, `500`.
+`201` returns the restriction. Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `INVALID_DATE`, `END_BEFORE_START`, `DATE_IN_PAST`, `INVALID_TYPE`, `TOO_LONG`, `UNSUPPORTED_TRAIL`), `401`, `403`, `500`.
 
 ### `POST /api/v1/coordinator/trail-restrictions/:restrictionId/lift`
 
