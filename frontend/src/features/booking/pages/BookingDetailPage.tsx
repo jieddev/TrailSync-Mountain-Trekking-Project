@@ -17,6 +17,7 @@ import ReceiptReuploadForm from '../components/ReceiptReuploadForm'
 import RescheduleForm from '../components/RescheduleForm'
 import StatusBadge from '../components/StatusBadge'
 import StatusCard from '../components/StatusCard'
+import TrekNumber from '../components/TrekNumber'
 import { formatMoney, formatSchedule } from '../lib/booking-form'
 import {
   balanceStatusLabel,
@@ -126,6 +127,7 @@ export default function BookingDetailPage() {
       <div className="mt-4">
         <PageHeader eyebrow="Booking" title={booking.trail.name}>
           {formatSchedule(booking.scheduledDate, booking.scheduledTime)}
+          <TrekNumber booking={booking} />
         </PageHeader>
       </div>
 

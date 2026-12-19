@@ -311,7 +311,7 @@ A guide on an assigned trek cannot go off duty until the trek is completed. The 
 - The assigned guide **starts** the trek from the guide app (`GUIDE_ASSIGNED` → `IN_PROGRESS`).
 - When the group returns, the guide **completes** the trek from the app (complete-and-check-out). Only a started trek can be completed by the guide.
 - The coordinator can also mark the trek completed on the web, as a fallback (for example, the guide's phone is dead). This works whether or not the guide started it.
-- Either way, the guide becomes `AVAILABLE` again at the **end** of the queue.
+- Either way, the guide becomes `AVAILABLE` again at the **end** of the queue, and the trek gets a unique **trek number** such as `TRK-2026-0001` (Manila year of completion, then a count that restarts each year). Numbers are never reused.
 
 Example:
 

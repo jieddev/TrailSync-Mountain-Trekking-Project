@@ -24,6 +24,8 @@ async function main() {
     paymentReceipts: (await tx.paymentReceipt.deleteMany()).count,
     bookingParticipants: (await tx.bookingParticipant.deleteMany()).count,
     bookings: (await tx.booking.deleteMany()).count,
+    // With no treks left, numbering starts again at 0001.
+    trekNumberCounters: (await tx.trekNumberCounter.deleteMany()).count,
     trailRestrictions: (await tx.trailRestriction.deleteMany()).count,
     guideApplications: (await tx.guideApplication.deleteMany({ where: { status: { not: "APPROVED" } } })).count,
     guidesSetOffDuty: (await tx.guide.updateMany({ data: { dutyStatus: "OFF_DUTY", availableSince: null } })).count,

@@ -130,6 +130,7 @@ Rules: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) §5.2–5.3, agreed in [`CHECK
   - a partial unique index (one active trek per guide)
 - [x] Groups wait in `CHECKED_IN` when no guide is free. The coordinator clicks "Assign next guide".
 - [x] "Mark trek completed" returns the guide to the end of the queue.
+- [x] Unique trek number for each completed trek (`TRK-2026-0001`, `backend/src/lib/trek-number.ts`): shown to hikers and coordinators, printed on certificates, and searchable in the Completed tab.
 - [x] Coordinator screens: Check-in & dispatch (`/coordinator/dispatch`) and Guide queue (`/coordinator/guides`).
 - [x] Guide endpoints for the app: `GET /api/v1/guides/me`, `POST /api/v1/guides/me/availability`, `GET /api/v1/guides/me/hike-requests`.
 - [x] Coordinator dashboard (`/coordinator`):

@@ -81,6 +81,8 @@ export type Booking = {
   // Set when the guide starts the trek from the guide app.
   trekStartedAt: string | null
   completedAt: string | null
+  // "TRK-2026-0001", given when the trek is completed; null before that.
+  trekNumber: string | null
   package: TrailPackage
   paymentRequirement: PaymentRequirement
   payment: BookingPayment

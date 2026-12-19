@@ -218,6 +218,8 @@ model Booking {
   guideAssignedAt      DateTime?
   trekStartedAt        DateTime?
   completedAt          DateTime?
+  // "TRK-2026-0001", given once when the trek is completed (src/lib/trek-number.ts).
+  trekNumber           String?              @unique
   // Trek waiver and trail rules the owner accepted for the whole group.
   waiverAcceptedAt     DateTime?
   waiverVersion        String?
@@ -233,6 +235,15 @@ model Booking {
   @@index([status, checkedInAt])
   @@index([guideId])
   @@map("bookings")
+}
+
+// The last trek number given in each Asia/Manila year. Kept apart from bookings
+// so a number is never given again, even if its booking is deleted.
+model TrekNumberCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("trek_number_counters")
 }
 
 model BookingParticipant {

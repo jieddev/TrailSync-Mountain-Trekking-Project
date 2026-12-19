@@ -9,6 +9,7 @@ vi.mock("./lib/prisma.js", () => ({
     user: { findUnique: vi.fn() },
     booking: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     guide: { findUnique: vi.fn(), updateMany: vi.fn() },
+    trekNumberCounter: { upsert: vi.fn() },
     $executeRaw: vi.fn(),
     $transaction: vi.fn(),
   },
@@ -46,6 +47,7 @@ const post = (path: string) => request(app).post(path).set("Authorization", "Bea
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.trailRestriction.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.trekNumberCounter.upsert).mockResolvedValue({ year: 2026, lastNumber: 12 } as never);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   verify.mockResolvedValue({ uid: "verified-uid" } as never);
@@ -108,12 +110,12 @@ describe("Guide starts a trek", () => {
 describe("Guide completes a trek", () => {
   it("completes the started trek and returns the guide to the end of the queue", async () => {
     findBooking.mockResolvedValue({ status: "IN_PROGRESS", guideId: "g-juan" } as never);
-    findBookingOrThrow.mockResolvedValue(booking({ status: "COMPLETED", completedAt: now }) as never);
+    findBookingOrThrow.mockResolvedValue(booking({ status: "COMPLETED", completedAt: now, trekNumber: "TRK-2026-0012" }) as never);
     const response = await post(`${base}/booking-1/complete`);
     expect(response.status).toBe(200);
-    expect(response.body.status).toBe("COMPLETED");
+    expect(response.body).toMatchObject({ status: "COMPLETED", trekNumber: "TRK-2026-0012" });
     expect(queueLock).toHaveBeenCalled();
-    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: now } });
+    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: now, trekNumber: "TRK-2026-0012" } });
     expect(updateGuides).toHaveBeenCalledWith({ where: { id: "g-juan", dutyStatus: "ASSIGNED" }, data: { dutyStatus: "AVAILABLE", availableSince: now } });
     expect(sendCertificates).toHaveBeenCalledWith("booking-1", expect.anything());
   });
@@ -126,6 +128,7 @@ describe("Guide completes a trek", () => {
       expect(response.body.error.code).toBe("TREK_NOT_IN_PROGRESS");
     }
     expect(updateBooking).not.toHaveBeenCalled();
+    expect(prisma.trekNumberCounter.upsert).not.toHaveBeenCalled();
     expect(sendCertificates).not.toHaveBeenCalled();
     expect(updateGuides).not.toHaveBeenCalled();
   });
