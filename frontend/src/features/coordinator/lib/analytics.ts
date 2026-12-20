@@ -102,4 +102,5 @@ export const bookingStatusOrder: { status: BookingStatus; label: string }[] = [
   { status: 'GUIDE_ASSIGNED', label: 'Guide assigned' },
   { status: 'IN_PROGRESS', label: 'On the trail' },
   { status: 'COMPLETED', label: 'Completed' },
+  { status: 'CANCELLED', label: 'Cancelled by hiker' },
 ]

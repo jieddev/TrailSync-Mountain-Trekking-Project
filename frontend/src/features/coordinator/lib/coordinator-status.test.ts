@@ -28,6 +28,15 @@ describe('coordinator booking status', () => {
     ).toBe('Waiting for new receipt')
   })
 
+  it('marks a cancelled booking as kept downpayment', () => {
+    expect(
+      coordinatorStatusLabel({
+        status: 'CANCELLED',
+        downpaymentStatus: 'VERIFIED',
+      }),
+    ).toEqual({ label: 'Cancelled · downpayment kept', tone: 'declined' })
+  })
+
   it('puts each booking in the tab whose query lists it', () => {
     const cases = [
       ['PENDING_CONFIRMATION', 'PENDING_VERIFICATION', 'review'],
@@ -35,6 +44,8 @@ describe('coordinator booking status', () => {
       ['PENDING_CONFIRMATION', 'REJECTED', 'hiker'],
       ['CONFIRMED', 'VERIFIED', 'upcoming'],
       ['COMPLETED', 'VERIFIED', 'completed'],
+      ['CANCELLED', 'VERIFIED', 'cancelled'],
+      ['CANCELLED', 'PENDING_VERIFICATION', 'cancelled'],
     ] as const
     for (const [status, downpaymentStatus, key] of cases) {
       const booking = { status, downpaymentStatus }

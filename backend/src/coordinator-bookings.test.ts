@@ -75,10 +75,13 @@ describe("Coordinator bookings", () => {
     expect(pending.status).toBe(200);
     expect(pending.body).toEqual({ items: [] });
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { status: "PENDING_CONFIRMATION" } }));
-    const invalid = await get("/api/v1/coordinator/bookings?status=CANCELLED");
+    const cancelled = await get("/api/v1/coordinator/bookings?status=CANCELLED");
+    expect(cancelled.status).toBe(200);
+    expect(findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { status: "CANCELLED" } }));
+    const invalid = await get("/api/v1/coordinator/bookings?status=REFUNDED");
     expect(invalid.status).toBe(422);
     expect(invalid.body.error.details).toContainEqual(expect.objectContaining({ field: "status", code: "INVALID_STATUS" }));
-    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledTimes(2);
   });
 
   it("filters by payment status so receipts to review and rejected receipts list separately", async () => {

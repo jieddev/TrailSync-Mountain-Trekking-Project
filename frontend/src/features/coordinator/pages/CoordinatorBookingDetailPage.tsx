@@ -671,6 +671,12 @@ type TrekAction = (
   fallback: string,
 ) => Promise<void>
 
+const cancelledAtFormat = new Intl.DateTimeFormat('en-PH', {
+  timeZone: 'Asia/Manila',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
 // Check-in and dispatch actions for a confirmed booking, by lifecycle status.
 function TrekPanel({
   booking,
@@ -816,6 +822,20 @@ function TrekPanel({
         </>
       )
     }
+    case 'CANCELLED':
+      return (
+        <p className={textClass}>
+          The hiker cancelled this booking
+          {booking.cancelledAt &&
+            ` on ${cancelledAtFormat.format(new Date(booking.cancelledAt))}`}
+          . The{' '}
+          {formatMoney({
+            amount: booking.payment.amountDueOnline,
+            currency: booking.payment.currency,
+          })}{' '}
+          downpayment is kept and not refunded.
+        </p>
+      )
     default:
       return null
   }

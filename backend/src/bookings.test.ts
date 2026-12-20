@@ -387,6 +387,75 @@ describe("Booking at least a day ahead", () => {
   });
 });
 
+describe("Cancelling a booking", () => {
+  const cancel = (id = "booking-1") => request(app).post(`/api/v1/bookings/${id}/cancel`).set("Authorization", "Bearer token");
+  const current = (state: Record<string, unknown>) => tx.booking.findFirst.mockResolvedValueOnce(state as never);
+
+  it("cancels a confirmed downpayment booking without a refund", async () => {
+    current({ status: "CONFIRMED", paymentOption: "DOWNPAYMENT" });
+    tx.booking.updateMany.mockResolvedValue({ count: 1 } as never);
+    tx.booking.findFirst.mockResolvedValueOnce(booking({ status: "CANCELLED", downpaymentStatus: "VERIFIED", cancelledAt: new Date("2026-11-10T00:30:00Z") }) as never);
+    const response = await cancel();
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("CANCELLED");
+    expect(response.body.cancelledAt).toBe("2026-11-10T00:30:00.000Z");
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "booking-1", ownerId: "owner-1", paymentOption: "DOWNPAYMENT", status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } },
+      data: { status: "CANCELLED", cancelledAt: new Date("2026-11-10T00:30:00Z") },
+    });
+    expect(tx.paymentReceipt.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("cancels a downpayment booking whose receipt is still under review", async () => {
+    current({ status: "PENDING_CONFIRMATION", paymentOption: "DOWNPAYMENT" });
+    tx.booking.updateMany.mockResolvedValue({ count: 1 } as never);
+    tx.booking.findFirst.mockResolvedValueOnce(booking({ status: "CANCELLED" }) as never);
+    const response = await cancel();
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("CANCELLED");
+  });
+
+  it("refuses to cancel a booking paid in full", async () => {
+    current({ status: "CONFIRMED", paymentOption: "FULL" });
+    const response = await cancel();
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CANCEL_NOT_ALLOWED");
+    expect(response.body.error.message).toBe("Bookings paid in full can't be cancelled. You can reschedule instead.");
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["CHECKED_IN", "GUIDE_ASSIGNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"])("refuses to cancel a %s booking", async (status) => {
+    current({ status, paymentOption: "DOWNPAYMENT" });
+    const response = await cancel();
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CANCEL_NOT_ALLOWED");
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the booking changes state before it is cancelled", async () => {
+    current({ status: "CONFIRMED", paymentOption: "DOWNPAYMENT" });
+    tx.booking.updateMany.mockResolvedValue({ count: 0 } as never);
+    const response = await cancel();
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("CANCEL_NOT_ALLOWED");
+  });
+
+  it("does not reveal another hiker's booking", async () => {
+    tx.booking.findFirst.mockResolvedValueOnce(null as never);
+    const response = await cancel("other");
+    expect(response.status).toBe(404);
+    expect(tx.booking.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "other", ownerId: "owner-1" } }));
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("lets only hikers cancel", async () => {
+    userLookup.mockResolvedValue({ ...owner, role: "COORDINATOR" } as never);
+    const response = await cancel();
+    expect(response.status).toBe(403);
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe("Guides on duty", () => {
   it("refuses a new booking while no guide is on duty", async () => {
     tx.guide.count.mockResolvedValue(0 as never);

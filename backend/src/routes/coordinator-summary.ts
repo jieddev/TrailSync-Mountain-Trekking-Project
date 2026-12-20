@@ -42,6 +42,8 @@ coordinatorSummaryRouter.get("/", async (request, response) => {
         upcoming: bookings((group) => group.status === "CONFIRMED"),
         arrivingToday,
         completed: bookings((group) => group.status === "COMPLETED"),
+        // Cancelled by the hiker before check-in; the downpayment is kept.
+        cancelled: bookings((group) => group.status === "CANCELLED"),
       },
       dispatch: {
         waitingForGuide: bookings((group) => group.status === "CHECKED_IN"),

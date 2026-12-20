@@ -13,7 +13,12 @@ export default function BookingRestrictionNotice({
   audience,
 }: BookingRestrictionNoticeProps) {
   const restriction = booking.trailRestriction
-  if (!restriction || booking.status === 'COMPLETED') return null
+  if (
+    !restriction ||
+    booking.status === 'COMPLETED' ||
+    booking.status === 'CANCELLED'
+  )
+    return null
   const dates = formatDateRange(restriction.startDate, restriction.endDate)
   return (
     <Alert
@@ -33,7 +38,12 @@ export default function BookingRestrictionNotice({
 
 // A compact tag for booking lists.
 export function TrailClosedTag({ booking }: { booking: Booking }) {
-  if (!booking.trailRestriction || booking.status === 'COMPLETED') return null
+  if (
+    !booking.trailRestriction ||
+    booking.status === 'COMPLETED' ||
+    booking.status === 'CANCELLED'
+  )
+    return null
   return (
     <span className="mt-1 inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
       Trail closed

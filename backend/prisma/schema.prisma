@@ -20,6 +20,9 @@ enum BookingStatus {
   GUIDE_ASSIGNED
   IN_PROGRESS
   COMPLETED
+  // The hiker cancelled before check-in. Only downpayment bookings can be
+  // cancelled, and the downpayment is not refunded.
+  CANCELLED
 }
 
 enum DownpaymentStatus {
@@ -209,6 +212,7 @@ model Booking {
   guideAssignedAt      DateTime?
   trekStartedAt        DateTime?
   completedAt          DateTime?
+  cancelledAt          DateTime?
   // Trek waiver and trail rules the owner accepted for the whole group.
   waiverAcceptedAt     DateTime?
   waiverVersion        String?

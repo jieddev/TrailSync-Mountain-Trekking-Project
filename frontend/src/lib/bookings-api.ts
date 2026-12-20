@@ -12,6 +12,8 @@ export type BookingStatus =
   | 'GUIDE_ASSIGNED'
   | 'IN_PROGRESS'
   | 'COMPLETED'
+  // Cancelled by the hiker before check-in; the downpayment is not refunded.
+  | 'CANCELLED'
 // The status of the GCash payment as a whole (downpayment or full).
 // REJECTED: the coordinator rejected the latest receipt; upload a new one.
 export type DownpaymentStatus = 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED'
@@ -80,6 +82,7 @@ export type Booking = {
   // Set when the guide starts the trek from the guide app.
   trekStartedAt: string | null
   completedAt: string | null
+  cancelledAt: string | null
   package: TrailPackage
   paymentRequirement: PaymentRequirement
   payment: BookingPayment
@@ -203,5 +206,14 @@ export function rescheduleBooking(
     `${bookingPath(bookingId)}/reschedule`,
     { idToken, method: 'POST', body: schedule },
     'Could not reschedule your booking.',
+  )
+}
+
+// Only a downpayment booking can be cancelled, before check-in. Nothing is refunded.
+export function cancelBooking(idToken: string, bookingId: string) {
+  return requestJson<Booking>(
+    `${bookingPath(bookingId)}/cancel`,
+    { idToken, method: 'POST' },
+    'Could not cancel your booking.',
   )
 }

@@ -19,6 +19,8 @@ export function bookingStatusLabel(
       return { label: 'On the trail', tone: 'success' }
     case 'COMPLETED':
       return { label: 'Completed', tone: 'success' }
+    case 'CANCELLED':
+      return { label: 'Cancelled', tone: 'declined' }
   }
   if (booking.downpaymentStatus === 'REJECTED') {
     return { label: 'Payment needs attention', tone: 'declined' }
@@ -36,6 +38,9 @@ type PaymentStatusInput = Pick<Booking, 'status' | 'downpaymentStatus'> & {
 export function downpaymentStatusLabel(
   booking: PaymentStatusInput,
 ): StatusLabel {
+  if (booking.status === 'CANCELLED') {
+    return { label: 'Downpayment not refunded', tone: 'declined' }
+  }
   const paid =
     booking.payment?.option === 'FULL' ? 'Full payment' : 'Downpayment'
   switch (booking.downpaymentStatus) {
@@ -49,12 +54,28 @@ export function downpaymentStatusLabel(
     : { label: `${paid} verified`, tone: 'success' }
 }
 
-// The cash balance owed at check-in on a 50% booking, or null when none is owed.
+// The cash balance owed at check-in on a 50% booking, or null when none is
+// owed. A cancelled booking owes nothing more.
 export function balanceStatusLabel(
-  booking: Pick<Booking, 'payment'>,
+  booking: Pick<Booking, 'payment' | 'status'>,
 ): StatusLabel | null {
+  if (booking.status === 'CANCELLED') return null
   if (booking.payment.balanceDueOnSite <= 0) return null
   return booking.payment.balanceCollectedAt
     ? { label: 'Balance paid at check-in', tone: 'success' }
     : { label: 'Balance due at check-in', tone: 'pending' }
+}
+
+// A booking paid with the 50% downpayment can be cancelled until check-in; the
+// downpayment is not refunded. A booking paid in full can only be rescheduled.
+export function canCancel(
+  booking: Pick<Booking, 'status'> & {
+    payment: Pick<BookingPayment, 'option'>
+  },
+) {
+  return (
+    booking.payment.option === 'DOWNPAYMENT' &&
+    (booking.status === 'PENDING_CONFIRMATION' ||
+      booking.status === 'CONFIRMED')
+  )
 }

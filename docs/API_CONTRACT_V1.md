@@ -287,6 +287,7 @@ Returned by every booking endpoint:
   "guideAssignedAt": null,
   "trekStartedAt": null,
   "completedAt": null,
+  "cancelledAt": null,
   "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
   "paymentRequirement": { "downpaymentPercent": 50, "amount": 350, "currency": "PHP" },
   "payment": {
@@ -310,7 +311,7 @@ Returned by every booking endpoint:
 
 - `participants` are ordered owner first, then additional participants, then walk-ins. `kind` is `BOOKING_OWNER`, `ADDITIONAL_PARTICIPANT`, or `WALK_IN` (added at check-in). `attendance` is `PRESENT`, `ABSENT`, or `null` before check-in. `email` is where the participant's certificate goes (`null`: it goes to the booking owner); `certificateSentAt` is when it was emailed (§5).
 - `guide` is `{ "id", "fullName" }` once a guide is assigned at check-in, otherwise `null`. It stays set after completion.
-- `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, and `completedAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
+- `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, `completedAt`, and `cancelledAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
 - `payment.fees` (`garbage`, `environmental`, `entrance`) are snapshotted at booking; `entrance` is the per-person fee times the booked participants. `payment.totalAmount` is the package price plus those fees, and the downpayment is 50% of it. In the trail catalog, `paymentRequirement.amount` and `fullAmount` quote a one-person booking.
 - `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
 - `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
@@ -331,6 +332,7 @@ Returned by every booking endpoint:
 | `GUIDE_ASSIGNED`       | `VERIFIED`             | Guide dispatched from the FIFO queue; trek not started yet |
 | `IN_PROGRESS`          | `VERIFIED`             | The guide started the trek from the guide app            |
 | `COMPLETED`            | `VERIFIED`             | Group returned; the guide rejoined the end of the queue  |
+| `CANCELLED`            | any                    | The hiker cancelled a `DOWNPAYMENT` booking before check-in; the downpayment is not refunded |
 
 ```text
 payment:  PENDING_VERIFICATION ──accept──→ VERIFIED
@@ -344,9 +346,11 @@ PENDING_CONFIRMATION → CONFIRMED → CHECKED_IN → GUIDE_ASSIGNED → IN_PROG
                reschedule ─┘   (check-in assigns a guide       (coordinator fallback: complete
      (CONFIRMED → PENDING_      immediately when one is          a trek the guide never started)
       CONFIRMATION)             available)
+
+PENDING_CONFIRMATION or CONFIRMED ──hiker cancels (DOWNPAYMENT only)──→ CANCELLED
 ```
 
-Hikers cannot cancel or confirm bookings and never choose a guide. Coordinators list and review bookings through §5 and confirm them with `POST /api/v1/bookings/:bookingId/confirm`. Check-in and guide assignment are coordinator operations in §5. The assigned guide starts and completes the trek from the guide app (§6); the coordinator can also complete it as a fallback (§5).
+Hikers cannot confirm bookings and never choose a guide. They can cancel a `DOWNPAYMENT` booking before check-in, and the downpayment is not refunded. A `FULL` booking cannot be cancelled, only rescheduled. Coordinators list and review bookings through §5 and confirm them with `POST /api/v1/bookings/:bookingId/confirm`. Check-in and guide assignment are coordinator operations in §5. The assigned guide starts and completes the trek from the guide app (§6); the coordinator can also complete it as a fallback (§5).
 
 ### `POST /api/v1/bookings`
 
@@ -408,6 +412,14 @@ Moves a `CONFIRMED` booking to a new date/time. **Role:** `HIKER` (owner).
 
 `200` returns the same booking with the new schedule and `status: PENDING_CONFIRMATION`. Trail, participants, price, and the verified payment are kept; no new receipt is required. Errors: `422 VALIDATION_ERROR`, `404 BOOKING_NOT_FOUND`, `409 RESCHEDULE_NOT_ALLOWED` (not currently `CONFIRMED`), `422 DATE_TOO_SOON` detail (the new date is before `earliestBookingDate`), `409 TRAIL_RESTRICTED` (the booking's trail is closed on the new date), `401`, `403`, `500`.
 
+### `POST /api/v1/bookings/:bookingId/cancel`
+
+Cancels a booking paid with the 50% downpayment. **Role:** `HIKER` (owner). No request body. Allowed while the booking is `PENDING_CONFIRMATION` (including a receipt under review or rejected) or `CONFIRMED`. The downpayment is **not refunded**, and the receipts stay in `payment.receipts`.
+
+`200` returns the booking with `status: CANCELLED` and `cancelledAt` set. Errors:
+- `409 CANCEL_NOT_ALLOWED`: the booking was paid in full (`FULL` bookings can only be rescheduled), is checked in or later, or is already cancelled.
+- `404 BOOKING_NOT_FOUND` (also for bookings owned by someone else), `401`, `403`, `500`.
+
 ### `POST /api/v1/bookings/:bookingId/payment-receipt`
 
 Uploads a new GCash receipt after the coordinator rejected the last one. **Role:** `HIKER` (owner). Same `multipart/form-data` parts as booking creation, without `booking`: `receipt` (required) and `referenceNumber` (required when live, optional in test mode).
@@ -458,7 +470,7 @@ With `status=CHECKED_IN` the order is by `checkedInAt` instead, so the group wai
 
 | Query           | Values                                                                          | Default      |
 | --------------- | ------------------------------------------------------------------------------- | ------------ |
-| `status`        | `PENDING_CONFIRMATION`, `CONFIRMED`, `CHECKED_IN`, `GUIDE_ASSIGNED`, `IN_PROGRESS`, `COMPLETED` | all statuses |
+| `status`        | `PENDING_CONFIRMATION`, `CONFIRMED`, `CHECKED_IN`, `GUIDE_ASSIGNED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | all statuses |
 | `scheduledDate` | `YYYY-MM-DD`                                                                    | all dates    |
 | `today`         | `true`: only bookings scheduled for today's Asia/Manila date                    | off          |
 | `downpaymentStatus` | One or more of `PENDING_VERIFICATION`, `VERIFIED`, `REJECTED`, comma-separated | all          |
@@ -984,7 +996,7 @@ Coordinator only. Counts for the coordinator dashboard and navigation badges, gr
 
 ```json
 {
-  "bookings": { "needsReview": 3, "waitingOnHiker": 1, "upcoming": 8, "arrivingToday": 2, "completed": 40 },
+  "bookings": { "needsReview": 3, "waitingOnHiker": 1, "upcoming": 8, "arrivingToday": 2, "completed": 40, "cancelled": 3 },
   "dispatch": { "waitingForGuide": 1, "onTrail": 2 },
   "guides": { "available": 3, "onTrek": 2, "nextUp": { "id": "guide-1", "fullName": "Juan Dela Cruz" } },
   "guideApplications": { "pending": 1 },
@@ -1000,6 +1012,7 @@ Coordinator only. Counts for the coordinator dashboard and navigation badges, gr
 | `bookings.upcoming` | `CONFIRMED` |
 | `bookings.arrivingToday` | `CONFIRMED` and scheduled today |
 | `bookings.completed` | `COMPLETED` |
+| `bookings.cancelled` | `CANCELLED` (cancelled by the hiker; the downpayment is kept) |
 | `dispatch.waitingForGuide` | `CHECKED_IN` |
 | `dispatch.onTrail` | `GUIDE_ASSIGNED` + `IN_PROGRESS` |
 | `guides.available` / `guides.onTrek` | Guides `AVAILABLE` / `ASSIGNED`; `nextUp` is the front of the FIFO queue, or `null` |

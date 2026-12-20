@@ -2,7 +2,7 @@
 // backend/src/lib/agreements.ts; the API rejects any other version. Bump both
 // whenever the text of that agreement changes.
 export const TERMS_VERSION = '2026-11-01'
-export const WAIVER_VERSION = '2026-11-01'
+export const WAIVER_VERSION = '2026-12-17'
 
 export type AgreementId = 'terms' | 'privacy' | 'waiver'
 
@@ -144,7 +144,9 @@ export const agreements: Record<AgreementId, Agreement> = {
           'The booking is confirmed only after the coordinator verifies the GCash payment (downpayment or full price) shown on the booking form.',
           'If you paid only the downpayment, the group pays the remaining balance in cash at check-in. Check-in is not completed until it is paid.',
           'Groups check in on the scheduled date. A group arriving on another day must reschedule first.',
-          'Refunds and no-shows: [policy to be set by the tourism office].',
+          'If you paid only the downpayment, you may cancel the booking until check-in. The downpayment is not refunded.',
+          'A booking paid in full cannot be cancelled and is not refunded. You may reschedule it instead.',
+          'No-shows: [policy to be set by the tourism office].',
         ],
       },
       {
