@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import type { CoordinatorAnalytics } from '../../../lib/analytics-api'
 import {
+  analyticsPages,
   bookedValueRows,
   formatMinutes,
   formatPeso,
   monthLabel,
+  pageFromParams,
+  pageOf,
   presetRange,
   rangeFromParams,
   rangeProblem,
@@ -66,6 +69,47 @@ describe('rangeFromParams', () => {
     'from=2026-10-02&to=2026-10-01',
   ])('falls back to the last six months for "%s"', (query) => {
     expect(read(query)).toEqual({ from: '2026-05-01', to: '2026-10-20' })
+  })
+})
+
+describe('pageFromParams', () => {
+  const read = (query: string) => pageFromParams(new URLSearchParams(query))
+
+  it('reads the page from the URL', () => {
+    expect(read('page=1')).toBe(1)
+    expect(read(`page=${analyticsPages.length}`)).toBe(analyticsPages.length)
+  })
+
+  it.each(['', 'page=0', 'page=-1', 'page=99', 'page=1.5', 'page=two'])(
+    'falls back to the first page for "%s"',
+    (query) => {
+      expect(read(query)).toBe(1)
+    },
+  )
+})
+
+describe('pageOf', () => {
+  const items = ['a', 'b', 'c', 'd', 'e']
+
+  it('splits a list into pages, the last one partly filled', () => {
+    expect(pageOf(items, 1, 2)).toEqual({
+      items: ['a', 'b'],
+      page: 1,
+      pageCount: 3,
+      first: 1,
+      last: 2,
+    })
+    expect(pageOf(items, 3, 2)).toEqual({
+      items: ['e'],
+      page: 3,
+      pageCount: 3,
+      first: 5,
+      last: 5,
+    })
+  })
+
+  it('stays on the last page when the list got shorter', () => {
+    expect(pageOf(items, 9, 2).page).toBe(3)
   })
 })
 
