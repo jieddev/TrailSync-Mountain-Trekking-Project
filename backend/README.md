@@ -117,10 +117,11 @@ returns one. Bookings must send a `trailId` from this catalog. The backend copie
 the trail's `packagePrice` and its 50% downpayment onto the booking, so later
 price changes do not affect existing bookings.
 
-The active catalog trails are Sulfatara (`trl_sulfatara`, ₱550) and Mt. Malingatong
-(`trl_mt_malingatong`, ₱680). Both add ₱20 garbage, ₱30 environmental and ₱50
+The active catalog trails are Sulfatara (`trl_sulfatara`, ₱550), Mt. Malingatong
+(`trl_mt_malingatong`, ₱680), Lake Janagdan (`trl_lake_janagdan`, ₱800) and Alto
+Peak (`trl_alto_peak`, ₱1,000). Each adds ₱20 garbage, ₱30 environmental and ₱50
 entrance per participant, snapshotted on each booking.
-Lake Janagdan (`trl_lake_janagdan`) was retired (`isActive = false`).
+To retire a trail, set `isActive = false`; its bookings stay.
 There is no trail admin API. To add a trail, create a migration that inserts a
 row with verified data:
 

@@ -125,7 +125,7 @@ export function formatMinutes(minutes: number | null) {
 // Categorical colours for trails, in a fixed order that passed the dataviz
 // colour-blind checks. A trail keeps its colour by its position in the
 // server's (stable, by-name) list, never by rank.
-export const trailColors = ['#2a78d6', '#eb6834', '#1baf7a']
+export const trailColors = ['#2a78d6', '#eb6834', '#1baf7a', '#4a3aa7']
 export const singleSeriesColor = '#477a69'
 
 export function trailColor(index: number) {

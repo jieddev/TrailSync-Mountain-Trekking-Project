@@ -65,13 +65,13 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Public `/home`: visitors browse without an account. Only the booking pages ask for a login, then return the hiker to the page they wanted.
 - [x] Responsive app shell, navigation, and booking entry point.
 - [x] Shows the TrailSync profile from `GET /api/v1/users/me`.
-- [x] Redesigned home: 3D Google Maps preview of Sulfatara and Mt. Malingatong (provisional KML), a next-trek card, a weather card, and trail cards.
+- [x] Redesigned home: 3D Google Maps preview of each trail (provisional KML), a next-trek card, a weather card, and trail cards.
 
 ## 4. Trails and booking ✅
 
 **Backend: done**
 
-- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550, ₱275 downpayment) and Mt. Malingatong (₱680, ₱340 downpayment); Lake Janagdan was retired.
+- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550), Mt. Malingatong (₱680), Lake Janagdan (₱800, reopened), and Alto Peak (₱1,000), each plus the same fees.
 - [x] Bookings and participants; the owner counts toward the 5-person limit.
 - [x] Create requires a valid `trailId`; price and 50% downpayment are copied from the trail.
 - [x] Hiker list, detail, and reschedule (keeps trail, price, and downpayment credit).
