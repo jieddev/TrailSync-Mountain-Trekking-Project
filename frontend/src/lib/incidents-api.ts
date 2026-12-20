@@ -67,7 +67,3 @@ export function resolveIncident(
     'Could not resolve this incident.',
   )
 }
-
-export function mapsUrl({ latitude, longitude }: IncidentLocation) {
-  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
-}
