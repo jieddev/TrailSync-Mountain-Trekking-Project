@@ -99,7 +99,7 @@ export default function HikerHomePage() {
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section
           aria-labelledby="explore-title"
-          className="rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
+          className="min-w-0 rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2

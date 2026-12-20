@@ -196,7 +196,7 @@ Errors: `401 UNAUTHORIZED`, `403 ACCOUNT_DEACTIVATED` (a coordinator deactivated
 
 ## 3. Trails
 
-TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`) and Mt. Malingatong (`trl_mt_malingatong`); Lake Janagdan (`trl_lake_janagdan`) has been retired. Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
+TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`), Mt. Malingatong (`trl_mt_malingatong`), Lake Janagdan (`trl_lake_janagdan`), and Alto Peak (`trl_alto_peak`). Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
 
 ### `GET /api/v1/trails`
 
@@ -810,7 +810,7 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
 
 ## 9. Weather
 
-Advisory weather from OpenWeather for one point both trails share: the Cabintan jump-off, taken from the provisional trail KML (`WEATHER_LAT`/`WEATHER_LNG` override it). Weather never closes a trail or refuses an action; a coordinator closes trails by hand (§8).
+Advisory weather from OpenWeather for one point all trails share: the Cabintan jump-off, taken from the provisional trail KML (`WEATHER_LAT`/`WEATHER_LNG` override it). Weather never closes a trail or refuses an action; a coordinator closes trails by hand (§8).
 
 ### `GET /api/v1/weather`
 

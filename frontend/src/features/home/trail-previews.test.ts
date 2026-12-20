@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { parseKmlLineStrings, type KmlCoordinate } from './lib/kml'
 import {
+  ALTO_PEAK_PREVIEW,
+  LAKE_JANAGDAN_PREVIEW,
   MT_MALINGATONG_PREVIEW,
   SULFATARA_PREVIEW,
   TRAIL_PREVIEWS,
 } from './trail-previews'
+import altoPeakKml from '../../../public/trails/alto-peak.kml?raw'
+import lakeJanagdanKml from '../../../public/trails/lake-janagdan.kml?raw'
 import mtMalingatongKml from '../../../public/trails/mt-malingatong.kml?raw'
 import sulfataraKml from '../../../public/trails/sulfatara.kml?raw'
 
@@ -29,6 +33,8 @@ describe('TRAIL_PREVIEWS', () => {
     expect(TRAIL_PREVIEWS.map((preview) => preview.id)).toEqual([
       'sulfatara',
       'mt-malingatong',
+      'alto-peak',
+      'lake-janagdan',
     ])
   })
 })
@@ -51,6 +57,23 @@ describe.each([
     minLength: 5_000,
     maxLength: 5_700,
   },
+  {
+    preview: ALTO_PEAK_PREVIEW,
+    kml: altoPeakKml,
+    // The source track's highest point.
+    destination: { lat: 11.103493, lng: 124.743019, altitude: 0 },
+    maxEndDistance: 1,
+    minLength: 7_700,
+    maxLength: 8_300,
+  },
+  {
+    preview: LAKE_JANAGDAN_PREVIEW,
+    kml: lakeJanagdanKml,
+    destination: LAKE_JANAGDAN,
+    maxEndDistance: 150,
+    minLength: 4_700,
+    maxLength: 5_300,
+  },
 ])(
   '$preview.name route',
   ({ preview, kml, destination, maxEndDistance, minLength, maxLength }) => {
@@ -70,15 +93,25 @@ describe.each([
       )
     })
 
-    it('has a plausible length and avoids Lake Janagdan', () => {
+    it('has a plausible length without jumps, and only its own trail reaches the lake', () => {
       const route = lines[0]
       const length = routeLength(route)
 
       expect(length).toBeGreaterThan(minLength)
       expect(length).toBeLessThan(maxLength)
       expect(
-        Math.min(...route.map((point) => distanceMeters(point, LAKE_JANAGDAN))),
-      ).toBeGreaterThan(1_000)
+        Math.max(
+          ...route.slice(1).map((point, i) => distanceMeters(route[i], point)),
+        ),
+        // The recording itself has one 116 m gap below Alto Peak.
+      ).toBeLessThan(120)
+
+      const closestToLake = Math.min(
+        ...route.map((point) => distanceMeters(point, LAKE_JANAGDAN)),
+      )
+      if (preview.id === 'lake-janagdan')
+        expect(closestToLake).toBeLessThan(150)
+      else expect(closestToLake).toBeGreaterThan(1_000)
     })
   },
 )

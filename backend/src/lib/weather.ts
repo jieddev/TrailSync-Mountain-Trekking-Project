@@ -3,7 +3,7 @@ import { manilaToday } from "./manila-date.js";
 // Weather is advisory only: it is shown to hikers, guides and coordinators but
 // never restricts a trail. A coordinator restricts a trail by hand.
 //
-// One point for both trails: the Cabintan jump-off, the first point of the
+// One point for every trail: the Cabintan jump-off, the first point of the
 // provisional Wikiloc KML. Override it with WEATHER_LAT / WEATHER_LNG.
 const DEFAULT_POINT = { name: "Cabintan jump-off", latitude: 11.080324, longitude: 124.722855 };
 const PROVIDER_URL = "https://api.openweathermap.org/data/2.5";
