@@ -16,6 +16,9 @@ type AuthPageLayoutProps = {
   title: string
 }
 
+const exitLinkClass =
+  'rounded-lg border border-white/50 bg-[#002d20]/40 px-4 py-2 text-sm font-bold text-white hover:bg-white hover:text-[#002d20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
+
 export default function AuthPageLayout({
   children,
   description,
@@ -28,11 +31,23 @@ export default function AuthPageLayout({
 }: AuthPageLayoutProps) {
   return (
     <main className="min-h-screen bg-[#f7f7f1] text-[#062f22] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative overflow-hidden px-5 pb-10 pt-10 sm:px-10 sm:pb-14 sm:pt-14 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:self-start lg:px-[12%] lg:py-10">
+      <aside className="relative overflow-hidden px-5 pb-10 pt-6 sm:px-10 sm:pb-14 sm:pt-8 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:self-start lg:px-[12%] lg:py-10">
         <CoverPhoto
           overlay="bg-linear-to-b from-[#002d20]/75 via-[#002d20]/55 to-[#002d20]/85"
           position="object-[10%_50%]"
         />
+        {/* Visitors can browse without an account, so logging in is never a dead end. */}
+        <nav
+          aria-label="Leave account access"
+          className="relative mb-10 flex flex-wrap gap-3 lg:mb-6"
+        >
+          <Link className={exitLinkClass} to="/home">
+            <span aria-hidden="true">←</span> Back to home
+          </Link>
+          <Link className={exitLinkClass} to="/trails">
+            Browse trails
+          </Link>
+        </nav>
         <div className="relative lg:my-auto">
           <Link
             className="inline-flex rounded-sm text-[11px] font-bold uppercase tracking-[0.16em] text-[#a8e6c8] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-[#002d20]"
