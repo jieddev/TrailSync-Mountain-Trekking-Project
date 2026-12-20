@@ -97,7 +97,8 @@ export default function CoordinatorAppShell({
 
   return (
     <div className="min-h-screen bg-[#f3f5f1] text-[#062f22] lg:grid lg:grid-cols-[232px_minmax(0,1fr)] print:block print:min-h-0 print:bg-white">
-      <aside className="bg-[#002d20] px-5 py-5 text-white lg:flex lg:min-h-screen lg:flex-col lg:px-5 lg:py-8 print:hidden">
+      {/* Scrolls on its own, so a short page isn't stretched by the menu. */}
+      <aside className="bg-[#002d20] px-5 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:px-5 lg:py-8 lg:[scrollbar-color:#477a69_transparent] lg:[scrollbar-width:thin] print:hidden">
         <div className="flex items-center justify-between gap-3 lg:block">
           <div>
             <NavLink

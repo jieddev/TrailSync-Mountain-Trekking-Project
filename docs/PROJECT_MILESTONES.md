@@ -216,6 +216,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - booked value per month, labelled test mode
   - charts with Recharts, loaded only on this page
   - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
+  - split into five numbered pages (`?page=1`–`5`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value
 - [ ] **Blocked:** official certificate signing; an automated payment provider (GCash receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)

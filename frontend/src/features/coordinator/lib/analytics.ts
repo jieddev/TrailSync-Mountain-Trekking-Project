@@ -59,6 +59,40 @@ export function rangeFromParams(
   return presetRange('last-6-months', today)
 }
 
+// The analytics page shows one of these at a time, so it fits the screen
+// without scrolling.
+export const analyticsPages = [
+  'Overview',
+  'Visitors and trails',
+  'Guide activity',
+  'Safety',
+  'Booked value',
+]
+
+// The page number in the URL (from 1), or the first page when it is missing or
+// unusable.
+export function pageFromParams(params: URLSearchParams) {
+  const page = Number(params.get('page'))
+  return Number.isInteger(page) && page >= 1 && page <= analyticsPages.length
+    ? page
+    : 1
+}
+
+// One page of a list, with the positions ("7–12 of 14") it covers.
+export function pageOf<T>(items: T[], requested: number, size: number) {
+  const pageCount = Math.max(1, Math.ceil(items.length / size))
+  const page = Math.min(requested, pageCount)
+  const start = (page - 1) * size
+  const shown = items.slice(start, start + size)
+  return {
+    items: shown,
+    page,
+    pageCount,
+    first: start + 1,
+    last: start + shown.length,
+  }
+}
+
 const monthFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   year: 'numeric',
