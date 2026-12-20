@@ -192,6 +192,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
 - [x] In-app guide SOS and coordinator incident handling (`incidents`, `backend/src/lib/incidents.ts`):
   - the guide sends an SOS with their last location and a note; retries return the same unresolved incident
   - coordinators acknowledge and resolve incidents on `/coordinator/incidents`, with an open-SOS badge in the navigation (checked every 20 seconds)
+  - the incidents page shows information only: the last known location is plain coordinates, with no map or booking link
   - the booking's status is not changed
 - [x] Guide app safety features:
   - SOS button on the map and on the request details, showing "waiting", then "acknowledged by …" (checked every 20 s)

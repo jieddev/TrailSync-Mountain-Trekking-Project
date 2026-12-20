@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   acknowledgeIncident,
   listIncidents,
-  mapsUrl,
   resolveIncident,
 } from './incidents-api'
 
@@ -64,16 +63,5 @@ describe('incidents API', () => {
     await expect(
       acknowledgeIncident('token', 'incident-1'),
     ).rejects.toMatchObject({ status: 409, code: 'INCIDENT_ALREADY_RESOLVED' })
-  })
-
-  it('links a location to Google Maps', () => {
-    expect(
-      mapsUrl({
-        latitude: 11.0812,
-        longitude: 124.7301,
-        accuracyM: 12,
-        recordedAt: null,
-      }),
-    ).toBe('https://www.google.com/maps/search/?api=1&query=11.0812,124.7301')
   })
 })
