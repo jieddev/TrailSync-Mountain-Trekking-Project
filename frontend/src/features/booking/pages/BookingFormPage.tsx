@@ -12,7 +12,7 @@ import AuthFormField from '../../auth/components/AuthFormField'
 import AuthSubmitButton from '../../auth/components/AuthSubmitButton'
 import AgreementCheckbox from '../../legal/components/AgreementCheckbox'
 import { useHikerProfile } from '../../home/hiker-profile'
-import DayForecastNote from '../../weather/components/DayForecastNote'
+import DayWeatherCard from '../../weather/components/DayWeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import Alert from '../components/Alert'
 import GcashPaymentPanel from '../components/GcashPaymentPanel'
@@ -382,9 +382,10 @@ export default function BookingFormPage() {
               </Alert>
             )}
             {!closureOnDate && (
-              <DayForecastNote
+              <DayWeatherCard
                 className="mt-2"
                 date={values.scheduledDate}
+                earliestDate={earliestDate}
                 state={weather}
               />
             )}

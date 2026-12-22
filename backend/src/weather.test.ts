@@ -165,3 +165,24 @@ describe("dailyFrom", () => {
     expect(day.thunderstorm).toBe(false);
   });
 });
+
+describe("the main condition of a day", () => {
+  const lightRain = slot("2026-10-28T00:00:00Z", { weather: condition(500, "Rain", "light rain"), rain: { "3h": 0.4 } });
+  const heavyRain = slot("2026-10-28T06:00:00Z", { weather: condition(502, "Rain", "heavy intensity rain"), rain: { "3h": 20 } });
+  const storm = slot("2026-10-28T09:00:00Z", { weather: condition(200, "Thunderstorm"), rain: { "3h": 1 } });
+
+  it("is the heaviest rain, whatever the order", () => {
+    expect(dailyFrom([lightRain, heavyRain] as never)[0].condition.code).toBe(502);
+    expect(dailyFrom([heavyRain, lightRain] as never)[0].condition.code).toBe(502);
+  });
+
+  it("is a thunderstorm even when another hour has more rain", () => {
+    expect(dailyFrom([heavyRain, storm] as never)[0].condition.code).toBe(200);
+  });
+
+  it("is the cloudiest hour on a dry day", () => {
+    const few = slot("2026-10-28T00:00:00Z", { weather: condition(801, "Clouds") });
+    const overcast = slot("2026-10-28T03:00:00Z", { weather: condition(804, "Clouds") });
+    expect(dailyFrom([few, overcast] as never)[0].condition.code).toBe(804);
+  });
+});
