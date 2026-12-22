@@ -178,7 +178,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
 
 - [x] Weather provider integration (OpenWeather, one provisional point at the Cabintan jump-off; `backend/src/lib/weather.ts`, `GET /api/v1/weather`):
   - current conditions and a daily Asia/Manila forecast, cached for 10 minutes, with the last good forecast served as stale if OpenWeather fails
-  - shown as advisory on the hiker home page, on a card with a plain-language sentence for the chosen booking date, beside the coordinator's restriction form, and on the coordinator dashboard
+  - shown as advisory on the hiker home page, on the booking form (one card per forecast day, and a card with a plain-language sentence for the chosen date), beside the coordinator's restriction form, and on the coordinator dashboard
 - [x] Trail restrictions stored per trail and enforced by the server (`trail_restrictions`, `backend/src/lib/trail-restrictions.ts`):
   - a coordinator closes a trail for a date range with a type (maintenance, bad weather, other) and a reason, and can lift it (`/coordinator/trail-restrictions`)
   - `409 TRAIL_RESTRICTED` on new bookings and reschedules onto those dates, check-in, guide assignment, and trek start
