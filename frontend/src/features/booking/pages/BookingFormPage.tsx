@@ -13,6 +13,7 @@ import AuthSubmitButton from '../../auth/components/AuthSubmitButton'
 import AgreementCheckbox from '../../legal/components/AgreementCheckbox'
 import { useHikerProfile } from '../../home/hiker-profile'
 import DayWeatherCard from '../../weather/components/DayWeatherCard'
+import ForecastCards from '../../weather/components/ForecastCards'
 import { useWeather } from '../../weather/lib/use-weather'
 import Alert from '../components/Alert'
 import GcashPaymentPanel from '../components/GcashPaymentPanel'
@@ -335,6 +336,8 @@ export default function BookingFormPage() {
               {errors.trailId}
             </p>
           </fieldset>
+
+          <ForecastCards state={weather} />
 
           <fieldset className="rounded-2xl border border-[#d5e1da] bg-white p-6">
             <legend className="px-1 text-sm font-bold text-[#173a2e]">

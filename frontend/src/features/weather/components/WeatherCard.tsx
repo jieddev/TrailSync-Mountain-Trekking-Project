@@ -4,7 +4,7 @@ import {
   windKph,
   type DailyWeather,
 } from '../../../lib/weather-api'
-import { manilaTodayIso } from '../../booking/lib/booking-form'
+import { dayLabel } from '../lib/day-label'
 import type { WeatherState } from '../lib/use-weather'
 
 type WeatherCardProps = {
@@ -13,22 +13,11 @@ type WeatherCardProps = {
   compact?: boolean
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-PH', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-})
 const timeFormat = new Intl.DateTimeFormat('en-PH', {
   timeZone: 'Asia/Manila',
   hour: 'numeric',
   minute: '2-digit',
 })
-
-function dayLabel(date: string) {
-  if (date === manilaTodayIso()) return 'Today'
-  const [year, month, day] = date.split('-').map(Number)
-  return dayFormat.format(new Date(year, month - 1, day))
-}
 
 function DayRow({ day }: { day: DailyWeather }) {
   return (
