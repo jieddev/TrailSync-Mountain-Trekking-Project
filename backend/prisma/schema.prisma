@@ -162,8 +162,16 @@ model Trail {
   @@map("trails")
 }
 
+// Why a trail is closed. OTHER covers the rest (for example, a landslide), with
+// the details in the reason.
+enum TrailRestrictionType {
+  WEATHER
+  MAINTENANCE
+  OTHER
+}
+
 // A coordinator's closure of one trail for an inclusive range of Asia/Manila
-// dates (for example, bad weather). While it applies, the server refuses new
+// dates (bad weather, maintenance, or another reason). While it applies, the server refuses new
 // bookings, reschedules, check-in, guide assignment and trek starts on that
 // trail. Lifting keeps the row as a record instead of deleting it.
 model TrailRestriction {
@@ -172,6 +180,7 @@ model TrailRestriction {
   trail       Trail     @relation(fields: [trailId], references: [id], onDelete: Restrict)
   startDate   String
   endDate     String
+  type        TrailRestrictionType @default(OTHER)
   reason      String
   createdById String
   createdBy   User      @relation("TrailRestrictionCreator", fields: [createdById], references: [id], onDelete: Restrict)
@@ -213,6 +222,8 @@ model Booking {
   trekStartedAt        DateTime?
   completedAt          DateTime?
   cancelledAt          DateTime?
+  // "TRK-2026-0001", given once when the trek is completed (src/lib/trek-number.ts).
+  trekNumber           String?              @unique
   // Trek waiver and trail rules the owner accepted for the whole group.
   waiverAcceptedAt     DateTime?
   waiverVersion        String?
@@ -228,6 +239,15 @@ model Booking {
   @@index([status, checkedInAt])
   @@index([guideId])
   @@map("bookings")
+}
+
+// The last trek number given in each Asia/Manila year. Kept apart from bookings
+// so a number is never given again, even if its booking is deleted.
+model TrekNumberCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("trek_number_counters")
 }
 
 model BookingParticipant {

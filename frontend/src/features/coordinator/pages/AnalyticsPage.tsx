@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Bar,
   BarChart,
@@ -20,11 +21,15 @@ import PageHeader from '../../booking/components/PageHeader'
 import StatusCard from '../../booking/components/StatusCard'
 import { manilaTodayIso } from '../../booking/lib/booking-form'
 import {
+  analyticsPages,
   bookedValueRows,
   bookingStatusOrder,
   formatMinutes,
   formatPeso,
+  pageFromParams,
+  pageOf,
   presetRange,
+  rangeFromParams,
   rangePresets,
   rangeProblem,
   singleSeriesColor,
@@ -33,7 +38,14 @@ import {
   type DateRange,
   type RangePreset,
 } from '../lib/analytics'
-import { cardClass } from '../lib/ui'
+import { reportPath, type ReportId } from '../lib/analytics-report'
+import {
+  cardClass,
+  linkButtonClass,
+  secondaryButtonClass,
+  tableCellClass as tableCell,
+  tableHeadClass as tableHead,
+} from '../lib/ui'
 
 // The result for one range; anything else on screen is still loading.
 type LoadResult = { key: string } & (
@@ -52,6 +64,11 @@ const tooltipStyle = {
   color: '#173a2e',
 }
 const cursorFill = { fill: '#f3f6f2' }
+
+// Charts take the height left on the screen, so a page needs no scrolling.
+const chartHeight = 'h-[clamp(12rem,calc(100dvh-25rem),24rem)]'
+
+const guidesPerPage = 6
 
 const inputClass =
   'rounded-lg border border-[#d5e1da] bg-white px-3 py-2 text-sm text-[#173a2e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]'
@@ -85,14 +102,17 @@ function StatTile({
   value,
   detail,
   tag,
+  to,
 }: {
   label: string
   value: string | number
   detail?: string
   tag?: string
+  // Opens the printable summary behind the figure.
+  to?: string
 }) {
-  return (
-    <li className="rounded-2xl border border-[#d5e1da] bg-white p-5">
+  const content = (
+    <>
       <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#173a2e]">
         {label}
         {tag && (
@@ -105,7 +125,76 @@ function StatTile({
         {value}
       </p>
       {detail && <p className="mt-2 text-sm text-[#52675e]">{detail}</p>}
+    </>
+  )
+  const tileClass = 'rounded-2xl border border-[#d5e1da] bg-white p-5'
+  if (!to) return <li className={tileClass}>{content}</li>
+  return (
+    <li className="grid">
+      <Link
+        className={`${tileClass} flex flex-col hover:border-[#477a69] hover:bg-[#f7f9f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]`}
+        to={to}
+      >
+        {content}
+        <span className="mt-auto pt-3 text-sm font-bold text-[#007e4f]">
+          View summary <span aria-hidden="true">→</span>
+        </span>
+      </Link>
     </li>
+  )
+}
+
+function Pagination({
+  page,
+  onChange,
+}: {
+  page: number
+  onChange: (page: number) => void
+}) {
+  const stepClass = `${secondaryButtonClass} disabled:cursor-not-allowed`
+  return (
+    <nav
+      aria-label="Analytics pages"
+      className="flex flex-wrap items-center gap-2"
+    >
+      <button
+        className={stepClass}
+        disabled={page === 1}
+        onClick={() => onChange(page - 1)}
+        type="button"
+      >
+        Previous
+      </button>
+      {analyticsPages.map((title, index) => {
+        const number = index + 1
+        const current = number === page
+        return (
+          <button
+            aria-current={current ? 'page' : undefined}
+            aria-label={`Page ${number}: ${title}`}
+            className={`h-10 w-10 rounded-lg border text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] ${
+              current
+                ? 'border-[#477a69] bg-[#477a69] text-white'
+                : 'border-[#d5e1da] bg-white text-[#173a2e] hover:bg-[#f3f6f2]'
+            }`}
+            key={title}
+            onClick={() => onChange(number)}
+            title={title}
+            type="button"
+          >
+            {number}
+          </button>
+        )
+      })}
+      <button
+        className={stepClass}
+        disabled={page === analyticsPages.length}
+        onClick={() => onChange(page + 1)}
+        type="button"
+      >
+        Next
+      </button>
+    </nav>
   )
 }
 
@@ -209,7 +298,7 @@ function VisitorsChart({ analytics }: { analytics: CoordinatorAnalytics }) {
   }
   const lastTrail = analytics.trails.length - 1
   return (
-    <div className="h-72">
+    <div className={chartHeight}>
       <ResponsiveContainer>
         <BarChart data={visitorRows(analytics)} margin={{ top: 8, right: 8 }}>
           <CartesianGrid stroke={gridStroke} vertical={false} />
@@ -252,50 +341,88 @@ function VisitorsChart({ analytics }: { analytics: CoordinatorAnalytics }) {
 }
 
 function GuidesChart({ analytics }: { analytics: CoordinatorAnalytics }) {
+  const [requestedPage, setRequestedPage] = useState(1)
   const { guides } = analytics
   if (guides.length === 0) return <Empty>No guide accounts yet.</Empty>
+  const { items, page, pageCount, first, last } = pageOf(
+    guides,
+    requestedPage,
+    guidesPerPage,
+  )
+  // Guides come most treks first. Every page keeps the same scale, so bars
+  // stay comparable.
+  const mostTreks = Math.max(1, guides[0].completedTreks)
   return (
-    <div style={{ height: Math.max(120, guides.length * 40 + 32) }}>
-      <ResponsiveContainer>
-        <BarChart
-          data={guides}
-          layout="vertical"
-          margin={{ top: 0, right: 32, left: 8 }}
-        >
-          <CartesianGrid horizontal={false} stroke={gridStroke} />
-          <XAxis
-            allowDecimals={false}
-            axisLine={false}
-            tick={axisTick}
-            tickLine={false}
-            type="number"
-          />
-          <YAxis
-            axisLine={false}
-            dataKey="fullName"
-            tick={axisTick}
-            tickLine={false}
-            type="category"
-            width={120}
-          />
-          <Tooltip contentStyle={tooltipStyle} cursor={cursorFill} />
-          <Bar
-            dataKey="completedTreks"
-            fill={singleSeriesColor}
-            maxBarSize={20}
-            name="Completed treks"
-            radius={[0, 4, 4, 0]}
+    <>
+      <div style={{ height: Math.max(120, items.length * 32 + 32) }}>
+        <ResponsiveContainer>
+          <BarChart
+            data={items}
+            layout="vertical"
+            margin={{ top: 0, right: 32, left: 8 }}
           >
-            <LabelList
-              dataKey="completedTreks"
-              fill="#173a2e"
-              fontSize={12}
-              position="right"
+            <CartesianGrid horizontal={false} stroke={gridStroke} />
+            <XAxis
+              allowDecimals={false}
+              axisLine={false}
+              domain={[0, mostTreks]}
+              tick={axisTick}
+              tickLine={false}
+              type="number"
             />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+            <YAxis
+              axisLine={false}
+              dataKey="fullName"
+              tick={axisTick}
+              tickLine={false}
+              type="category"
+              width={120}
+            />
+            <Tooltip contentStyle={tooltipStyle} cursor={cursorFill} />
+            <Bar
+              dataKey="completedTreks"
+              fill={singleSeriesColor}
+              maxBarSize={20}
+              name="Completed treks"
+              radius={[0, 4, 4, 0]}
+            >
+              <LabelList
+                dataKey="completedTreks"
+                fill="#173a2e"
+                fontSize={12}
+                position="right"
+              />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      {pageCount > 1 && (
+        <nav
+          aria-label="Guide list pages"
+          className="mt-2 flex items-center justify-end gap-3 text-sm text-[#52675e]"
+        >
+          <span role="status">
+            Guides {first}–{last} of {guides.length}
+          </span>
+          <button
+            className={`${linkButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={page === 1}
+            onClick={() => setRequestedPage(page - 1)}
+            type="button"
+          >
+            Previous guides
+          </button>
+          <button
+            className={`${linkButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={page === pageCount}
+            onClick={() => setRequestedPage(page + 1)}
+            type="button"
+          >
+            More guides
+          </button>
+        </nav>
+      )}
+    </>
   )
 }
 
@@ -304,7 +431,7 @@ function BookedValueChart({ analytics }: { analytics: CoordinatorAnalytics }) {
     return <Empty>No completed treks in this range yet.</Empty>
   }
   return (
-    <div className="h-64">
+    <div className={chartHeight}>
       <ResponsiveContainer>
         <BarChart
           data={bookedValueRows(analytics)}
@@ -342,9 +469,6 @@ function BookedValueChart({ analytics }: { analytics: CoordinatorAnalytics }) {
   )
 }
 
-const tableHead =
-  'border-b border-[#e7ece8] py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-[#70857b]'
-const tableCell = 'border-b border-[#f0f3f1] py-2 pr-4 text-[#173a2e]'
 const numberCell = `${tableCell} text-right tabular-nums`
 
 function TrailTable({ analytics }: { analytics: CoordinatorAnalytics }) {
@@ -383,20 +507,18 @@ function TrailTable({ analytics }: { analytics: CoordinatorAnalytics }) {
   )
 }
 
-function StatusTable({ analytics }: { analytics: CoordinatorAnalytics }) {
+function StatusCounts({ analytics }: { analytics: CoordinatorAnalytics }) {
   return (
-    <table className="w-full text-sm">
-      <tbody>
-        {bookingStatusOrder.map(({ status, label }) => (
-          <tr key={status}>
-            <td className={tableCell}>{label}</td>
-            <td className={numberCell}>
-              {analytics.bookingsByStatus[status] ?? 0}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
+      {bookingStatusOrder.map(({ status, label }) => (
+        <div className="flex flex-col justify-between gap-1" key={status}>
+          <dt className="text-sm text-[#52675e]">{label}</dt>
+          <dd className="text-2xl font-bold leading-none tabular-nums text-[#173a2e]">
+            {analytics.bookingsByStatus[status] ?? 0}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -445,9 +567,10 @@ function SafetySummary({ analytics }: { analytics: CoordinatorAnalytics }) {
 
 export default function AnalyticsPage() {
   const { user } = useAuth()
-  const [range, setRange] = useState<DateRange>(() =>
-    presetRange('last-6-months', manilaTodayIso()),
-  )
+  const [searchParams, setSearchParams] = useSearchParams()
+  const range = rangeFromParams(searchParams, manilaTodayIso())
+  const { from, to } = range
+  const page = pageFromParams(searchParams)
   const [result, setResult] = useState<LoadResult | null>(null)
   const key = rangeKey(range)
   const state = result?.key === key ? result : { status: 'loading' as const }
@@ -456,7 +579,7 @@ export default function AnalyticsPage() {
     let isCurrent = true
     user!
       .getIdToken()
-      .then((idToken) => getCoordinatorAnalytics(idToken, range))
+      .then((idToken) => getCoordinatorAnalytics(idToken, { from, to }))
       .then((analytics) => {
         if (isCurrent) setResult({ key, status: 'loaded', analytics })
       })
@@ -466,17 +589,30 @@ export default function AnalyticsPage() {
     return () => {
       isCurrent = false
     }
-  }, [user, range, key])
+  }, [user, from, to, key])
 
   return (
     <>
-      <PageHeader eyebrow="Reports" title="Analytics">
-        Visitors, trail use, guide activity, and safety, counted from the treks
-        recorded in TrailSync. Dates follow each trek’s scheduled day.
-      </PageHeader>
+      <div className="flex flex-wrap items-end justify-between gap-x-6">
+        <PageHeader eyebrow="Reports" title="Analytics" />
+        <div className="mb-6">
+          <Pagination
+            onChange={(next) =>
+              setSearchParams({ from, to, page: String(next) })
+            }
+            page={page}
+          />
+        </div>
+      </div>
 
       {/* Keyed so a preset resets the date inputs. */}
-      <RangePicker key={key} onChange={setRange} range={range} />
+      <RangePicker
+        key={key}
+        onChange={(next) =>
+          setSearchParams({ ...next, page: String(page) }, { replace: true })
+        }
+        range={range}
+      />
 
       {state.status === 'loading' && (
         <StatusCard role="status">Loading analytics…</StatusCard>
@@ -487,25 +623,53 @@ export default function AnalyticsPage() {
         </StatusCard>
       )}
       {state.status === 'loaded' && (
-        <AnalyticsBody analytics={state.analytics} />
+        <AnalyticsBody analytics={state.analytics} page={page} />
       )}
     </>
   )
 }
 
-function AnalyticsBody({ analytics }: { analytics: CoordinatorAnalytics }) {
+function AnalyticsBody({
+  analytics,
+  page,
+}: {
+  analytics: CoordinatorAnalytics
+  page: number
+}) {
+  // In the order of analyticsPages.
+  const pages = [
+    OverviewPage,
+    VisitorsPage,
+    GuidesPage,
+    SafetyPage,
+    BookedValuePage,
+  ]
+  const Page = pages[page - 1]
+  return <Page analytics={analytics} />
+}
+
+type PageProps = { analytics: CoordinatorAnalytics }
+
+function OverviewPage({ analytics }: PageProps) {
+  const summary = (id: ReportId) => reportPath(id, analytics.range)
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           detail={`${analytics.visitors.walkIns} added as walk-ins`}
           label="Visitors"
+          to={summary('visitors')}
           value={analytics.visitors.total}
         />
-        <StatTile label="Completed treks" value={analytics.completedTreks} />
+        <StatTile
+          label="Completed treks"
+          to={summary('completed-treks')}
+          value={analytics.completedTreks}
+        />
         <StatTile
           detail={`${analytics.safety.openIncidents} not yet resolved`}
           label="SOS incidents"
+          to={summary('sos-incidents')}
           value={analytics.safety.incidents}
         />
         <StatTile
@@ -515,55 +679,70 @@ function AnalyticsBody({ analytics }: { analytics: CoordinatorAnalytics }) {
           value={formatPeso(analytics.bookedValue.total)}
         />
       </ul>
-
       <Section
-        description="Hikers who went on a completed trek, by month and trail. Absent participants are not counted; walk-ins are."
+        description="Bookings scheduled in this range, by their current status."
+        id="status-title"
+        title="Bookings by status"
+      >
+        <StatusCounts analytics={analytics} />
+      </Section>
+    </div>
+  )
+}
+
+function VisitorsPage({ analytics }: PageProps) {
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-2">
+      <Section
+        description="Hikers on completed treks, by scheduled month. Walk-ins count; absent participants don’t."
         id="visitors-title"
         title="Visitors per month"
       >
         <VisitorsChart analytics={analytics} />
       </Section>
-
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        <Section id="trails-title" title="Trail usage">
-          <TrailTable analytics={analytics} />
-        </Section>
-        <Section
-          description="Bookings scheduled in this range, by their current status."
-          id="status-title"
-          title="Bookings by status"
-        >
-          <StatusTable analytics={analytics} />
-        </Section>
-      </div>
-
-      <Section
-        description="Completed treks per guide. Under FIFO dispatch, these should stay close for guides who are on duty equally often."
-        id="guides-title"
-        title="Guide activity"
-      >
-        <GuidesChart analytics={analytics} />
-      </Section>
-
-      <Section
-        description="SOS alerts raised in this range, and days each trail was closed by a coordinator."
-        id="safety-title"
-        title="Safety"
-      >
-        <SafetySummary analytics={analytics} />
-      </Section>
-
-      <Section
-        description={
-          analytics.bookedValue.testMode
-            ? 'Package prices of completed treks. GCash runs in test mode, so this is what was booked, not money received.'
-            : 'Package prices of completed treks.'
-        }
-        id="value-title"
-        title="Booked value per month"
-      >
-        <BookedValueChart analytics={analytics} />
+      <Section id="trails-title" title="Trail usage">
+        <TrailTable analytics={analytics} />
       </Section>
     </div>
+  )
+}
+
+function GuidesPage({ analytics }: PageProps) {
+  return (
+    <Section
+      description="Completed treks per guide. Under FIFO dispatch, these should stay close for guides who are on duty equally often."
+      id="guides-title"
+      title="Guide activity"
+    >
+      <GuidesChart analytics={analytics} />
+    </Section>
+  )
+}
+
+function SafetyPage({ analytics }: PageProps) {
+  return (
+    <Section
+      description="SOS alerts raised in this range, and days each trail was closed by a coordinator."
+      id="safety-title"
+      title="Safety"
+    >
+      <SafetySummary analytics={analytics} />
+    </Section>
+  )
+}
+
+function BookedValuePage({ analytics }: PageProps) {
+  return (
+    <Section
+      description={
+        analytics.bookedValue.testMode
+          ? 'Package prices of completed treks. GCash runs in test mode, so this is what was booked, not money received.'
+          : 'Package prices of completed treks.'
+      }
+      id="value-title"
+      title="Booked value per month"
+    >
+      <BookedValueChart analytics={analytics} />
+    </Section>
   )
 }

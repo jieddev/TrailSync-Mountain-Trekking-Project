@@ -124,13 +124,22 @@ function closureDays(restriction: RestrictionRow, range: DateRange) {
   return start > end ? 0 : inclusiveDays(start, end);
 }
 
+// A visitor went on a completed trek: not marked absent (walk-ins included),
+// the same rule used for certificates.
+const wentOnTrek = (participant: { attendance: string | null }) => participant.attendance !== "ABSENT";
+
+export function headCount(participants: { kind: string; attendance: string | null }[]) {
+  const went = participants.filter(wentOnTrek);
+  return {
+    visitors: went.length,
+    walkIns: went.filter((p) => p.kind === "WALK_IN").length,
+    absent: participants.length - went.length,
+  };
+}
+
 export function buildAnalytics(input: AnalyticsInput) {
   const { range } = input;
   const months = monthsIn(range);
-
-  // A visitor went on a completed trek: not marked absent (walk-ins included),
-  // the same rule used for certificates.
-  const visitorsOf = (trek: CompletedTrekRow) => trek.participants.filter((p) => p.attendance !== "ABSENT");
 
   // Retired trails only appear when they have something to show.
   const usedTrailIds = new Set([...input.completedTreks.map((t) => t.trailId), ...input.restrictions.map((r) => r.trailId)]);
@@ -144,19 +153,19 @@ export function buildAnalytics(input: AnalyticsInput) {
   let walkIns = 0;
 
   for (const trek of input.completedTreks) {
-    const went = visitorsOf(trek);
+    const went = headCount(trek.participants);
     const month = trek.scheduledDate.slice(0, 7);
-    visitors += went.length;
-    walkIns += went.filter((p) => p.kind === "WALK_IN").length;
+    visitors += went.visitors;
+    walkIns += went.walkIns;
 
     const byTrail = visitorsByMonth.get(month);
-    if (byTrail?.has(trek.trailId)) byTrail.set(trek.trailId, byTrail.get(trek.trailId)! + went.length);
+    if (byTrail?.has(trek.trailId)) byTrail.set(trek.trailId, byTrail.get(trek.trailId)! + went.visitors);
     if (valueByMonth.has(month)) valueByMonth.set(month, valueByMonth.get(month)! + trek.packagePrice);
 
     const trail = perTrail.get(trek.trailId);
     if (trail) {
       trail.completedTreks += 1;
-      trail.visitors += went.length;
+      trail.visitors += went.visitors;
     }
     if (trek.guideId && perGuide.has(trek.guideId)) perGuide.set(trek.guideId, perGuide.get(trek.guideId)! + 1);
   }

@@ -40,6 +40,7 @@ export function bookingResponse(booking: any) {
     trekStartedAt: booking.trekStartedAt ?? null,
     completedAt: booking.completedAt ?? null,
     cancelledAt: booking.cancelledAt ?? null,
+    trekNumber: booking.trekNumber ?? null,
     package: { price: { amount: booking.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: GUIDE_COUNT },
     paymentRequirement: { downpaymentPercent: DOWNPAYMENT_PERCENT, amount: booking.downpaymentAmount, currency: CURRENCY },
     payment: paymentResponse(booking),

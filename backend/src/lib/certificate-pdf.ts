@@ -5,7 +5,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib"
 
 import { manilaLongDate } from "./manila-date.js";
 
-export type CertificateDetails = { recipient: string; trailName: string; date: Date; guideName: string };
+export type CertificateDetails = { recipient: string; trailName: string; date: Date; guideName: string; trekNumber: string | null };
 
 // The same template, fonts and text slots as the guide app's CertificateCard
 // (lib/widgets/certificate_card.dart). Slots are in the template's own pixels.
@@ -45,7 +45,7 @@ function drawLine(page: PDFPage, runs: Run[], y: number, maxWidth: number, size:
 }
 
 // One-page certificate of achievement for a hiker.
-export async function renderCertificatePdf({ recipient, trailName, date, guideName }: CertificateDetails): Promise<Uint8Array> {
+export async function renderCertificatePdf({ recipient, trailName, date, guideName, trekNumber }: CertificateDetails): Promise<Uint8Array> {
   const [template, kaushanBytes, lexendBytes] = await loadAssets();
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -65,5 +65,7 @@ export async function renderCertificatePdf({ recipient, trailName, date, guideNa
   // The guide's name doubles as a handwritten-style signature.
   drawLine(page, [{ text: guideName, font: kaushan, color: NAVY }], 1185, 500, 54, 1.3);
   drawLine(page, [{ text: guideName.toUpperCase(), font: lexend, color: INK }], 1266, 700, 44);
+  // Below the template's "Guide" label, so a certificate can be matched to its trek.
+  if (trekNumber) drawLine(page, [{ text: `Trek No. ${trekNumber}`, font: lexend, color: INK }], 1374, 700, 28);
   return pdf.save();
 }

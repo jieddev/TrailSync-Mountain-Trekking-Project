@@ -24,14 +24,14 @@ const updateRestrictions = vi.mocked(prisma.trailRestriction.updateMany);
 const coordinator = { id: "coordinator-1", fullName: "Office Coordinator", role: "COORDINATOR" };
 const base = "/api/v1/coordinator/trail-restrictions";
 const restriction = (overrides: Record<string, unknown> = {}) => ({
-  id: "restriction-1", trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", reason: "Heavy rain advisory",
+  id: "restriction-1", trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", type: "WEATHER", reason: "Heavy rain advisory",
   liftedAt: null, createdAt: new Date("2026-10-19T10:00:00Z"),
   trail: { id: "trl_sulfatara", name: "Sulfatara" },
   createdBy: { id: "coordinator-1", fullName: "Office Coordinator" },
   liftedBy: null,
   ...overrides,
 });
-const validBody = { trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", reason: "  Heavy rain advisory  " };
+const validBody = { trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", type: "WEATHER", reason: "  Heavy rain advisory  " };
 const post = (path: string, body: object = {}) => request(app).post(path).set("Authorization", "Bearer token").send(body);
 const get = (path: string) => request(app).get(path).set("Authorization", "Bearer token");
 
@@ -69,8 +69,30 @@ describe("Coordinator restricts a trail", () => {
       status: "ACTIVE", createdBy: { fullName: "Office Coordinator" }, liftedAt: null, liftedBy: null,
     });
     expect(createRestriction).toHaveBeenCalledWith(expect.objectContaining({
-      data: { trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", reason: "Heavy rain advisory", createdById: "coordinator-1" },
+      data: { trailId: "trl_sulfatara", startDate: "2026-10-20", endDate: "2026-10-21", type: "WEATHER", reason: "Heavy rain advisory", createdById: "coordinator-1" },
     }));
+  });
+
+  it("closes a trail for maintenance", async () => {
+    createRestriction.mockResolvedValue(restriction({ type: "MAINTENANCE", reason: "Repairing the steps" }) as never);
+    const response = await post(base, { ...validBody, type: "MAINTENANCE", reason: "Repairing the steps" });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ type: "MAINTENANCE", reason: "Repairing the steps" });
+    expect(createRestriction).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "MAINTENANCE" }) }));
+  });
+
+  it("records OTHER when no type is sent and refuses unknown types", async () => {
+    const { type: _type, ...withoutType } = validBody;
+    expect((await post(base, withoutType)).status).toBe(201);
+    expect(createRestriction).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "OTHER" }) }));
+
+    createRestriction.mockClear();
+    for (const type of ["HOLIDAY", null, 1]) {
+      const response = await post(base, { ...validBody, type });
+      expect(response.status).toBe(422);
+      expect(response.body.error.details).toMatchObject([{ field: "type", code: "INVALID_TYPE" }]);
+    }
+    expect(createRestriction).not.toHaveBeenCalled();
   });
 
   it("validates the dates and reason", async () => {
@@ -139,7 +161,7 @@ describe("Public trail restrictions", () => {
     const response = await request(app).get("/api/v1/trails/trl_sulfatara/restrictions");
     expect(response.status).toBe(200);
     expect(response.body.items).toEqual([
-      { id: "restriction-1", startDate: "2026-10-20", endDate: "2026-10-21", reason: "Heavy rain advisory", status: "ACTIVE" },
+      { id: "restriction-1", startDate: "2026-10-20", endDate: "2026-10-21", type: "WEATHER", reason: "Heavy rain advisory", status: "ACTIVE" },
     ]);
     expect(findRestrictions).toHaveBeenCalledWith(expect.objectContaining({
       where: { trailId: "trl_sulfatara", liftedAt: null, endDate: { gte: "2026-10-20" } },

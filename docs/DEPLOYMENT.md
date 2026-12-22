@@ -22,7 +22,7 @@ These free-tier limits shaped the setup:
 1. Sign up at neon.tech and create a project. Pick the region closest to Singapore.
 2. Go to **Connect**, turn **Connection pooling off**, and copy the connection string. It looks like `postgresql://…@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
    - Use the direct string, not `-pooler`, because Prisma migrations need a direct connection.
-3. This is `DATABASE_URL`. Migrations run on every Render deploy, and they also add the two trails.
+3. This is `DATABASE_URL`. Migrations run on every Render deploy, and they also add the trails.
 
 ## 2. Email (Brevo)
 

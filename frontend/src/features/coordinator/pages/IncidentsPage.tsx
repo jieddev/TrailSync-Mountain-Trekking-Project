@@ -1,12 +1,10 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../../app/AuthContext'
 import { ApiError } from '../../../lib/api'
 import {
   acknowledgeIncident,
   listIncidents,
-  mapsUrl,
   resolveIncident,
   type Incident,
 } from '../../../lib/incidents-api'
@@ -73,14 +71,9 @@ function IncidentDetails({ incident, now }: { incident: Incident; now: Date }) {
       <p className="mt-2">
         {location ? (
           <>
-            <a
-              className="font-bold text-[#007e4f] underline-offset-4 hover:underline"
-              href={mapsUrl(location)}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Open last known location in Google Maps
-            </a>
+            <span className="font-bold text-[#173a2e]">
+              Last known location:
+            </span>
             <span className="text-[#70857b]">
               {' '}
               {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
@@ -94,14 +87,6 @@ function IncidentDetails({ incident, now }: { incident: Incident; now: Date }) {
             No location was sent. Contact the guide directly.
           </span>
         )}
-      </p>
-      <p className="mt-2">
-        <Link
-          className="font-bold text-[#007e4f] underline-offset-4 hover:underline"
-          to={`/coordinator/bookings/${encodeURIComponent(booking.id)}`}
-        >
-          View booking
-        </Link>
       </p>
     </div>
   )

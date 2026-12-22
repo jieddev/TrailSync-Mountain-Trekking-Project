@@ -65,13 +65,13 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Public `/home`: visitors browse without an account. Only the booking pages ask for a login, then return the hiker to the page they wanted.
 - [x] Responsive app shell, navigation, and booking entry point.
 - [x] Shows the TrailSync profile from `GET /api/v1/users/me`.
-- [x] Redesigned home: 3D Google Maps preview of Sulfatara and Mt. Malingatong (provisional KML), a next-trek card, a weather card, and trail cards.
+- [x] Redesigned home: 3D Google Maps preview of each trail (provisional KML), a next-trek card, a weather card, and trail cards.
 
 ## 4. Trails and booking ✅
 
 **Backend: done**
 
-- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550, ₱275 downpayment) and Mt. Malingatong (₱680, ₱340 downpayment); Lake Janagdan was retired.
+- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550), Mt. Malingatong (₱680), Lake Janagdan (₱800, reopened), and Alto Peak (₱1,000), each plus the same fees.
 - [x] Bookings and participants; the owner counts toward the 5-person limit.
 - [x] Create requires a valid `trailId`; price and 50% downpayment are copied from the trail.
 - [x] Hiker list, detail, and reschedule (keeps trail, price, and downpayment credit).
@@ -130,6 +130,7 @@ Rules: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) §5.2–5.3, agreed in [`CHECK
   - a partial unique index (one active trek per guide)
 - [x] Groups wait in `CHECKED_IN` when no guide is free. The coordinator clicks "Assign next guide".
 - [x] "Mark trek completed" returns the guide to the end of the queue.
+- [x] Unique trek number for each completed trek (`TRK-2026-0001`, `backend/src/lib/trek-number.ts`): shown to hikers and coordinators, printed on certificates, and searchable in the Completed tab.
 - [x] Coordinator screens: Check-in & dispatch (`/coordinator/dispatch`) and Guide queue (`/coordinator/guides`).
 - [x] Guide endpoints for the app: `GET /api/v1/guides/me`, `POST /api/v1/guides/me/availability`, `GET /api/v1/guides/me/hike-requests`.
 - [x] Coordinator dashboard (`/coordinator`):
@@ -183,13 +184,15 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - current conditions and a daily Asia/Manila forecast, cached for 10 minutes, with the last good forecast served as stale if OpenWeather fails
   - shown as advisory on the hiker home page, for the chosen booking date, beside the coordinator's restriction form, and on the coordinator dashboard
 - [x] Trail restrictions stored per trail and enforced by the server (`trail_restrictions`, `backend/src/lib/trail-restrictions.ts`):
-  - a coordinator closes a trail for a date range with a reason, and can lift it (`/coordinator/trail-restrictions`)
+  - a coordinator closes a trail for a date range with a type (maintenance, bad weather, other) and a reason, and can lift it (`/coordinator/trail-restrictions`)
   - `409 TRAIL_RESTRICTED` on new bookings and reschedules onto those dates, check-in, guide assignment, and trek start
   - existing bookings are not changed; hikers, coordinators, and guides see the closure (`trailRestriction` on bookings)
+  - the web app shows how many days a closure lasts and how many are left
   - a trek already in progress is not interrupted
 - [x] In-app guide SOS and coordinator incident handling (`incidents`, `backend/src/lib/incidents.ts`):
   - the guide sends an SOS with their last location and a note; retries return the same unresolved incident
   - coordinators acknowledge and resolve incidents on `/coordinator/incidents`, with an open-SOS badge in the navigation (checked every 20 seconds)
+  - the incidents page shows information only: the last known location is plain coordinates, with no map or booking link
   - the booking's status is not changed
 - [x] Guide app safety features:
   - SOS button on the map and on the request details, showing "waiting", then "acknowledged by …" (checked every 20 s)
@@ -213,6 +216,8 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - SOS count and median times to acknowledge and resolve, days each trail was closed
   - booked value per month, labelled test mode
   - charts with Recharts, loaded only on this page
+  - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
+  - split into five numbered pages (`?page=1`–`5`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value
 - [ ] **Blocked:** official certificate signing; an automated payment provider (GCash receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)

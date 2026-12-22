@@ -1,5 +1,6 @@
 import type { Booking } from '../../../lib/bookings-api'
-import { formatDateRange } from '../lib/booking-form'
+import { formatDateRange, manilaTodayIso } from '../lib/booking-form'
+import { closedPhrase, closureDuration } from '../lib/trail-closure'
 import Alert from './Alert'
 
 type BookingRestrictionNoticeProps = {
@@ -23,9 +24,12 @@ export default function BookingRestrictionNotice({
   return (
     <Alert
       className="mb-6"
-      title={`${booking.trail.name} is closed ${dates}`}
+      title={`${booking.trail.name} is ${closedPhrase(restriction)}`}
       tone="danger"
     >
+      <p>
+        {dates} ({closureDuration(restriction, manilaTodayIso())})
+      </p>
       <p>Reason: {restriction.reason}</p>
       <p className="mt-1">
         {audience === 'hiker'

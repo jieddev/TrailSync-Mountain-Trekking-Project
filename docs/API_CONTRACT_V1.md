@@ -196,7 +196,7 @@ Errors: `401 UNAUTHORIZED`, `403 ACCOUNT_DEACTIVATED` (a coordinator deactivated
 
 ## 3. Trails
 
-TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`) and Mt. Malingatong (`trl_mt_malingatong`); Lake Janagdan (`trl_lake_janagdan`) has been retired. Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
+TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`), Mt. Malingatong (`trl_mt_malingatong`), Lake Janagdan (`trl_lake_janagdan`), and Alto Peak (`trl_alto_peak`). Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
 
 ### `GET /api/v1/trails`
 
@@ -250,7 +250,7 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 ```json
 {
   "items": [
-    { "id": "restriction-id", "startDate": "2026-10-27", "endDate": "2026-10-28", "reason": "PAGASA heavy rainfall warning", "status": "UPCOMING" }
+    { "id": "restriction-id", "startDate": "2026-10-27", "endDate": "2026-10-28", "type": "WEATHER", "reason": "PAGASA heavy rainfall warning", "status": "UPCOMING" }
   ]
 }
 ```
@@ -288,6 +288,7 @@ Returned by every booking endpoint:
   "trekStartedAt": null,
   "completedAt": null,
   "cancelledAt": null,
+  "trekNumber": null,
   "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
   "paymentRequirement": { "downpaymentPercent": 50, "amount": 350, "currency": "PHP" },
   "payment": {
@@ -312,11 +313,12 @@ Returned by every booking endpoint:
 - `participants` are ordered owner first, then additional participants, then walk-ins. `kind` is `BOOKING_OWNER`, `ADDITIONAL_PARTICIPANT`, or `WALK_IN` (added at check-in). `attendance` is `PRESENT`, `ABSENT`, or `null` before check-in. `email` is where the participant's certificate goes (`null`: it goes to the booking owner); `certificateSentAt` is when it was emailed (§5).
 - `guide` is `{ "id", "fullName" }` once a guide is assigned at check-in, otherwise `null`. It stays set after completion.
 - `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, `completedAt`, and `cancelledAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
+- `trekNumber` is the completed trek's unique number, such as `TRK-2026-0001`, or `null` until the trek is completed. The year is the Asia/Manila year of completion and the count restarts each year. It never changes and is never reused.
 - `payment.fees` (`garbage`, `environmental`, `entrance`) are snapshotted at booking; `entrance` is the per-person fee times the booked participants. `payment.totalAmount` is the package price plus those fees, and the downpayment is 50% of it. In the trail catalog, `paymentRequirement.amount` and `fullAmount` quote a one-person booking.
 - `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
 - `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
 - `downpaymentStatus` describes the GCash payment as a whole, despite its name: `PENDING_VERIFICATION` (a receipt awaits review), `VERIFIED`, or `REJECTED` (the last receipt was rejected; the hiker must upload a new one).
-- `trailRestriction` is `{ "startDate", "endDate", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
+- `trailRestriction` is `{ "startDate", "endDate", "type", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
 
 `package.price.amount` and `paymentRequirement.amount` are **snapshots** taken from the trail when the booking was created; later catalog price changes do not affect existing bookings.
 
@@ -545,7 +547,7 @@ Errors:
 
 ### `POST /api/v1/coordinator/bookings/:bookingId/complete`
 
-Marks the trek completed and puts the guide back at the **end** of the queue (`AVAILABLE`). No request body. `200` returns the booking as `COMPLETED`.
+Marks the trek completed and puts the guide back at the **end** of the queue (`AVAILABLE`). No request body. `200` returns the booking as `COMPLETED`, with its new `trekNumber` (§4).
 
 This is the office fallback for when the guide cannot complete the trek from the app (for example, a dead phone). It accepts a trek that is `GUIDE_ASSIGNED` (never started) or `IN_PROGRESS`.
 
@@ -643,7 +645,7 @@ Errors:
 
 **Role:** `GUIDE`. The guide's complete-and-check-out step: `IN_PROGRESS` → `COMPLETED`, and the guide goes back to the **end** of the queue (`AVAILABLE`), the same rule as the coordinator's completion. No request body. `200` returns the booking (§4).
 
-After responding, the backend emails each hiker who was not marked absent a PDF certificate of achievement with their name, the trail, the completion date (Asia/Manila) and the guide. It goes to the participant's `email`, or to the booking owner's email when they have none. Email failures never undo the completion; they are logged and can be retried with the coordinator's resend.
+After responding, the backend emails each hiker who was not marked absent a PDF certificate of achievement with their name, the trail, the completion date (Asia/Manila), the guide and the trek number. It goes to the participant's `email`, or to the booking owner's email when they have none. Email failures never undo the completion; they are logged and can be retried with the coordinator's resend.
 
 Errors:
 - `409 TREK_NOT_IN_PROGRESS`: the trek was not started (start it first) or is already completed, so a retried completion is harmless.
@@ -760,7 +762,7 @@ Errors: `409 GUIDE_HAS_HISTORY` (deactivate instead), `404 GUIDE_NOT_FOUND`.
 
 ## 8. Trail restrictions
 
-A coordinator closes one trail for an inclusive range of Asia/Manila dates, for example for bad weather or trail damage. Weather data never closes a trail automatically: official weather thresholds are not decided yet (`PROJECT_CONTEXT.md` §11).
+A coordinator closes one trail for an inclusive range of Asia/Manila dates, for maintenance, bad weather, or another reason such as trail damage. Weather data never closes a trail automatically: official weather thresholds are not decided yet (`PROJECT_CONTEXT.md` §11).
 
 While a restriction applies to a trail and date, the server refuses with `409 TRAIL_RESTRICTED`:
 
@@ -778,6 +780,7 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
   "trail": { "id": "trl_sulfatara", "name": "Sulfatara" },
   "startDate": "2026-10-27",
   "endDate": "2026-10-28",
+  "type": "WEATHER",
   "reason": "PAGASA heavy rainfall warning",
   "status": "UPCOMING",
   "createdBy": { "id": "user-id", "fullName": "Office Coordinator" },
@@ -786,6 +789,8 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
   "liftedBy": null
 }
 ```
+
+`type` is `WEATHER`, `MAINTENANCE`, or `OTHER`. It only describes the closure: every type is enforced the same way. Closures made before types existed are `OTHER`. Clients work out how long a closure lasts from its inclusive dates.
 
 `status` is derived from today's Asia/Manila date: `ACTIVE` (applies today), `UPCOMING`, `ENDED` (its last day has passed), or `LIFTED`.
 
@@ -798,15 +803,16 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
 **Role:** `COORDINATOR`.
 
 ```json
-{ "trailId": "trl_sulfatara", "startDate": "2026-10-27", "endDate": "2026-10-28", "reason": "PAGASA heavy rainfall warning" }
+{ "trailId": "trl_sulfatara", "startDate": "2026-10-27", "endDate": "2026-10-28", "type": "WEATHER", "reason": "PAGASA heavy rainfall warning" }
 ```
 
 - `trailId` must be an active catalog trail.
 - `startDate` and `endDate` are `YYYY-MM-DD`; `endDate` is on or after `startDate` and not before today. A range may start in the past if it still applies today.
+- `type` is optional and defaults to `OTHER`; the web form requires it.
 - `reason` is required, at most 500 characters, and is shown to hikers and guides.
 - The coordinator is taken from the verified token.
 
-`201` returns the restriction. Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `INVALID_DATE`, `END_BEFORE_START`, `DATE_IN_PAST`, `TOO_LONG`, `UNSUPPORTED_TRAIL`), `401`, `403`, `500`.
+`201` returns the restriction. Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `INVALID_DATE`, `END_BEFORE_START`, `DATE_IN_PAST`, `INVALID_TYPE`, `TOO_LONG`, `UNSUPPORTED_TRAIL`), `401`, `403`, `500`.
 
 ### `POST /api/v1/coordinator/trail-restrictions/:restrictionId/lift`
 
@@ -816,7 +822,7 @@ Existing bookings are not changed or cancelled; their `trailRestriction` field s
 
 ## 9. Weather
 
-Advisory weather from OpenWeather for one point both trails share: the Cabintan jump-off, taken from the provisional trail KML (`WEATHER_LAT`/`WEATHER_LNG` override it). Weather never closes a trail or refuses an action; a coordinator closes trails by hand (§8).
+Advisory weather from OpenWeather for one point all trails share: the Cabintan jump-off, taken from the provisional trail KML (`WEATHER_LAT`/`WEATHER_LNG` override it). Weather never closes a trail or refuses an action; a coordinator closes trails by hand (§8).
 
 ### `GET /api/v1/weather`
 
@@ -1102,6 +1108,38 @@ Rules:
 ```
 
 `averageGroupSize` is `null` for a trail with no completed treks. `bookingsByStatus` lists only statuses that have bookings.
+
+### `GET /api/v1/coordinator/analytics/treks`
+
+Coordinator only. The completed treks behind the totals, for the printable summaries. Same `from`/`to` query, defaults, and errors as above. Every `COMPLETED` booking scheduled in the range, earliest first, with head counts only (no hiker names or contact details).
+
+`200`:
+
+```json
+{
+  "range": { "from": "2026-10-01", "to": "2026-10-20" },
+  "items": [
+    {
+      "id": "booking-id",
+      "scheduledDate": "2026-10-02",
+      "scheduledTime": "08:00",
+      "trail": { "id": "trl_sulfatara", "name": "Sulfatara" },
+      "guide": { "id": "guide-id", "fullName": "Juan Dela Cruz" },
+      "visitors": 3,
+      "walkIns": 1,
+      "absent": 1,
+      "trekStartedAt": "2026-10-02T00:30:00.000Z",
+      "completedAt": "2026-10-02T06:00:00.000Z"
+    }
+  ]
+}
+```
+
+`visitors` includes `walkIns` and excludes `absent`. `trekStartedAt` is `null` when a coordinator completed a trek the guide never started in the app.
+
+### `GET /api/v1/coordinator/analytics/incidents`
+
+Coordinator only. Same query and errors. Returns `{ "range": ..., "items": [...] }`: every SOS raised in the range, earliest first, in the incident representation from §10. Unlike `GET /api/v1/coordinator/incidents`, it is not capped at 100.
 
 ## 14. Planned APIs
 

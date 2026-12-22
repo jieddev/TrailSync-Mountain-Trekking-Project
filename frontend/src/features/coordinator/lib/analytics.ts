@@ -41,6 +41,58 @@ export function rangeProblem({ from, to }: DateRange): string | null {
   return null
 }
 
+const isDate = (value: string | null): value is string =>
+  value !== null &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value))
+
+// The range in the page's URL, or the last six months when it is missing or
+// unusable. Keeping it in the URL carries it to a report and back.
+export function rangeFromParams(
+  params: URLSearchParams,
+  today: string,
+): DateRange {
+  const from = params.get('from')
+  const to = params.get('to')
+  if (isDate(from) && isDate(to) && !rangeProblem({ from, to }))
+    return { from, to }
+  return presetRange('last-6-months', today)
+}
+
+// The analytics page shows one of these at a time, so it fits the screen
+// without scrolling.
+export const analyticsPages = [
+  'Overview',
+  'Visitors and trails',
+  'Guide activity',
+  'Safety',
+  'Booked value',
+]
+
+// The page number in the URL (from 1), or the first page when it is missing or
+// unusable.
+export function pageFromParams(params: URLSearchParams) {
+  const page = Number(params.get('page'))
+  return Number.isInteger(page) && page >= 1 && page <= analyticsPages.length
+    ? page
+    : 1
+}
+
+// One page of a list, with the positions ("7–12 of 14") it covers.
+export function pageOf<T>(items: T[], requested: number, size: number) {
+  const pageCount = Math.max(1, Math.ceil(items.length / size))
+  const page = Math.min(requested, pageCount)
+  const start = (page - 1) * size
+  const shown = items.slice(start, start + size)
+  return {
+    items: shown,
+    page,
+    pageCount,
+    first: start + 1,
+    last: start + shown.length,
+  }
+}
+
 const monthFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   year: 'numeric',
@@ -73,7 +125,7 @@ export function formatMinutes(minutes: number | null) {
 // Categorical colours for trails, in a fixed order that passed the dataviz
 // colour-blind checks. A trail keeps its colour by its position in the
 // server's (stable, by-name) list, never by rank.
-export const trailColors = ['#2a78d6', '#eb6834', '#1baf7a']
+export const trailColors = ['#2a78d6', '#eb6834', '#1baf7a', '#4a3aa7']
 export const singleSeriesColor = '#477a69'
 
 export function trailColor(index: number) {

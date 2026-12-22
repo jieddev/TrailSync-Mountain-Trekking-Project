@@ -10,6 +10,7 @@ vi.mock("./lib/prisma.js", () => ({
     booking: { findMany: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     bookingParticipant: { updateMany: vi.fn(), createMany: vi.fn() },
     guide: { findFirst: vi.fn(), updateMany: vi.fn() },
+    trekNumberCounter: { upsert: vi.fn() },
     $executeRaw: vi.fn(),
     $transaction: vi.fn(),
   },
@@ -55,6 +56,7 @@ const get = (path: string) => request(app).get(path).set("Authorization", "Beare
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.trailRestriction.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.trekNumberCounter.upsert).mockResolvedValue({ year: 2026, lastNumber: 12 } as never);
   // Only Date is faked: 08:30 on 2026-10-20 in Manila.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-20T00:30:00Z"));
@@ -229,7 +231,7 @@ describe("Completing a trek", () => {
     const response = await post(`${base}/booking-1/complete`);
     expect(response.status).toBe(200);
     expect(response.body.status).toBe("COMPLETED");
-    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: expect.any(Date) } });
+    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: expect.any(Date), trekNumber: "TRK-2026-0012" } });
     expect(updateGuides).toHaveBeenCalledWith({
       where: { id: "guide-juan", dutyStatus: "ASSIGNED" },
       data: { dutyStatus: "AVAILABLE", availableSince: new Date("2026-10-20T00:30:00Z") },
@@ -241,7 +243,7 @@ describe("Completing a trek", () => {
     findBooking.mockResolvedValue({ status: "IN_PROGRESS", guideId: "guide-juan" } as never);
     findBookingOrThrow.mockResolvedValue(booking({ status: "COMPLETED", completedAt: new Date() }) as never);
     expect((await post(`${base}/booking-1/complete`)).status).toBe(200);
-    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: expect.any(Date) } });
+    expect(updateBooking).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { status: "COMPLETED", completedAt: expect.any(Date), trekNumber: "TRK-2026-0012" } });
     expect(updateGuides).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "guide-juan", dutyStatus: "ASSIGNED" } }));
   });
 
@@ -303,7 +305,7 @@ describe("Coordinator booking list filters", () => {
 });
 
 describe("Trail restrictions at check-in and dispatch", () => {
-  const closure = { startDate: "2026-10-20", endDate: "2026-10-20", reason: "Typhoon signal no. 1" };
+  const closure = { startDate: "2026-10-20", endDate: "2026-10-20", type: "WEATHER", reason: "Typhoon signal no. 1" };
   const findRestriction = vi.mocked(prisma.trailRestriction.findFirst);
 
   it("refuses check-in while the trail is closed today, without dispatching", async () => {

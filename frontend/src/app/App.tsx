@@ -41,6 +41,10 @@ const AnalyticsPage = lazy(
   () => import('../features/coordinator/pages/AnalyticsPage'),
 )
 
+const AnalyticsReportPage = lazy(
+  () => import('../features/coordinator/pages/AnalyticsReportPage'),
+)
+
 function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ user: null, isLoading: true })
 
@@ -211,6 +215,14 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <AnalyticsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="analytics/:reportId"
+              element={
+                <Suspense fallback={null}>
+                  <AnalyticsReportPage />
                 </Suspense>
               }
             />

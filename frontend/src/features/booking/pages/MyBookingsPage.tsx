@@ -6,6 +6,7 @@ import { listBookings, type Booking } from '../../../lib/bookings-api'
 import PageHeader from '../components/PageHeader'
 import StatusBadge from '../components/StatusBadge'
 import StatusCard from '../components/StatusCard'
+import TrekNumber from '../components/TrekNumber'
 import { formatSchedule } from '../lib/booking-form'
 import { bookingStatusLabel } from '../lib/booking-status'
 
@@ -84,6 +85,7 @@ export default function MyBookingsPage() {
                       · {booking.participantCount}{' '}
                       {booking.participantCount === 1 ? 'person' : 'people'}
                     </p>
+                    <TrekNumber booking={booking} />
                   </div>
                   <StatusBadge label={status.label} tone={status.tone} />
                 </Link>

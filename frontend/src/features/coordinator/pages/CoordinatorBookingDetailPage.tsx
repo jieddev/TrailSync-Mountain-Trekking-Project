@@ -21,6 +21,7 @@ import PaymentReceiptList from '../../booking/components/PaymentReceiptList'
 import ReceiptImage from '../../booking/components/ReceiptImage'
 import StatusBadge from '../../booking/components/StatusBadge'
 import StatusCard from '../../booking/components/StatusCard'
+import TrekNumber from '../../booking/components/TrekNumber'
 import {
   formatMoney,
   formatSchedule,
@@ -243,6 +244,7 @@ export default function CoordinatorBookingDetailPage() {
           title={booking.trail.name}
         >
           {formatSchedule(booking.scheduledDate, booking.scheduledTime)}
+          <TrekNumber booking={booking} />
         </PageHeader>
       </div>
 

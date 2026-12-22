@@ -15,7 +15,7 @@ export type TrailPreview = {
   camera: TrailPreviewCamera
 }
 
-// Both routes are provisional sections of the Wikiloc track "Alto peak via
+// Every route is a provisional section of the Wikiloc track "Alto peak via
 // lake janagdan and malingatong" by James Pialago, starting at the Cabintan
 // jump-off. Replace them once verified route data is collected.
 export const SULFATARA_PREVIEW: TrailPreview = {
@@ -48,4 +48,39 @@ export const MT_MALINGATONG_PREVIEW: TrailPreview = {
   },
 }
 
-export const TRAIL_PREVIEWS = [SULFATARA_PREVIEW, MT_MALINGATONG_PREVIEW]
+// Ends at the source track's highest point, 1,254 m, which is not confirmed as
+// the summit.
+export const ALTO_PEAK_PREVIEW: TrailPreview = {
+  id: 'alto-peak',
+  name: 'Alto Peak',
+  subtitle: 'Provisional working trail, up to the highest recorded point',
+  kmlUrl: '/trails/alto-peak.kml',
+  camera: {
+    center: { lat: 11.0953, lng: 124.732, altitude: 0 },
+    range: 7500,
+    tilt: 60,
+    heading: 0,
+    mode: 'SATELLITE',
+  },
+}
+
+export const LAKE_JANAGDAN_PREVIEW: TrailPreview = {
+  id: 'lake-janagdan',
+  name: 'Lake Janagdan',
+  subtitle: 'Provisional working trail, up to the lake',
+  kmlUrl: '/trails/lake-janagdan.kml',
+  camera: {
+    center: { lat: 11.0897, lng: 124.7228, altitude: 0 },
+    range: 5000,
+    tilt: 60,
+    heading: 0,
+    mode: 'SATELLITE',
+  },
+}
+
+export const TRAIL_PREVIEWS = [
+  SULFATARA_PREVIEW,
+  MT_MALINGATONG_PREVIEW,
+  ALTO_PEAK_PREVIEW,
+  LAKE_JANAGDAN_PREVIEW,
+]

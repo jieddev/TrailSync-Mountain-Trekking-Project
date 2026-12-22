@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 
 import type { TrailRestriction } from '../../../lib/trail-restrictions-api'
-import { formatDateRange } from '../../booking/lib/booking-form'
+import { formatDateRange, manilaTodayIso } from '../../booking/lib/booking-form'
+import { closedPhrase, closureDuration } from '../../booking/lib/trail-closure'
 
 type DashboardAlertsProps = {
   closures: TrailRestriction[]
@@ -25,11 +26,11 @@ export default function DashboardAlerts({
         >
           <p>
             <span className="font-bold">
-              {closure.trail.name} is closed today.
+              {closure.trail.name} is {closedPhrase(closure)} today.
             </span>{' '}
             {closure.reason}
             {closure.endDate !== closure.startDate &&
-              ` · ${formatDateRange(closure.startDate, closure.endDate)}`}
+              ` · ${formatDateRange(closure.startDate, closure.endDate)} (${closureDuration(closure, manilaTodayIso())})`}
           </p>
           <Link
             className="font-bold text-rose-800 underline-offset-4 hover:underline"

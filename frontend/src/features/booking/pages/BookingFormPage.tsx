@@ -29,10 +29,12 @@ import {
   fieldErrorsFromApi,
   formatDateRange,
   formatMoney,
+  manilaTodayIso,
   MIN_PARTICIPANT_AGE,
   toCreateBookingInput,
   validateBookingForm,
 } from '../lib/booking-form'
+import { closedPhrase, closureDuration } from '../lib/trail-closure'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
 type TrailsState =
@@ -368,14 +370,15 @@ export default function BookingFormPage() {
             {closureOnDate && selectedTrail && (
               <Alert
                 className="mt-2"
-                title={`${selectedTrail.name} is closed on this date`}
+                title={`${selectedTrail.name} is ${closedPhrase(closureOnDate)} on this date`}
                 tone="danger"
               >
                 {formatDateRange(
                   closureOnDate.startDate,
                   closureOnDate.endDate,
-                )}
-                : {closureOnDate.reason}. Choose another date.
+                )}{' '}
+                ({closureDuration(closureOnDate, manilaTodayIso())}):{' '}
+                {closureOnDate.reason}. Choose another date.
               </Alert>
             )}
             {!closureOnDate && (
