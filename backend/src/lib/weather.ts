@@ -104,6 +104,16 @@ function severity(code: number) {
   return { 2: 6, 5: 5, 3: 4, 6: 3, 7: 2 }[group] ?? (code > 800 ? 1 : 0);
 }
 
+// Which of two forecast hours says more about the day: the more severe
+// condition, then the one with more rain, then the higher code (e.g. overcast
+// over few clouds). Without this, light rain early on would hide heavy rain later.
+function moreSignificant(a: OwForecastEntry, b: OwForecastEntry) {
+  const codeOf = (entry: OwForecastEntry) => entry.weather[0]?.id ?? 800;
+  const rainOf = (entry: OwForecastEntry) => entry.rain?.["3h"] ?? 0;
+  const difference = severity(codeOf(b)) - severity(codeOf(a)) || rainOf(b) - rainOf(a) || codeOf(b) - codeOf(a);
+  return difference > 0 ? b : a;
+}
+
 function currentFrom(data: OwCurrent): CurrentWeather {
   return {
     observedAt: new Date(data.dt * 1000).toISOString(),
@@ -125,7 +135,7 @@ export function dailyFrom(entries: OwForecastEntry[]): DailyWeather[] {
   }
   return [...days].map(([date, slots]) => {
     const gusts = slots.flatMap((slot) => (slot.wind.gust === undefined ? [] : [slot.wind.gust]));
-    const worst = slots.reduce((a, b) => (severity(b.weather[0]?.id ?? 800) > severity(a.weather[0]?.id ?? 800) ? b : a));
+    const worst = slots.reduce(moreSignificant);
     return {
       date,
       minTemperatureC: round(Math.min(...slots.map((slot) => slot.main.temp_min))),

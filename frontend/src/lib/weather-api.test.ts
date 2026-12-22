@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from './api'
 import {
-  describeDay,
+  dayAdvice,
   forecastOn,
   getWeather,
   windKph,
@@ -93,10 +93,56 @@ describe('weather helpers', () => {
     expect(forecastOn(weather, '2026-11-10')).toBeNull()
   })
 
-  it('converts wind to km/h and summarises a day', () => {
+  it('converts wind to km/h', () => {
     expect(windKph(1.5)).toBe(5)
-    expect(describeDay(day)).toBe(
-      'Light rain, 19–26°C, 100% chance of rain (5.2 mm), wind up to 11 km/h',
-    )
+  })
+})
+
+describe('dayAdvice', () => {
+  const withCode = (code: number, description = 'something') => ({
+    ...day,
+    condition: { ...day.condition, code, description },
+  })
+
+  it.each([
+    [771, 'Strong winds', 'Strong winds are possible', true],
+    [781, 'Strong winds', 'Strong winds are possible', true],
+    [502, 'Heavy rain', 'Heavy rain may fall', false],
+    [504, 'Heavy rain', 'Heavy rain may fall', false],
+    [511, 'Heavy rain', 'Heavy rain may fall', false],
+    [522, 'Heavy rain', 'Heavy rain may fall', false],
+    [531, 'Heavy rain', 'Heavy rain may fall', false],
+    [501, 'Rain', 'Rain may fall', false],
+    [521, 'Rain', 'Rain may fall', false],
+    [500, 'Light rain', 'Light rain may fall', false],
+    [520, 'Light rain', 'Light rain may fall', false],
+    [301, 'Drizzle', 'A light drizzle may fall', false],
+    [701, 'Foggy', 'It may be foggy', false],
+    [741, 'Foggy', 'It may be foggy', false],
+    [721, 'Hazy', 'The air may be hazy', false],
+    [800, 'Sunny', 'Clear skies are expected', false],
+    [802, 'Partly cloudy', 'Some clouds with some sun', false],
+    [804, 'Cloudy', 'Cloudy skies are expected', false],
+  ])('explains condition %i as %s', (code, label, start, caution) => {
+    const advice = dayAdvice(withCode(code))
+    expect(advice).toMatchObject({ label, caution })
+    expect(advice.sentence.startsWith(start)).toBe(true)
+  })
+
+  it('puts a thunderstorm at any hour first', () => {
+    expect(dayAdvice({ ...withCode(500), thunderstorm: true })).toEqual({
+      label: 'Thunderstorms',
+      sentence:
+        'Thunderstorms may happen on this day. Consider choosing another date.',
+      caution: true,
+    })
+  })
+
+  it('falls back to the provider’s words for other conditions', () => {
+    expect(dayAdvice(withCode(600, 'light snow'))).toEqual({
+      label: 'Light snow',
+      sentence: 'Check the weather again before your trek.',
+      caution: false,
+    })
   })
 })
