@@ -5,6 +5,7 @@ import {
   getBooking,
   getReceiptImage,
   listBookings,
+  cancelBooking,
   rescheduleBooking,
   uploadPaymentReceipt,
   type CreateBookingInput,
@@ -186,6 +187,19 @@ describe('bookings API', () => {
           scheduledTime: '09:00',
         }),
       }),
+    )
+  })
+
+  it('cancels a booking', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ id: 'booking-1' }, 200))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await cancelBooking('private-token', 'booking-1')
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:3000/api/v1/bookings/booking-1/cancel',
+      expect.objectContaining({ method: 'POST' }),
     )
   })
 })

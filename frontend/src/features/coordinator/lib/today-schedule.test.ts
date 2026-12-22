@@ -15,6 +15,14 @@ const booking = (id: string, status: BookingStatus, scheduledTime: string) => ({
 })
 
 describe('today schedule', () => {
+  it('leaves cancelled bookings off the schedule', () => {
+    const ordered = orderTodaySchedule([
+      booking('cancelled', 'CANCELLED', '07:00'),
+      booking('kept', 'CONFIRMED', '08:00'),
+    ])
+    expect(ordered.map((item) => item.id)).toEqual(['kept'])
+  })
+
   it('lists groups by trek time with completed treks last', () => {
     const ordered = orderTodaySchedule([
       booking('done-early', 'COMPLETED', '06:00'),

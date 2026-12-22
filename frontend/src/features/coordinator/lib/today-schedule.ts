@@ -4,12 +4,16 @@ import type { DailyWeather } from '../../../lib/weather-api'
 type ScheduleBooking = Pick<Booking, 'id' | 'status' | 'scheduledTime'>
 
 // Today's groups by trek time (HH:mm sorts as text). Finished treks go last so
-// the groups that still need the office stay at the top.
+// the groups that still need the office stay at the top. Cancelled bookings
+// aren't coming, so they are left off.
 export function orderTodaySchedule<T extends ScheduleBooking>(bookings: T[]) {
   const byTime = (a: T, b: T) => a.scheduledTime.localeCompare(b.scheduledTime)
   return [
     ...bookings
-      .filter((booking) => booking.status !== 'COMPLETED')
+      .filter(
+        (booking) =>
+          booking.status !== 'COMPLETED' && booking.status !== 'CANCELLED',
+      )
       .sort(byTime),
     ...bookings
       .filter((booking) => booking.status === 'COMPLETED')

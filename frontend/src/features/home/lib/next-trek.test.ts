@@ -21,6 +21,10 @@ describe('pickNextTrek', () => {
     expect(pickNextTrek([trek('a', 'COMPLETED', '2026-11-01')])).toBeNull()
   })
 
+  it('ignores cancelled bookings', () => {
+    expect(pickNextTrek([trek('a', 'CANCELLED', '2026-11-01')])).toBeNull()
+  })
+
   it('picks the earliest scheduled trek', () => {
     const next = pickNextTrek([
       trek('later', 'CONFIRMED', '2026-11-10'),

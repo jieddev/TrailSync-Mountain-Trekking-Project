@@ -20,6 +20,8 @@ export function coordinatorStatusLabel(
       return { label: 'On the trail', tone: 'success' }
     case 'COMPLETED':
       return { label: 'Completed', tone: 'success' }
+    case 'CANCELLED':
+      return { label: 'Cancelled · downpayment kept', tone: 'declined' }
   }
   switch (booking.downpaymentStatus) {
     case 'REJECTED':
@@ -31,7 +33,8 @@ export function coordinatorStatusLabel(
   }
 }
 
-export type BookingTabKey = 'review' | 'hiker' | 'upcoming' | 'completed'
+export type BookingTabKey =
+  'review' | 'hiker' | 'upcoming' | 'completed' | 'cancelled'
 
 export type BookingTab = {
   key: BookingTabKey
@@ -85,6 +88,15 @@ export const bookingTabs: BookingTab[] = [
     query: { status: 'COMPLETED' },
     count: (summary) => summary.bookings.completed,
   },
+  {
+    key: 'cancelled',
+    label: 'Cancelled',
+    intro:
+      'Downpayment bookings the hiker cancelled before check-in. The downpayment is not refunded.',
+    empty: 'No cancelled bookings.',
+    query: { status: 'CANCELLED' },
+    count: (summary) => summary.bookings.cancelled,
+  },
 ]
 
 // The bookings tab a booking belongs to, or null while it is on the dispatch
@@ -99,6 +111,8 @@ export function bookingTabFor(
       return 'upcoming'
     case 'COMPLETED':
       return 'completed'
+    case 'CANCELLED':
+      return 'cancelled'
     default:
       return null
   }

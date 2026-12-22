@@ -64,7 +64,7 @@ describe("Coordinator summary", () => {
     const response = await get();
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
-      bookings: { needsReview: 0, waitingOnHiker: 0, upcoming: 0, arrivingToday: 0, completed: 0 },
+      bookings: { needsReview: 0, waitingOnHiker: 0, upcoming: 0, arrivingToday: 0, completed: 0, cancelled: 0 },
       dispatch: { waitingForGuide: 0, onTrail: 0 },
       guides: { available: 0, onTrek: 0, nextUp: null },
       guideApplications: { pending: 0 },
@@ -84,12 +84,15 @@ describe("Coordinator summary", () => {
       group("GUIDE_ASSIGNED", "VERIFIED", 2),
       group("IN_PROGRESS", "VERIFIED", 3),
       group("COMPLETED", "VERIFIED", 9),
+      // Cancelled by the hiker; the downpayment is kept.
+      group("CANCELLED", "VERIFIED", 5),
+      group("CANCELLED", "PENDING_VERIFICATION", 1),
     ] as never);
     bookingCount.mockResolvedValue(2 as never);
 
     const response = await get();
 
-    expect(response.body.bookings).toEqual({ needsReview: 3, waitingOnHiker: 4, upcoming: 6, arrivingToday: 2, completed: 9 });
+    expect(response.body.bookings).toEqual({ needsReview: 3, waitingOnHiker: 4, upcoming: 6, arrivingToday: 2, completed: 9, cancelled: 6 });
     expect(response.body.dispatch).toEqual({ waitingForGuide: 1, onTrail: 5 });
     expect(bookingCount).toHaveBeenCalledWith({ where: { status: "CONFIRMED", scheduledDate: "2026-10-20" } });
   });

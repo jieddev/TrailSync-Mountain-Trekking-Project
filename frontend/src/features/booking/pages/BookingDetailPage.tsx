@@ -11,6 +11,7 @@ import {
 import Alert from '../components/Alert'
 import BookingFeeRows from '../components/BookingFeeRows'
 import BookingRestrictionNotice from '../components/BookingRestrictionNotice'
+import CancelBookingPanel from '../components/CancelBookingPanel'
 import PageHeader from '../components/PageHeader'
 import PaymentReceiptList from '../components/PaymentReceiptList'
 import ReceiptReuploadForm from '../components/ReceiptReuploadForm'
@@ -80,6 +81,11 @@ export default function BookingDetailPage() {
   async function loadReceiptImage(receiptId: string) {
     const idToken = await user!.getIdToken()
     return getReceiptImage(idToken, bookingId!, receiptId)
+  }
+
+  function handleCancelled(booking: Booking) {
+    setState({ status: 'loaded', booking })
+    setSuccessMessage('Your booking was cancelled.')
   }
 
   function handleRescheduled(booking: Booking) {
@@ -170,20 +176,21 @@ export default function BookingDetailPage() {
             <h2 id="payment-title" className="text-sm font-bold text-[#173a2e]">
               GCash payment
             </h2>
-            {booking.downpaymentStatus === 'REJECTED' && (
-              <div className="mt-3 grid gap-4">
-                <Alert tone="danger" title="Your receipt was not accepted">
-                  {latestReceipt?.rejectionReason ??
-                    'The coordinator could not verify your payment.'}{' '}
-                  Upload a new screenshot to continue.
-                </Alert>
-                <ReceiptReuploadForm
-                  booking={booking}
-                  key={booking.updatedAt}
-                  onUploaded={handleReceiptUploaded}
-                />
-              </div>
-            )}
+            {booking.downpaymentStatus === 'REJECTED' &&
+              booking.status !== 'CANCELLED' && (
+                <div className="mt-3 grid gap-4">
+                  <Alert tone="danger" title="Your receipt was not accepted">
+                    {latestReceipt?.rejectionReason ??
+                      'The coordinator could not verify your payment.'}{' '}
+                    Upload a new screenshot to continue.
+                  </Alert>
+                  <ReceiptReuploadForm
+                    booking={booking}
+                    key={booking.updatedAt}
+                    onUploaded={handleReceiptUploaded}
+                  />
+                </div>
+              )}
             <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-[#70857b]">
               Uploaded receipts
             </h3>
@@ -235,6 +242,12 @@ export default function BookingDetailPage() {
               onRescheduled={handleRescheduled}
             />
           )}
+
+          <CancelBookingPanel
+            booking={booking}
+            key={`cancel-${booking.updatedAt}`}
+            onCancelled={handleCancelled}
+          />
         </div>
 
         <aside className="rounded-2xl border border-[#d5e1da] bg-white p-6">
@@ -304,6 +317,8 @@ function hikerStatusMessage(booking: Booking) {
       return `Your group is on the trail with ${booking.guide?.fullName ?? 'your guide'}. Enjoy the trek!`
     case 'COMPLETED':
       return 'Your trek is complete. Thank you for trekking with us!'
+    case 'CANCELLED':
+      return 'You cancelled this booking. The downpayment is not refunded.'
     default:
       if (booking.downpaymentStatus === 'REJECTED') {
         return 'Your GCash receipt was not accepted. Upload a new one below so the coordinator can confirm your booking.'

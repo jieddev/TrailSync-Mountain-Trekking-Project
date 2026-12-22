@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Booking } from '../../../lib/bookings-api'
 import {
   balanceStatusLabel,
   bookingStatusLabel,
+  canCancel,
   downpaymentStatusLabel,
 } from './booking-status'
 
@@ -100,5 +102,68 @@ describe('booking status labels', () => {
     expect(
       balanceStatusLabel(payment(275, '2026-11-20T00:00:00Z'))?.label,
     ).toBe('Balance paid at check-in')
+  })
+})
+
+describe('cancelling a booking', () => {
+  const booking = (
+    status: Booking['status'],
+    option: 'DOWNPAYMENT' | 'FULL',
+  ) => ({
+    status,
+    payment: { option },
+  })
+
+  it('lets a downpayment booking be cancelled before check-in', () => {
+    expect(canCancel(booking('PENDING_CONFIRMATION', 'DOWNPAYMENT'))).toBe(true)
+    expect(canCancel(booking('CONFIRMED', 'DOWNPAYMENT'))).toBe(true)
+  })
+
+  it('never lets a booking paid in full be cancelled', () => {
+    expect(canCancel(booking('PENDING_CONFIRMATION', 'FULL'))).toBe(false)
+    expect(canCancel(booking('CONFIRMED', 'FULL'))).toBe(false)
+  })
+
+  it('stops cancelling once the group is checked in', () => {
+    for (const status of [
+      'CHECKED_IN',
+      'GUIDE_ASSIGNED',
+      'IN_PROGRESS',
+      'COMPLETED',
+      'CANCELLED',
+    ] as const) {
+      expect(canCancel(booking(status, 'DOWNPAYMENT'))).toBe(false)
+    }
+  })
+
+  it('says a cancelled booking keeps its downpayment', () => {
+    for (const downpaymentStatus of [
+      'VERIFIED',
+      'PENDING_VERIFICATION',
+      'REJECTED',
+    ] as const) {
+      const booking = {
+        status: 'CANCELLED',
+        downpaymentStatus,
+        payment: { option: 'DOWNPAYMENT' },
+      } as const
+      expect(bookingStatusLabel(booking)).toEqual({
+        label: 'Cancelled',
+        tone: 'declined',
+      })
+      expect(downpaymentStatusLabel(booking)).toEqual({
+        label: 'Downpayment not refunded',
+        tone: 'declined',
+      })
+    }
+  })
+
+  it('owes no balance on a cancelled booking', () => {
+    expect(
+      balanceStatusLabel({
+        status: 'CANCELLED',
+        payment: { balanceDueOnSite: 300, balanceCollectedAt: null },
+      } as never),
+    ).toBeNull()
   })
 })

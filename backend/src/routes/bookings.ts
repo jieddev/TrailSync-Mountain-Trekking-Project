@@ -222,6 +222,39 @@ bookingsRouter.post("/:bookingId/reschedule", async (request, response) => {
   }
 });
 
+// The hiker cancels before check-in. Only downpayment bookings can be cancelled
+// and the downpayment is not refunded; a booking paid in full can only be
+// rescheduled. Receipts are left as they are so the payment history is kept.
+const CANCELLABLE_STATUSES = ["PENDING_CONFIRMATION", "CONFIRMED"] as const;
+
+bookingsRouter.post("/:bookingId/cancel", async (request, response) => {
+  try {
+    const profile = await currentProfile(request as AuthenticatedRequest);
+    if ("error" in profile) return fail(response, profile.error === "UNAUTHORIZED" ? 401 : 404, profile.error, profile.error === "PROFILE_NOT_FOUND" ? "User profile was not found." : "Authentication is required.");
+    if (profile.role !== "HIKER") return fail(response, 403, "FORBIDDEN", "Only hikers can cancel bookings.");
+    const { bookingId } = request.params;
+    const result = await prisma.$transaction(async (tx) => {
+      const owned = await tx.booking.findFirst({ where: { id: bookingId, ownerId: profile.id }, select: { status: true, paymentOption: true } });
+      if (!owned) return "NOT_FOUND" as const;
+      if (owned.paymentOption === "FULL") return "PAID_IN_FULL" as const;
+      if (!(CANCELLABLE_STATUSES as readonly string[]).includes(owned.status)) return "NOT_CANCELLABLE" as const;
+      const updated = await tx.booking.updateMany({
+        where: { id: bookingId, ownerId: profile.id, paymentOption: "DOWNPAYMENT", status: { in: [...CANCELLABLE_STATUSES] } },
+        data: { status: "CANCELLED", cancelledAt: new Date() },
+      });
+      if (!updated.count) return "NOT_CANCELLABLE" as const;
+      return tx.booking.findFirst({ where: { id: bookingId, ownerId: profile.id }, include: bookingInclude });
+    });
+    if (result === "NOT_FOUND" || !result) return fail(response, 404, "BOOKING_NOT_FOUND", "Booking was not found.");
+    if (result === "PAID_IN_FULL") return fail(response, 409, "CANCEL_NOT_ALLOWED", "Bookings paid in full can't be cancelled. You can reschedule instead.");
+    if (result === "NOT_CANCELLABLE") return fail(response, 409, "CANCEL_NOT_ALLOWED", "This booking can no longer be cancelled.");
+    return response.status(200).json(await withTrailRestriction(prisma, result, hikerBookingResponse));
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Booking cancellation failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not cancel booking.");
+  }
+});
+
 // Coordinator accepts the payment and confirms the booking. A new booking needs
 // a receipt awaiting review, which is marked ACCEPTED. A rescheduled booking
 // already has a VERIFIED payment and is confirmed again without a new receipt.

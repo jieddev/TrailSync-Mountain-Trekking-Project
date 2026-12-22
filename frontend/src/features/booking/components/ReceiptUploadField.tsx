@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import AuthFormField from '../../auth/components/AuthFormField'
 import { RECEIPT_TYPES } from '../lib/booking-form'
+import { readReferenceFromImage } from '../lib/read-receipt'
+
+type OcrStatus = 'idle' | 'reading' | 'filled' | 'not-found'
 
 type ReceiptUploadFieldProps = {
   receipt: File | null
@@ -37,6 +40,16 @@ export default function ReceiptUploadField({
   )
   const latestUrl = useRef('')
   const previewUrl = preview && preview.file === receipt ? preview.url : ''
+  // Reading the reference number from the screenshot (OCR). Only the file
+  // still selected may fill the field, and never over a number the hiker typed.
+  const [ocr, setOcr] = useState<OcrStatus>('idle')
+  const readingFile = useRef<File | null>(null)
+  const autoFilled = useRef('')
+  const currentReference = useRef(referenceNumber)
+
+  useEffect(() => {
+    currentReference.current = referenceNumber
+  }, [referenceNumber])
 
   useEffect(
     () => () => {
@@ -45,12 +58,52 @@ export default function ReceiptUploadField({
     [],
   )
 
+  async function readReference(file: File) {
+    readingFile.current = file
+    setOcr('reading')
+    const found = await readReferenceFromImage(file)
+    if (readingFile.current !== file) return
+    const typed = currentReference.current.trim()
+    if (typed && typed !== autoFilled.current) {
+      setOcr('idle')
+    } else if (found) {
+      autoFilled.current = found
+      onReferenceNumberChange(found)
+      setOcr('filled')
+    } else {
+      setOcr('not-found')
+    }
+  }
+
   function handleFile(file: File | null) {
     if (latestUrl.current) URL.revokeObjectURL(latestUrl.current)
     latestUrl.current = file ? URL.createObjectURL(file) : ''
     setPreview(file ? { file, url: latestUrl.current } : null)
     onReceiptChange(file)
+    if (file && RECEIPT_TYPES.includes(file.type)) {
+      void readReference(file)
+    } else {
+      readingFile.current = null
+      setOcr('idle')
+    }
   }
+
+  function handleReferenceChange(value: string) {
+    // Once the hiker edits the number, it is theirs: drop the OCR note.
+    if (value !== autoFilled.current) setOcr('idle')
+    onReferenceNumberChange(value)
+  }
+
+  const defaultHint = referenceRequired
+    ? 'The 13-digit Ref. No. on your GCash receipt.'
+    : 'Optional. The 13-digit Ref. No. on your GCash receipt.'
+  const referenceHint = {
+    idle: defaultHint,
+    reading: 'Reading the reference number from your screenshot…',
+    filled: 'Filled in from your screenshot. Check it matches your receipt.',
+    'not-found':
+      'We couldn’t read it. Type the 13-digit Ref. No. from your receipt.',
+  }[ocr]
 
   return (
     <div className="grid gap-2">
@@ -106,11 +159,7 @@ export default function ReceiptUploadField({
       <AuthFormField
         autoComplete="off"
         error={referenceNumberError}
-        hint={
-          referenceRequired
-            ? 'The 13-digit Ref. No. on your GCash receipt.'
-            : 'Optional. The 13-digit Ref. No. on your GCash receipt.'
-        }
+        hint={referenceHint}
         id={`${idPrefix}-reference-number`}
         inputMode="numeric"
         label={
@@ -119,7 +168,7 @@ export default function ReceiptUploadField({
             : 'GCash reference number (optional)'
         }
         name="referenceNumber"
-        onChange={(event) => onReferenceNumberChange(event.target.value)}
+        onChange={(event) => handleReferenceChange(event.target.value)}
         type="text"
         value={referenceNumber}
       />

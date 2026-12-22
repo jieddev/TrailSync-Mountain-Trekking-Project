@@ -15,7 +15,7 @@ import { asObject, nonblank, optionalEmail, validAge, validOptionalEmail } from 
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole, type RoleRequest } from "../middleware/require-role.js";
 
-const BOOKING_STATUSES: BookingStatus[] = ["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "GUIDE_ASSIGNED", "IN_PROGRESS", "COMPLETED"];
+const BOOKING_STATUSES: BookingStatus[] = ["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "GUIDE_ASSIGNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
 const DOWNPAYMENT_STATUSES: DownpaymentStatus[] = ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

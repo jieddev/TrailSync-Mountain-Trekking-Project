@@ -57,6 +57,7 @@ export type CoordinatorSummary = {
     upcoming: number
     arrivingToday: number
     completed: number
+    cancelled: number
   }
   dispatch: { waitingForGuide: number; onTrail: number }
   guides: {
