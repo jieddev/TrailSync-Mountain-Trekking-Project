@@ -174,7 +174,7 @@ export default function BookingDetailPage() {
             className="rounded-2xl border border-[#d5e1da] bg-white p-6"
           >
             <h2 id="payment-title" className="text-sm font-bold text-[#173a2e]">
-              GCash payment
+              InstaPay payment
             </h2>
             {booking.downpaymentStatus === 'REJECTED' &&
               booking.status !== 'CANCELLED' && (
@@ -267,8 +267,8 @@ export default function BookingDetailPage() {
             <div className="flex justify-between gap-3">
               <dt className="text-[#70857b]">
                 {booking.payment.option === 'FULL'
-                  ? 'Paid by GCash (full)'
-                  : `Paid by GCash (${booking.paymentRequirement.downpaymentPercent}%)`}
+                  ? 'Paid by InstaPay (full)'
+                  : `Paid by InstaPay (${booking.paymentRequirement.downpaymentPercent}%)`}
               </dt>
               <dd className="font-bold text-[#006b43]">
                 {formatMoney({
@@ -321,10 +321,10 @@ function hikerStatusMessage(booking: Booking) {
       return 'You cancelled this booking. The downpayment is not refunded.'
     default:
       if (booking.downpaymentStatus === 'REJECTED') {
-        return 'Your GCash receipt was not accepted. Upload a new one below so the coordinator can confirm your booking.'
+        return 'Your InstaPay receipt was not accepted. Upload a new one below so the coordinator can confirm your booking.'
       }
       return booking.downpaymentStatus === 'VERIFIED'
         ? 'A tourism coordinator will confirm your new schedule. Your payment is kept.'
-        : 'A tourism coordinator is checking your GCash receipt and will confirm your booking.'
+        : 'A tourism coordinator is checking your InstaPay receipt and will confirm your booking.'
   }
 }

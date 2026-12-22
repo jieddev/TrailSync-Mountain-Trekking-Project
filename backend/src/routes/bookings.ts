@@ -5,7 +5,6 @@ import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, bookingResponse, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
 import { earliestBookingDate, sameDayBookingAllowed } from "../lib/booking-window.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
-import { paymentsLive } from "../lib/payment-config.js";
 import { notifyPaymentAccepted } from "../lib/payment-emails.js";
 import { prisma } from "../lib/prisma.js";
 import { parseReceiptSubmission, receiptFileData, receiptFileSelect, receiptUpload, sendReceiptFile } from "../lib/receipt-upload.js";
@@ -114,7 +113,7 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
     }
     if (!isPaymentOption(body.paymentOption)) details.push({ field: "paymentOption", code: "INVALID_PAYMENT_OPTION", message: `Choose ${PAYMENT_OPTIONS.join(" or ")}.` });
     if (body.acceptedWaiverVersion !== CURRENT_WAIVER_VERSION) details.push({ field: "acceptedWaiverVersion", code: "WAIVER_NOT_ACCEPTED", message: "Agree to the Trek Waiver and Trail Rules to book." });
-    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"), { requireReference: paymentsLive() });
+    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"));
     if ("details" in submission) details.push(...submission.details);
     if (details.length || "details" in submission) return validation(response, details);
     const paymentOption = body.paymentOption as "DOWNPAYMENT" | "FULL";
@@ -306,7 +305,7 @@ bookingsRouter.post("/:bookingId/payment-receipt", receiptUpload, async (request
     const profile = await currentProfile(request as AuthenticatedRequest);
     if ("error" in profile) return fail(response, profile.error === "UNAUTHORIZED" ? 401 : 404, profile.error, profile.error === "PROFILE_NOT_FOUND" ? "User profile was not found." : "Authentication is required.");
     if (profile.role !== "HIKER") return fail(response, 403, "FORBIDDEN", "Only hikers can upload payment receipts.");
-    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"), { requireReference: paymentsLive() });
+    const submission = parseReceiptSubmission(request.file, formField(request.body, "referenceNumber"));
     if ("details" in submission) return fail(response, 422, "VALIDATION_ERROR", "Review the payment receipt and try again.", submission.details);
     const bookingId = request.params.bookingId as string;
     const owned = await prisma.booking.findFirst({

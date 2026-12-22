@@ -54,7 +54,7 @@ export const bookingTabs: BookingTab[] = [
     key: 'review',
     label: 'Needs review',
     intro:
-      'Check the GCash receipt, then confirm the trek or reject the receipt. Rescheduled bookings also need confirming. Soonest treks first.',
+      'Check the InstaPay receipt, then confirm the trek or reject the receipt. Rescheduled bookings also need confirming. Soonest treks first.',
     empty: 'No bookings are waiting for review.',
     query: {
       status: 'PENDING_CONFIRMATION',

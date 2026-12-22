@@ -43,12 +43,8 @@ services:
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
-      - key: GCASH_ACCOUNT_NAME
-        sync: false
-      - key: GCASH_ACCOUNT_NUMBER
-        sync: false
-      # Optional; defaults to /payments/gcash-qr.png in the web app.
-      - key: GCASH_QR_IMAGE_PATH
+      # Optional; defaults to /payments/instapay-qr.png in the web app.
+      - key: INSTAPAY_QR_IMAGE_PATH
         sync: false
 
   - type: web

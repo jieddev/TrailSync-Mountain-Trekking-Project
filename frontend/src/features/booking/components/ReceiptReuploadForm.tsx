@@ -10,7 +10,7 @@ import {
   fieldErrorsFromApi,
   validateReceipt,
 } from '../lib/booking-form'
-import GcashPaymentPanel from './GcashPaymentPanel'
+import InstapayPaymentPanel from './InstapayPaymentPanel'
 import ReceiptUploadField from './ReceiptUploadField'
 
 type ReceiptReuploadFormProps = {
@@ -30,16 +30,10 @@ export default function ReceiptReuploadForm({
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const referenceRequired = !booking.payment.method.testMode
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
-    const validationErrors = validateReceipt(
-      receipt,
-      referenceNumber,
-      referenceRequired,
-    )
+    const validationErrors = validateReceipt(receipt, referenceNumber)
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
@@ -72,13 +66,7 @@ export default function ReceiptReuploadForm({
 
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-      <GcashPaymentPanel
-        amount={{
-          amount: booking.payment.amountDueOnline,
-          currency: booking.payment.currency,
-        }}
-        method={booking.payment.method}
-      />
+      <InstapayPaymentPanel method={booking.payment.method} />
       <ReceiptUploadField
         idPrefix="reupload"
         onReceiptChange={setReceipt}
@@ -87,7 +75,6 @@ export default function ReceiptReuploadForm({
         receiptError={errors.receipt}
         referenceNumber={referenceNumber}
         referenceNumberError={errors.referenceNumber}
-        referenceRequired={referenceRequired}
       />
       <div>
         <AuthSubmitButton isLoading={isSubmitting} label="Upload new receipt" />

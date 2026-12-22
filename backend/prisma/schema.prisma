@@ -32,7 +32,7 @@ enum DownpaymentStatus {
   REJECTED
 }
 
-// How much the hiker pays by GCash when booking. With DOWNPAYMENT the rest is
+// How much the hiker pays by InstaPay when booking. With DOWNPAYMENT the rest is
 // paid in cash at check-in.
 enum PaymentOption {
   DOWNPAYMENT
@@ -267,7 +267,7 @@ model BookingParticipant {
   @@map("booking_participants")
 }
 
-// A GCash receipt screenshot the hiker uploaded. Every upload is kept, so a
+// An InstaPay receipt screenshot the hiker uploaded. Every upload is kept, so a
 // rejected receipt stays in the history after the hiker uploads a new one.
 // The image is stored on disk under UPLOAD_DIR/receipts/<storedFileName>.
 model PaymentReceipt {

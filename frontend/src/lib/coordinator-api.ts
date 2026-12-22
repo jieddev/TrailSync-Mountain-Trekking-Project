@@ -6,7 +6,7 @@ import type {
   ParticipantInput,
 } from './bookings-api'
 
-// Another booking whose receipt used the same GCash reference number: a
+// Another booking whose receipt used the same InstaPay reference number: a
 // possibly reused screenshot. Only the single-booking route fills it in.
 export type DuplicateReference = {
   bookingId: string
@@ -25,7 +25,7 @@ export type CoordinatorBooking = Booking & {
 const coordinatorBookingsPath = '/api/v1/coordinator/bookings'
 
 // `today` limits the list to bookings scheduled for today in Asia/Manila;
-// `downpaymentStatus` to bookings whose GCash payment is in one of these states.
+// `downpaymentStatus` to bookings whose InstaPay payment is in one of these states.
 export async function listCoordinatorBookings(
   idToken: string,
   status?: BookingStatus,

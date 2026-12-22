@@ -16,7 +16,7 @@ import DayWeatherCard from '../../weather/components/DayWeatherCard'
 import ForecastCards from '../../weather/components/ForecastCards'
 import { useWeather } from '../../weather/lib/use-weather'
 import Alert from '../components/Alert'
-import GcashPaymentPanel from '../components/GcashPaymentPanel'
+import InstapayPaymentPanel from '../components/InstapayPaymentPanel'
 import NoGuidesNotice from '../components/NoGuidesNotice'
 import ReceiptUploadField from '../components/ReceiptUploadField'
 import PageHeader from '../components/PageHeader'
@@ -128,10 +128,6 @@ export default function BookingFormPage() {
   // The server refuses every new booking while no guide is on duty.
   const bookingPaused =
     guidesWentOffDuty || trails.some((trail) => !trail.guidesOnDuty)
-  // Live GCash payments need the reference number to match the transfer.
-  const referenceRequired = (form: typeof values) =>
-    trails.find((trail) => trail.id === form.trailId)?.paymentRequirement.method
-      .testMode === false
   // The limit comes from the API package; before a trail is chosen, use the
   // strictest one so the form never allows more than any package permits.
   const maxParticipants = selectedTrail
@@ -150,14 +146,7 @@ export default function BookingFormPage() {
   function updateValues(next: BookingFormValues) {
     setValues(next)
     if (hasSubmitted)
-      setErrors(
-        validateBookingForm(
-          next,
-          maxAdditional,
-          earliestDate,
-          referenceRequired(next),
-        ),
-      )
+      setErrors(validateBookingForm(next, maxAdditional, earliestDate))
   }
 
   function setField(
@@ -214,7 +203,6 @@ export default function BookingFormPage() {
       values,
       maxAdditional,
       earliestDate,
-      referenceRequired(values),
     )
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) {
@@ -236,7 +224,7 @@ export default function BookingFormPage() {
       navigate(`/bookings/${booking.id}`, {
         state: {
           successMessage:
-            'Your booking and GCash receipt were sent. A tourism coordinator will check your payment and confirm.',
+            'Your booking and InstaPay receipt were sent. A tourism coordinator will check your payment and confirm.',
         } satisfies BookingCreatedState,
       })
     } catch (error) {
@@ -591,11 +579,7 @@ export default function BookingFormPage() {
                 </p>
                 {values.paymentOption && (
                   <div className="grid gap-4">
-                    <GcashPaymentPanel
-                      amount={{
-                        amount: amountDueOnline(costs, values.paymentOption),
-                        currency: selectedTrail.paymentRequirement.currency,
-                      }}
+                    <InstapayPaymentPanel
                       method={selectedTrail.paymentRequirement.method}
                     />
                     <ReceiptUploadField
@@ -609,9 +593,6 @@ export default function BookingFormPage() {
                       receiptError={errors.receipt}
                       referenceNumber={values.referenceNumber}
                       referenceNumberError={errors.referenceNumber}
-                      referenceRequired={
-                        !selectedTrail.paymentRequirement.method.testMode
-                      }
                     />
                   </div>
                 )}
@@ -654,7 +635,7 @@ export default function BookingFormPage() {
               <div className="flex justify-between gap-3">
                 <dt className="text-[#70857b]">
                   {values.paymentOption === 'FULL'
-                    ? 'Pay now by GCash'
+                    ? 'Pay now by InstaPay'
                     : `Downpayment now (${selectedTrail.paymentRequirement.downpaymentPercent}%)`}
                 </dt>
                 <dd className="font-bold text-[#006b43]">
@@ -688,9 +669,9 @@ export default function BookingFormPage() {
             </p>
           )}
           <p className="mt-4 text-xs leading-5 text-[#70857b]">
-            A tourism coordinator checks your GCash receipt before confirming.
-            If it can’t be verified, you’ll be asked to upload a new one. Your
-            guide is assigned at check-in.
+            A tourism coordinator checks your InstaPay receipt before
+            confirming. If it can’t be verified, you’ll be asked to upload a new
+            one. Your guide is assigned at check-in.
           </p>
           <div className="mt-4">
             <AgreementCheckbox

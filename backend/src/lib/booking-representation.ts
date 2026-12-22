@@ -49,7 +49,7 @@ export function bookingResponse(booking: any) {
   };
 }
 
-// GCash payment details. The stored file name is never exposed;
+// InstaPay payment details. The stored file name is never exposed;
 // images are read through the receipt file routes.
 function paymentResponse(booking: any) {
   const option = booking.paymentOption ?? "DOWNPAYMENT";

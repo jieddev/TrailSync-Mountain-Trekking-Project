@@ -1,5 +1,4 @@
 import { manilaToday } from "./manila-date.js";
-import { paymentMethod } from "./payment-config.js";
 
 // Coordinator analytics (API_CONTRACT_V1.md §13). Everything here is computed
 // from stored records; nothing is estimated. Dates are Asia/Manila calendar
@@ -212,10 +211,9 @@ export function buildAnalytics(input: AnalyticsInput) {
       medianMinutesToResolve: median(resolved),
       closureDaysByTrail: trails.map((trail) => ({ trailId: trail.id, name: trail.name, days: closedDays.get(trail.id)! })),
     },
-    // Package prices of completed treks: what was booked. In test mode no real
-    // money moved, so the web app labels it as such.
+    // Package prices of completed treks: what was booked, not
+    // money received, since TrailSync never handles payments.
     bookedValue: {
-      testMode: paymentMethod().testMode,
       total: [...valueByMonth.values()].reduce((sum, amount) => sum + amount, 0),
       byMonth: months.map((month) => ({ month, amount: valueByMonth.get(month)! })),
     },

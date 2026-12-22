@@ -289,7 +289,7 @@ export default function CoordinatorBookingDetailPage() {
             className="rounded-2xl border border-[#d5e1da] bg-white p-6"
           >
             <h2 id="payment-title" className="text-sm font-bold text-[#173a2e]">
-              GCash payment
+              InstaPay payment
             </h2>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
               <div>
@@ -301,7 +301,7 @@ export default function CoordinatorBookingDetailPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[#70857b]">Expected by GCash</dt>
+                <dt className="text-[#70857b]">Expected by InstaPay</dt>
                 <dd className="font-semibold text-[#173a2e]">
                   {money(booking.payment.amountDueOnline)}
                 </dd>
@@ -401,7 +401,7 @@ export default function CoordinatorBookingDetailPage() {
                 total={booking.payment.totalAmount}
               />
               <div className="flex justify-between gap-3">
-                <dt className="text-[#70857b]">Paid by GCash</dt>
+                <dt className="text-[#70857b]">Paid by InstaPay</dt>
                 <dd className="font-bold text-[#006b43]">
                   {money(booking.payment.amountDueOnline)}
                 </dd>
@@ -428,7 +428,7 @@ export default function CoordinatorBookingDetailPage() {
               {receiptToReview && (
                 <div className="mt-3 flex gap-4">
                   <ReceiptImage
-                    alt="Latest GCash receipt from the hiker"
+                    alt="Latest InstaPay receipt from the hiker"
                     className="h-44 w-32"
                     imageKey={receiptToReview.id}
                     load={() => loadReceiptImage(receiptToReview.id)}
@@ -437,10 +437,6 @@ export default function CoordinatorBookingDetailPage() {
                     <dt className="text-[#70857b]">Should show</dt>
                     <dd className="font-bold text-[#173a2e]">
                       {money(receiptToReview.amount)}
-                    </dd>
-                    <dt className="mt-2 text-[#70857b]">Sent to</dt>
-                    <dd className="font-semibold text-[#173a2e]">
-                      {booking.payment.method.accountNumber}
                     </dd>
                     {receiptToReview.referenceNumber && (
                       <>
@@ -463,8 +459,8 @@ export default function CoordinatorBookingDetailPage() {
                       This reference number was already used on another booking.
                     </p>
                     <p>
-                      The screenshot may be reused. Check the GCash transaction
-                      history before accepting.
+                      The screenshot may be reused. Check the receiving
+                      account’s history before accepting.
                     </p>
                     <ul className="mt-1 list-disc pl-5">
                       {receiptToReview.duplicateOf!.map((use) => (
@@ -486,7 +482,7 @@ export default function CoordinatorBookingDetailPage() {
                   <>
                     <p className="mt-3 text-sm leading-6 text-[#52675e]">
                       {receiptToReview
-                        ? `Accept the ${money(receiptToReview.amount)} GCash payment and confirm this trek?`
+                        ? `Accept the ${money(receiptToReview.amount)} InstaPay payment and confirm this trek?`
                         : 'Confirm the new schedule?'}{' '}
                       The hiker will see the booking as confirmed.
                     </p>
@@ -513,9 +509,7 @@ export default function CoordinatorBookingDetailPage() {
                   <>
                     <p className="mt-3 text-sm leading-6 text-[#52675e]">
                       {receiptToReview
-                        ? booking.payment.method.testMode
-                          ? 'Check that the screenshot shows the right amount sent to the office GCash account. Test mode: no money moves through TrailSync, so any image can be accepted.'
-                          : `Before accepting, open the GCash app for ${booking.payment.method.accountNumber} and find an incoming transfer with this reference number for exactly ${money(receiptToReview.amount)}. A screenshot alone is not proof of payment.`
+                        ? `Check that the screenshot shows an InstaPay transfer of ${money(receiptToReview.amount)}. TrailSync doesn’t handle the money, so confirm in the receiving account that it arrived before accepting.`
                         : 'The payment was verified before the reschedule.'}
                     </p>
                     <button

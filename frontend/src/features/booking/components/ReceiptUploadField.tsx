@@ -13,13 +13,10 @@ type ReceiptUploadFieldProps = {
   onReferenceNumberChange: (value: string) => void
   receiptError?: string
   referenceNumberError?: string
-  // True when payments are live: the coordinator matches the reference number
-  // against the GCash account's transaction history.
-  referenceRequired?: boolean
   idPrefix?: string
 }
 
-// Picks the GCash receipt screenshot and shows a preview before sending.
+// Picks the InstaPay receipt screenshot and shows a preview before sending.
 export default function ReceiptUploadField({
   receipt,
   referenceNumber,
@@ -27,7 +24,6 @@ export default function ReceiptUploadField({
   onReferenceNumberChange,
   receiptError,
   referenceNumberError,
-  referenceRequired = false,
   idPrefix = 'payment',
 }: ReceiptUploadFieldProps) {
   const generatedId = useId()
@@ -94,15 +90,12 @@ export default function ReceiptUploadField({
     onReferenceNumberChange(value)
   }
 
-  const defaultHint = referenceRequired
-    ? 'The 13-digit Ref. No. on your GCash receipt.'
-    : 'Optional. The 13-digit Ref. No. on your GCash receipt.'
   const referenceHint = {
-    idle: defaultHint,
+    idle: 'Optional. The reference number on your InstaPay receipt.',
     reading: 'Reading the reference number from your screenshot…',
     filled: 'Filled in from your screenshot. Check it matches your receipt.',
     'not-found':
-      'We couldn’t read it. Type the 13-digit Ref. No. from your receipt.',
+      'We couldn’t read it. Type it from your receipt, or leave it blank.',
   }[ocr]
 
   return (
@@ -112,7 +105,7 @@ export default function ReceiptUploadField({
           className="mb-2 block text-sm font-bold text-[#173a2e]"
           htmlFor={inputId}
         >
-          GCash receipt screenshot
+          InstaPay receipt screenshot
         </label>
         <div
           className={`flex flex-col gap-3 rounded-xl border border-dashed p-4 sm:flex-row sm:items-center ${receiptError ? 'border-rose-300 bg-rose-50/40' : 'border-[#c8d7cf] bg-white'}`}
@@ -161,12 +154,7 @@ export default function ReceiptUploadField({
         error={referenceNumberError}
         hint={referenceHint}
         id={`${idPrefix}-reference-number`}
-        inputMode="numeric"
-        label={
-          referenceRequired
-            ? 'GCash reference number'
-            : 'GCash reference number (optional)'
-        }
+        label="Reference number (optional)"
         name="referenceNumber"
         onChange={(event) => handleReferenceChange(event.target.value)}
         type="text"

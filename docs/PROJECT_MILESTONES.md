@@ -74,12 +74,12 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Bookings and participants; the owner counts toward the 5-person limit.
 - [x] Create requires a valid `trailId`; price and 50% downpayment are copied from the trail.
 - [x] Hiker list, detail, and reschedule (keeps trail, price, and downpayment credit).
-- [x] GCash payment in test mode:
+- [x] InstaPay QR payment, with no money handled by TrailSync (replaced GCash on 2026-12-22):
   - the hiker chooses 50% or full payment and uploads a receipt screenshot with the booking
   - the coordinator views it, then accepts (confirms) or rejects it with a reason; after a rejection the hiker uploads again
   - the 50% balance is collected in cash at check-in
   - screenshots are stored in the database (`payment_receipt_files`) and served only to the owner and coordinators; every upload is kept (`payment_receipts`)
-- [x] Live GCash without a gateway: real account and QR from env, required reference number, duplicate reference warning for coordinators, and accept/reject emails to the hiker.
+- [x] Receipt review without a gateway: optional reference number, duplicate reference warning for coordinators, and accept/reject emails to the hiker.
 - [x] Owner and every participant must be 18 or older (`backend/src/lib/package-policy.ts`).
 - [x] Trek waiver accepted at booking; the accepted version and time are stored (`Booking.waiverAcceptedAt`, `waiverVersion`).
 - [x] API tests for users, trails, bookings, and payments.
@@ -210,11 +210,11 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - visitors per month by trail (absent excluded, walk-ins included), trail usage and average group size, bookings by status
   - completed treks per guide, to check that FIFO spreads work fairly
   - SOS count and median times to acknowledge and resolve, days each trail was closed
-  - booked value per month, labelled test mode
+  - booked value per month
   - charts with Recharts, loaded only on this page
   - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
   - split into five numbered pages (`?page=1`–`5`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value
-- [ ] **Blocked:** official certificate signing; an automated payment provider (GCash receipts are checked by hand against the account's history until decided).
+- [ ] **Blocked:** official certificate signing; an automated payment provider (InstaPay receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)
 

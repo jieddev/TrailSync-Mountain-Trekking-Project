@@ -42,29 +42,23 @@ export const MIN_PARTICIPANT_AGE = 18
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-// The screenshot is required. The GCash reference number is required when
-// payments are live (the payment method is not in test mode), optional otherwise.
+// The screenshot is required; the reference number is optional.
 export function validateReceipt(
   receipt: File | null,
   referenceNumber: string,
-  requireReference = false,
 ): BookingFormErrors {
   const errors: BookingFormErrors = {}
   if (!receipt) {
-    errors.receipt = 'Upload a screenshot of your GCash receipt.'
+    errors.receipt = 'Upload a screenshot of your InstaPay receipt.'
   } else if (!RECEIPT_TYPES.includes(receipt.type)) {
     errors.receipt = 'Upload a JPG, PNG or WebP image.'
   } else if (receipt.size > MAX_RECEIPT_BYTES) {
     errors.receipt = 'The screenshot must be 5 MB or smaller.'
   }
   const reference = referenceNumber.replace(/\s+/g, '')
-  if (!reference && requireReference) {
+  if (reference && !/^[A-Za-z0-9-]{6,35}$/.test(reference)) {
     errors.referenceNumber =
-      'Enter the 13-digit reference number from your GCash receipt.'
-  } else if (reference && !/^\d{13}$/.test(reference)) {
-    errors.referenceNumber = requireReference
-      ? 'The GCash reference number has 13 digits.'
-      : 'The GCash reference number has 13 digits. Leave it blank if you don’t have it.'
+      'Use 6 to 35 letters, digits or dashes, or leave it blank.'
   }
   return errors
 }
@@ -90,7 +84,7 @@ export function bookingCosts(trail: Trail, groupSize: number) {
 
 type BookingCosts = ReturnType<typeof bookingCosts>
 
-// What the hiker sends by GCash now for the chosen option.
+// What the hiker sends by InstaPay now for the chosen option.
 export function amountDueOnline(costs: BookingCosts, option: PaymentOption) {
   return option === 'FULL' ? costs.total : costs.downpayment
 }
@@ -148,7 +142,6 @@ export function validateBookingForm(
   values: BookingFormValues,
   maxAdditionalParticipants: number,
   earliestDate: string,
-  requireReference = false,
 ): BookingFormErrors {
   const errors: BookingFormErrors = {}
 
@@ -177,10 +170,7 @@ export function validateBookingForm(
   if (!values.paymentOption) {
     errors.paymentOption = 'Choose how much you will pay now.'
   }
-  Object.assign(
-    errors,
-    validateReceipt(values.receipt, values.referenceNumber, requireReference),
-  )
+  Object.assign(errors, validateReceipt(values.receipt, values.referenceNumber))
 
   if (!values.acceptedWaiver) {
     errors.acceptedWaiver = 'Agree to the Trek Waiver and Trail Rules to book.'

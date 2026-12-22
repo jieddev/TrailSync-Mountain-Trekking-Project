@@ -137,7 +137,6 @@ describe('chart rows', () => {
       byMonth: [{ month: '2026-09', byTrail: { a: 1, b: 2 } }],
     },
     bookedValue: {
-      testMode: true,
       total: 550,
       byMonth: [{ month: '2026-09', amount: 550 }],
     },

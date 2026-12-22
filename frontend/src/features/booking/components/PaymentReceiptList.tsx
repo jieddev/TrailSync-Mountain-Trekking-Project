@@ -41,7 +41,7 @@ export default function PaymentReceiptList({
             key={receipt.id}
           >
             <ReceiptImage
-              alt={`GCash receipt uploaded ${dateTime.format(new Date(receipt.createdAt))}`}
+              alt={`InstaPay receipt uploaded ${dateTime.format(new Date(receipt.createdAt))}`}
               className="h-28 w-20"
               imageKey={receipt.id}
               load={() => loadImage(receipt.id)}

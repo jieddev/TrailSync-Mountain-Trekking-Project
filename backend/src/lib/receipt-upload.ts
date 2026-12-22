@@ -8,7 +8,12 @@ import { fail, type ErrorDetail } from "./http-errors.js";
 import { receiptsDir } from "./payment-config.js";
 
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
-const REFERENCE_NUMBER = /^\d{13}$/;
+// Every bank and e-wallet formats its InstaPay reference differently, so this
+// only rules out obvious mistakes.
+const REFERENCE_NUMBER = /^[A-Z0-9-]{6,35}$/;
+const INVALID_REFERENCE = {
+  field: "referenceNumber", code: "INVALID_REFERENCE_NUMBER", message: "The reference number has 6 to 35 letters, digits or dashes.",
+};
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -45,25 +50,19 @@ export function detectImageType(buffer: Buffer): ImageType | null {
 
 export type ReceiptSubmission = { buffer: Buffer; mimeType: string; extension: string; sizeBytes: number; referenceNumber: string | null };
 
-// Checks the uploaded screenshot and the GCash reference number, which is
-// required when payments are live (paymentsLive()) and optional in test mode.
+// Checks the uploaded screenshot and the optional reference number, stored
+// without spaces and in upper case so reused numbers match.
 export function parseReceiptSubmission(
   file: Express.Multer.File | undefined,
   referenceNumber: unknown,
-  { requireReference = false }: { requireReference?: boolean } = {},
 ): { details: ErrorDetail[] } | { receipt: ReceiptSubmission } {
   const details: ErrorDetail[] = [];
   const type = file ? detectImageType(file.buffer) : null;
-  if (!file || file.size === 0) details.push({ field: "receipt", code: "RECEIPT_REQUIRED", message: "Upload a screenshot of your GCash receipt." });
+  if (!file || file.size === 0) details.push({ field: "receipt", code: "RECEIPT_REQUIRED", message: "Upload a screenshot of your InstaPay receipt." });
   else if (!type) details.push({ field: "receipt", code: "UNSUPPORTED_FILE_TYPE", message: "Upload a JPG, PNG or WebP image." });
-  const reference = typeof referenceNumber === "string" ? referenceNumber.replace(/\s+/g, "") : "";
-  if (referenceNumber !== undefined && referenceNumber !== null && typeof referenceNumber !== "string") {
-    details.push({ field: "referenceNumber", code: "INVALID_REFERENCE_NUMBER", message: "The GCash reference number has 13 digits." });
-  } else if (reference && !REFERENCE_NUMBER.test(reference)) {
-    details.push({ field: "referenceNumber", code: "INVALID_REFERENCE_NUMBER", message: "The GCash reference number has 13 digits." });
-  } else if (!reference && requireReference) {
-    details.push({ field: "referenceNumber", code: "REFERENCE_NUMBER_REQUIRED", message: "Enter the 13-digit reference number from your GCash receipt." });
-  }
+  const reference = typeof referenceNumber === "string" ? referenceNumber.replace(/\s+/g, "").toUpperCase() : "";
+  if (referenceNumber !== undefined && referenceNumber !== null && typeof referenceNumber !== "string") details.push(INVALID_REFERENCE);
+  else if (reference && !REFERENCE_NUMBER.test(reference)) details.push(INVALID_REFERENCE);
   if (details.length || !file || !type) return { details };
   return { receipt: { buffer: file.buffer, mimeType: type.mimeType, extension: type.extension, sizeBytes: file.size, referenceNumber: reference || null } };
 }

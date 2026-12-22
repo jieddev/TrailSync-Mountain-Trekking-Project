@@ -14,7 +14,7 @@ Both Render services are defined in `render.yaml`.
 
 These free-tier limits shaped the setup:
 - **Render's free Postgres is deleted after 30 days.** The database is on Neon instead.
-- **Render's free disk is wiped on every restart and redeploy.** GCash receipt screenshots are stored in the database (`payment_receipt_files`), not in `backend/uploads`.
+- **Render's free disk is wiped on every restart and redeploy.** InstaPay receipt screenshots are stored in the database (`payment_receipt_files`), not in `backend/uploads`.
 - **Render's free services block SMTP ports.** Mail goes through Brevo's HTTP API (`BREVO_API_KEY`), not Gmail SMTP.
 
 ## 1. Database (Neon)
@@ -51,8 +51,7 @@ Brevo may ask you to finish your profile before it sends. Mail from a free Gmail
    | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Same as in `backend/.env`. Keep the key on one line with `\n`. |
    | `BREVO_API_KEY`, `MAIL_FROM` | From step 2. |
    | `OPENWEATHER_API_KEY` | Same as in `backend/.env`. |
-   | `GCASH_ACCOUNT_NAME`, `GCASH_ACCOUNT_NUMBER` | The GCash account hikers pay into. Use the name exactly as GCash shows it to senders (it is masked, e.g. `JU*N D*** C.`). Setting **both** turns payments live: the real account and QR are shown, the 13-digit reference number becomes required, and the "Test mode" labels disappear. Leave them blank to stay in test mode with placeholders. |
-   | `GCASH_QR_IMAGE_PATH` | Optional. The live QR image in the web app; defaults to `/payments/gcash-qr.png`, so commit the real QR as `frontend/public/payments/gcash-qr.png`. |
+   | `INSTAPAY_QR_IMAGE_PATH` | Optional. The InstaPay QR image in the web app; defaults to `/payments/instapay-qr.png` (`frontend/public/payments/instapay-qr.png`). |
 
    **`trailsync-web`**
 
@@ -117,7 +116,7 @@ One service running all month uses about 730 of Render's 750 free hours, so keep
 ## Checking a deploy
 
 1. A new hiker signs up, and the 6-digit code arrives by email.
-2. The hiker books a trail and uploads a GCash screenshot.
+2. The hiker books a trail and uploads an InstaPay screenshot.
 3. In Render, run **Manual Deploy → Deploy latest commit** on the API. The coordinator can still open the screenshot afterward.
 4. The coordinator confirms the booking. Check-in assigns a guide, and the guide sees the hike in the APK on mobile data.
 5. The guide's live location shows on the coordinator's live-treks map.

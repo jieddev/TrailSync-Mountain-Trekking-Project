@@ -90,7 +90,7 @@ describe("Coordinator analytics route", () => {
       byMonth: [{ month: "2026-10", byTrail: { trl_sulfatara: 0, trl_mt_malingatong: 0 } }],
     });
     expect(response.body.safety).toMatchObject({ incidents: 0, medianMinutesToAcknowledge: null, medianMinutesToResolve: null });
-    expect(response.body.bookedValue).toEqual({ testMode: true, total: 0, byMonth: [{ month: "2026-10", amount: 0 }] });
+    expect(response.body.bookedValue).toEqual({ total: 0, byMonth: [{ month: "2026-10", amount: 0 }] });
   });
 
   it.each([
@@ -254,7 +254,6 @@ describe("buildAnalytics", () => {
       { id: "g-maria", fullName: "Maria", completedTreks: 0 },
     ]);
     expect(result.bookedValue).toEqual({
-      testMode: true,
       total: 1780,
       byMonth: [{ month: "2026-09", amount: 550 }, { month: "2026-10", amount: 1230 }],
     });

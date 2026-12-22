@@ -34,7 +34,7 @@ type PaymentStatusInput = Pick<Booking, 'status' | 'downpaymentStatus'> & {
   payment?: Pick<BookingPayment, 'option'>
 }
 
-// The GCash payment: the downpayment, or the full price when paid in full.
+// The InstaPay payment: the downpayment, or the full price when paid in full.
 export function downpaymentStatusLabel(
   booking: PaymentStatusInput,
 ): StatusLabel {
