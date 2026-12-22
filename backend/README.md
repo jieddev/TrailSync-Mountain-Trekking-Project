@@ -97,7 +97,7 @@ npm run delete-accounts -- --yes
 
 This deletes every user (hikers, guides, and coordinators) from the local
 database. It also deletes their bookings, participants, payment receipts,
-incidents, guide locations, trail restrictions, guide applications, and email
+trek photos, incidents, trail restrictions, guide applications, and email
 codes. Then it deletes their Firebase logins so the emails can be registered
 again. Trails are kept. The script refuses to run unless `DATABASE_URL` points
 at `localhost`.

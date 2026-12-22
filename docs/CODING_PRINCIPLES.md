@@ -542,71 +542,45 @@ State-transition rules should be enforced by the strongest appropriate layer, es
 
 ---
 
-# 18. GPS Tracking Model
+# 18. Trek Monitoring Model
 
-TrailSync does **not** claim to know the exact location of every individual hiker.
+TrailSync does **not** track where trekking groups or hikers are on the trail. Live GPS tracking was removed on 2026-12-22 (`PROJECT_CONTEXT.md` §7).
 
-The current tracking model is:
+The coordinator sees:
 
-```text
-Trekking Group
-      ↓
-Assigned Guide
-      ↓
-Guide's Smartphone GPS
-      ↓
-TrailSync
-      ↓
-Coordinator Map
-```
+- which groups are on the trail and when each trek started
+- the trail routes on a map
+- the guide's trek photos once the trek is completed
 
-The guide's device represents the trekking group.
+The guide app may use GPS on the phone itself (its trail map, the off-trail warning, the hike summary), to attach a location to an SOS, and to geotag trek photos. It must not send positions to the server otherwise.
 
-Use terminology such as:
-
-> **Near-real-time GPS monitoring of trekking groups through assigned guide devices.**
-
-Do not describe this as exact real-time tracking of every individual tourist.
+Do not describe the system as tracking groups in real time or near-real time.
 
 ---
 
-# 19. Near-Real-Time vs Real-Time
+# 19. Delayed Data Is Not Live Data
 
-Do not claim true real-time behavior when the system uses periodic GPS updates.
-
-If GPS points are sent periodically, describe the feature as:
-
-> **Near-real-time GPS tracking**
-
-rather than:
-
-> **Real-time GPS tracking**
-
-The exact interval should come from the project requirements and actual implementation.
+Data that reaches the server after the fact (trek photos, offline checkpoint events) must be described as delayed synchronization, not live monitoring.
 
 ---
 
-# 20. Offline GPS and Synchronization
+# 20. Offline Photos and Synchronization
 
-When the guide's device loses connectivity:
+The guide's phone often has no signal on the trail, so trek photos use a **store-and-forward** approach:
 
 ```text
-GPS Location
+Photo (with when and where it was taken)
      ↓
-Local Storage
+Stored on the Phone
      ↓
-Connection Restored
+Trek Completed + Connection
      ↓
-Synchronization
+Upload
      ↓
 Backend
 ```
 
-Use a **store-and-forward** approach when appropriate.
-
-The system should preserve locally captured GPS data instead of discarding it simply because connectivity is unavailable.
-
-However:
+Photos must survive the app being closed, and uploads must be safe to retry (each photo carries an id the server deduplicates on).
 
 > **Offline synchronization is delayed synchronization, not real-time communication.**
 
@@ -1943,21 +1917,21 @@ Examples:
 
 ### Correct
 
-> Near-real-time GPS monitoring of trekking groups through guide devices.
+> The coordinator sees which groups are on the trail, when they started, and the guide's photos after the trek.
 
 ### Incorrect
 
-> Exact real-time GPS tracking of every hiker.
+> GPS tracking of trekking groups or hikers.
 
 ---
 
 ### Correct
 
-> Offline GPS points are stored locally and synchronized when connectivity returns.
+> Trek photos are stored on the phone and uploaded when the trek is completed and connectivity returns.
 
 ### Incorrect
 
-> GPS remains real-time while completely offline.
+> The coordinator sees trek photos as they are taken.
 
 ---
 

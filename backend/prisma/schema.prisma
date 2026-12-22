@@ -135,7 +135,6 @@ model Guide {
   availableSince DateTime?
   bookings       Booking[]
   incidents      Incident[]
-  locations      GuideLocation[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -229,7 +228,7 @@ model Booking {
   waiverVersion        String?
   participants         BookingParticipant[]
   incidents            Incident[]
-  locations            GuideLocation[]
+  photos               TrekPhoto[]
   paymentReceipts      PaymentReceipt[]
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
@@ -338,23 +337,42 @@ model Incident {
   @@map("incidents")
 }
 
-// A guide's GPS fix during a started trek, so a coordinator can follow the
-// group live and see the path walked so far. Fixes may arrive late in a batch
-// after the phone loses signal; recordedAt is when the phone took the fix.
-model GuideLocation {
-  id         String   @id @default(cuid())
-  bookingId  String
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  guideId    String
-  guide      Guide    @relation(fields: [guideId], references: [id], onDelete: Restrict)
-  latitude   Float
-  longitude  Float
-  accuracyM  Float?
-  recordedAt DateTime
-  createdAt  DateTime @default(now())
+// A photo the guide took during the trek. The guide app keeps photos on the
+// phone and uploads them once the trek is completed and it has a connection.
+// takenAt is when the phone took the photo, not when it was uploaded; the
+// latitude and longitude geotag it.
+model TrekPhoto {
+  id                 String         @id @default(cuid())
+  bookingId          String
+  booking            Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  // Made by the guide app for each photo, so a retried upload is stored once.
+  clientId           String
+  takenAt            DateTime
+  // Where the guide's phone was when the photo was taken (its latest GPS
+  // fix); null when the phone had no fix.
+  latitude           Float?
+  longitude          Float?
+  accuracyM          Float?
+  // How far along the trail, from its start, the guide's phone placed itself.
+  distanceFromStartM Float?
+  mimeType           String
+  sizeBytes          Int
+  createdAt          DateTime       @default(now())
+  file               TrekPhotoFile?
 
-  @@index([bookingId, recordedAt])
-  @@map("guide_locations")
+  @@unique([bookingId, clientId])
+  @@index([bookingId, takenAt])
+  @@map("trek_photos")
+}
+
+// The photo bytes, kept apart so listing photos never loads the images.
+// Hosts like Render's free tier wipe the disk, so the database holds them.
+model TrekPhotoFile {
+  photoId String    @id
+  photo   TrekPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  data    Bytes
+
+  @@map("trek_photo_files")
 }
 
 // A one-time code emailed to a new hiker before their account is created.

@@ -1,6 +1,6 @@
 // Deletes every TrailSync account from the LOCAL database, with everything that
-// belongs to them (bookings, participants, payment receipts, incidents, guide
-// locations, trail restrictions, guide applications, guides, email codes), and
+// belongs to them (bookings, participants, payment receipts, trek photos,
+// incidents, trail restrictions, guide applications, guides, email codes), and
 // deletes their Firebase logins so the emails can be registered again.
 // Trails are kept.
 //
@@ -41,7 +41,7 @@ async function main() {
   if (!process.argv.slice(2).includes("--yes")) {
     console.error("Usage: npm run delete-accounts -- --yes");
     console.error("Deletes every user (hikers, guides, coordinators) from the local database with their bookings,");
-    console.error("participants, payment receipts, incidents, guide locations, trail restrictions, guide applications");
+    console.error("participants, payment receipts, trek photos, incidents, trail restrictions, guide applications");
     console.error("and email codes, and deletes their Firebase logins. Trails are kept.");
     process.exitCode = 1;
     return;
@@ -61,11 +61,11 @@ async function main() {
   ]);
   const firebaseUids = [...new Set([...users, ...applications].map((row) => row.firebaseUid))];
 
-  // Children before parents: incidents, guide locations and bookings restrict
-  // deleting the guides and users they point at.
+  // Children before parents: incidents and bookings restrict deleting the
+  // guides and users they point at. Trek photos go with their bookings.
   const counts = await prisma.$transaction(async (tx) => ({
     incidents: (await tx.incident.deleteMany()).count,
-    guideLocations: (await tx.guideLocation.deleteMany()).count,
+    trekPhotos: (await tx.trekPhoto.deleteMany()).count,
     paymentReceipts: (await tx.paymentReceipt.deleteMany()).count,
     bookingParticipants: (await tx.bookingParticipant.deleteMany()).count,
     bookings: (await tx.booking.deleteMany()).count,

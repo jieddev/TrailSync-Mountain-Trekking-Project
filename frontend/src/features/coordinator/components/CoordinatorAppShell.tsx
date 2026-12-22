@@ -32,7 +32,7 @@ const navSections: { heading: string | null; items: NavItem[] }[] = [
         badge: (summary) => summary.dispatch.waitingForGuide,
         badgeLabel: 'waiting for a guide',
       },
-      { to: '/coordinator/live-map', label: 'Live map' },
+      { to: '/coordinator/live-map', label: 'On the trail' },
       {
         to: '/coordinator/incidents',
         label: 'Incidents',

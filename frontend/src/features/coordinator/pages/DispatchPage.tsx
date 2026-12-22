@@ -208,7 +208,7 @@ export default function DispatchPage() {
                     className={linkButtonClass}
                     to={`/coordinator/live-map?booking=${encodeURIComponent(booking.id)}`}
                   >
-                    Track on live map
+                    View on the trail
                   </Link>
                 )}
                 <ConfirmAction

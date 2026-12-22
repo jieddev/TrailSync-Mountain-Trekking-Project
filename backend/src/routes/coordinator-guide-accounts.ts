@@ -30,14 +30,14 @@ const accountSelect = {
       _count: { select: { bookings: true } },
     },
   },
-  _count: { select: { bookings: true, incidents: true, locations: true } },
+  _count: { select: { bookings: true, incidents: true } },
 } satisfies Prisma.GuideSelect;
 
 type AccountRow = Prisma.GuideGetPayload<{ select: typeof accountSelect }>;
 
 // Anything that points at the guide (or the guide's user) blocks a permanent delete.
 const hasHistory = (guide: AccountRow) =>
-  guide._count.bookings + guide._count.incidents + guide._count.locations + guide.user._count.bookings > 0;
+  guide._count.bookings + guide._count.incidents + guide.user._count.bookings > 0;
 
 function accountResponse(guide: AccountRow, completedTreks: number) {
   return {

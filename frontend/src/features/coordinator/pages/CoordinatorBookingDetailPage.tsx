@@ -32,6 +32,7 @@ import {
   downpaymentStatusLabel,
 } from '../../booking/lib/booking-status'
 import ConfirmAction from '../components/ConfirmAction'
+import TrekPhotos from '../components/TrekPhotos'
 import {
   dispatchErrorMessage,
   formatClockTime,
@@ -365,6 +366,10 @@ export default function CoordinatorBookingDetailPage() {
               ))}
             </ul>
           </section>
+
+          {booking.status === 'COMPLETED' && (
+            <TrekPhotos bookingId={booking.id} />
+          )}
         </div>
 
         <aside className="grid gap-6">
