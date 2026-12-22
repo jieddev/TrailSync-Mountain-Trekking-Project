@@ -31,7 +31,6 @@ const findReceipts = vi.mocked(prisma.paymentReceipt.findMany);
 const updateReceipts = vi.mocked(prisma.paymentReceipt.updateMany);
 
 const coordinator = { id: "coordinator-1", fullName: "Office Coordinator", email: "office@example.com", role: "COORDINATOR" };
-const hiker = { id: "owner-1", fullName: "Hiker One", email: "hiker@example.com", age: 30, role: "HIKER" };
 const booking = (overrides: Record<string, unknown> = {}) => ({
   id: "booking-1", trail: { id: "trl_sulfatara", name: "Sulfatara" }, scheduledDate: "2026-12-10", scheduledTime: "08:00",
   packagePrice: 550, downpaymentAmount: 325, paymentOption: "DOWNPAYMENT", status: "PENDING_CONFIRMATION", downpaymentStatus: "PENDING_VERIFICATION",
@@ -41,16 +40,9 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function goLive() {
-  vi.stubEnv("GCASH_ACCOUNT_NAME", "JU*N D*** C.");
-  vi.stubEnv("GCASH_ACCOUNT_NUMBER", "0917 123 4567");
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv("GCASH_ACCOUNT_NAME", "");
-  vi.stubEnv("GCASH_ACCOUNT_NUMBER", "");
-  vi.stubEnv("GCASH_QR_IMAGE_PATH", "");
+  vi.stubEnv("INSTAPAY_QR_IMAGE_PATH", "");
   vi.mocked(prisma.trailRestriction.findMany).mockResolvedValue([] as never);
   vi.mocked(firebaseAuth.verifyIdToken).mockResolvedValue({ uid: "verified-uid" } as never);
   userLookup.mockResolvedValue(coordinator as never);
@@ -59,44 +51,30 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("GCash payment method", () => {
-  it("stays in test mode with placeholders until both account details are set", () => {
-    expect(paymentMethod()).toEqual({
-      provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000",
-      qrImagePath: "/payments/gcash-qr-sample.png", testMode: true,
-    });
-    vi.stubEnv("GCASH_ACCOUNT_NAME", "JU*N D*** C.");
-    expect(paymentMethod()).toMatchObject({ accountNumber: "0917 000 0000", testMode: true });
+describe("InstaPay payment method", () => {
+  it("exposes only the QR image, never account details", () => {
+    expect(paymentMethod()).toEqual({ provider: "INSTAPAY", qrImagePath: "/payments/instapay-qr.png" });
   });
 
-  it("goes live with the real account and QR when both are set", () => {
-    goLive();
-    expect(paymentMethod()).toEqual({
-      provider: "GCASH", accountName: "JU*N D*** C.", accountNumber: "0917 123 4567",
-      qrImagePath: "/payments/gcash-qr.png", testMode: false,
-    });
-    vi.stubEnv("GCASH_QR_IMAGE_PATH", "/payments/office-qr.jpg");
+  it("can point to another QR image", () => {
+    vi.stubEnv("INSTAPAY_QR_IMAGE_PATH", "/payments/office-qr.jpg");
     expect(paymentMethod().qrImagePath).toBe("/payments/office-qr.jpg");
   });
 });
 
-describe("GCash reference number", () => {
-  it("is optional in test mode and required when live", () => {
-    expect(parseReceiptSubmission(pngFile, undefined)).toHaveProperty("receipt");
-    expect(parseReceiptSubmission(pngFile, "", { requireReference: true })).toEqual({
-      details: [{ field: "referenceNumber", code: "REFERENCE_NUMBER_REQUIRED", message: "Enter the 13-digit reference number from your GCash receipt." }],
-    });
-    expect(parseReceiptSubmission(pngFile, "1234 567 890123", { requireReference: true })).toMatchObject({ receipt: { referenceNumber: "1234567890123" } });
+describe("InstaPay reference number", () => {
+  it("is optional", () => {
+    expect(parseReceiptSubmission(pngFile, undefined)).toMatchObject({ receipt: { referenceNumber: null } });
+    expect(parseReceiptSubmission(pngFile, " ")).toMatchObject({ receipt: { referenceNumber: null } });
   });
 
-  it("is required when a hiker uploads a new receipt for live payments", async () => {
-    goLive();
-    userLookup.mockResolvedValue(hiker as never);
-    const response = await request(app).post("/api/v1/bookings/booking-1/payment-receipt").set("Authorization", "Bearer token")
-      .attach("receipt", PNG, { filename: "receipt.png", contentType: "image/png" });
-    expect(response.status).toBe(422);
-    expect(response.body.error.details).toContainEqual(expect.objectContaining({ field: "referenceNumber", code: "REFERENCE_NUMBER_REQUIRED" }));
-    expect(prisma.booking.findFirst).not.toHaveBeenCalled();
+  it("accepts the formats of different banks, without spaces and in upper case", () => {
+    expect(parseReceiptSubmission(pngFile, "1234 567 890123")).toMatchObject({ receipt: { referenceNumber: "1234567890123" } });
+    expect(parseReceiptSubmission(pngFile, "ip-2026 ab12")).toMatchObject({ receipt: { referenceNumber: "IP-2026AB12" } });
+  });
+
+  it.each(["12345", "₱325.00", "1".repeat(36), 1234567890123])("refuses %s", (reference) => {
+    expect(parseReceiptSubmission(pngFile, reference)).toMatchObject({ details: [{ field: "referenceNumber", code: "INVALID_REFERENCE_NUMBER" }] });
   });
 });
 

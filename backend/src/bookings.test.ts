@@ -467,7 +467,7 @@ describe("Guides on duty", () => {
   });
 });
 
-describe("GCash payment receipts", () => {
+describe("InstaPay payment receipts", () => {
   const coordinatorUser = { ...owner, id: "coordinator-1", role: "COORDINATOR" };
 
   it("stores the screenshot with the booking, for the amount of the chosen option", async () => {
@@ -480,7 +480,7 @@ describe("GCash payment receipts", () => {
     expect(receipt).toMatchObject({ amount: 550, referenceNumber: "1234567890123", mimeType: "image/png", sizeBytes: PNG.length });
     expect(receipt.storedFileName).toMatch(/^[0-9a-f-]{36}\.png$/);
     expect(Buffer.from(receipt.file.create.data)).toEqual(PNG);
-    expect(response.body.payment).toMatchObject({ option: "FULL", amountDueOnline: 550, balanceDueOnSite: 0, method: { provider: "GCASH", testMode: true } });
+    expect(response.body.payment).toMatchObject({ option: "FULL", amountDueOnline: 550, balanceDueOnSite: 0, method: { provider: "INSTAPAY", qrImagePath: "/payments/instapay-qr.png" } });
   });
 
   it("charges the downpayment online and leaves the balance for check-in", async () => {

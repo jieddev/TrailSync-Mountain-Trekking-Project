@@ -155,7 +155,7 @@ function actionCards(summary: CoordinatorSummary): SummaryCardProps[] {
         'booking to review',
         'bookings to review',
       ),
-      detail: 'Check the GCash receipt, then confirm the trek.',
+      detail: 'Check the InstaPay receipt, then confirm the trek.',
       action: 'Review bookings',
       tone: 'attention',
     },

@@ -32,12 +32,12 @@ describe("Trail catalog", () => {
       id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, guidesOnDuty: true, earliestBookingDate: "2026-11-11",
       package: { price: { amount: 680, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
-      paymentRequirement: { downpaymentPercent: 50, amount: 390, currency: "PHP", fullAmount: 780, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
+      paymentRequirement: { downpaymentPercent: 50, amount: 390, currency: "PHP", fullAmount: 780, method: { provider: "INSTAPAY", qrImagePath: "/payments/instapay-qr.png" } },
     }, {
       id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, guidesOnDuty: true, earliestBookingDate: "2026-11-11",
       package: { price: { amount: 550, currency: "PHP" }, maximumParticipants: 5, guideCount: 1 },
       fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
-      paymentRequirement: { downpaymentPercent: 50, amount: 325, currency: "PHP", fullAmount: 650, method: { provider: "GCASH", accountName: "TrailSync Tourism Office (TEST)", accountNumber: "0917 000 0000", qrImagePath: "/payments/gcash-qr-sample.png", testMode: true } },
+      paymentRequirement: { downpaymentPercent: 50, amount: 325, currency: "PHP", fullAmount: 650, method: { provider: "INSTAPAY", qrImagePath: "/payments/instapay-qr.png" } },
     }] });
   });
 

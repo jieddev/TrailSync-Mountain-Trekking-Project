@@ -407,7 +407,7 @@ export default function CheckInPage() {
               <p className="mt-2 text-sm leading-6 text-[#52675e]">
                 This group paid the{' '}
                 {booking.paymentRequirement.downpaymentPercent}% downpayment by
-                GCash. Collect the{' '}
+                InstaPay. Collect the{' '}
                 <span className="font-bold text-[#173a2e]">{balanceText}</span>{' '}
                 balance in cash before checking them in.
               </p>
@@ -439,7 +439,7 @@ export default function CheckInPage() {
             </>
           ) : (
             <p className="mt-2 text-sm leading-6 text-[#52675e]">
-              Paid in full by GCash. Nothing to collect.
+              Paid in full by InstaPay. Nothing to collect.
             </p>
           )}
         </fieldset>

@@ -214,7 +214,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 680, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
-      "paymentRequirement": { "downpaymentPercent": 50, "amount": 390, "currency": "PHP", "fullAmount": 780, "method": { "provider": "GCASH", "accountName": "TrailSync Tourism Office (TEST)", "accountNumber": "0917 000 0000", "qrImagePath": "/payments/gcash-qr-sample.png", "testMode": true } }
+      "paymentRequirement": { "downpaymentPercent": 50, "amount": 390, "currency": "PHP", "fullAmount": 780, "method": { "provider": "INSTAPAY", "qrImagePath": "/payments/instapay-qr.png" } }
     },
     {
       "id": "trl_sulfatara",
@@ -231,7 +231,7 @@ Lists active trails, ordered by name. **Auth:** none.
 }
 ```
 
-`paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by GCash when booking (§4). `method` is where to send it: the account name and number for a manual transfer, and `qrImagePath`, a QR image served by the web app (`frontend/public`). The account comes from `GCASH_ACCOUNT_NAME` / `GCASH_ACCOUNT_NUMBER`. When both are set, payments are live: `testMode` is `false`, `qrImagePath` is `/payments/gcash-qr.png` (or `GCASH_QR_IMAGE_PATH`), and the reference number is required. Otherwise `testMode` is `true` with placeholder details and the sample QR. There is no payment gateway either way: hikers transfer in the GCash app and a coordinator checks the transfer against the account's history.
+`paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by InstaPay when booking (§4). `method.qrImagePath` is the InstaPay QR image, served by the web app (`frontend/public`; override with `INSTAPAY_QR_IMAGE_PATH`). No account name or number is returned. There is no payment gateway and TrailSync never handles money: hikers pay in their own bank or e-wallet app, and a coordinator checks the receipt.
 
 `guidesOnDuty` is `false` while no guide is on duty (no active guide is `AVAILABLE` or `ASSIGNED`, §6). New bookings are refused then (`409 NO_GUIDES_ON_DUTY`, §4), so the web app greys out booking. It is the same for every trail.
 
@@ -261,7 +261,7 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 
 ## 4. Bookings
 
-One booking is one trekking group/package: one guide, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by GCash either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the GCash receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. No payment gateway is involved: the coordinator matches the screenshot's reference number and amount against the GCash account's transaction history. In **test mode** (`method.testMode`) no real money moves and any image can be accepted. The owner is emailed when the receipt is accepted (booking confirmed, with any cash balance due) or rejected (with the reason).
+One booking is one trekking group/package: one guide, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by InstaPay either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the InstaPay receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. No payment gateway is involved: the coordinator matches the screenshot's reference number and amount against the receiving account's transaction history. The owner is emailed when the receipt is accepted (booking confirmed, with any cash balance due) or rejected (with the reason).
 
 All booking routes require a Bearer token. Hiker routes are scoped to bookings the caller owns.
 
@@ -299,7 +299,7 @@ Returned by every booking endpoint:
     "amountDueOnline": 350,
     "balanceDueOnSite": 350,
     "balanceCollectedAt": null,
-    "method": { "provider": "GCASH", "accountName": "TrailSync Tourism Office (TEST)", "accountNumber": "0917 000 0000", "qrImagePath": "/payments/gcash-qr-sample.png", "testMode": true },
+    "method": { "provider": "INSTAPAY", "qrImagePath": "/payments/instapay-qr.png" },
     "receipts": [
       { "id": "receipt-id", "amount": 350, "referenceNumber": null, "status": "SUBMITTED", "rejectionReason": null, "reviewedAt": null, "createdAt": "2026-10-07T01:00:00.000Z" }
     ]
@@ -315,9 +315,9 @@ Returned by every booking endpoint:
 - `checkedInAt`, `guideAssignedAt`, `trekStartedAt`, `completedAt`, and `cancelledAt` are ISO timestamps, or `null` until that step happens. `trekStartedAt` stays `null` when the coordinator completes a trek the guide never started.
 - `trekNumber` is the completed trek's unique number, such as `TRK-2026-0001`, or `null` until the trek is completed. The year is the Asia/Manila year of completion and the count restarts each year. It never changes and is never reused.
 - `payment.fees` (`garbage`, `environmental`, `entrance`) are snapshotted at booking; `entrance` is the per-person fee times the booked participants. `payment.totalAmount` is the package price plus those fees, and the downpayment is 50% of it. In the trail catalog, `paymentRequirement.amount` and `fullAmount` quote a one-person booking.
-- `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by GCash (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
-- `payment.receipts` lists every uploaded GCash screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is the 13-digit GCash Ref. No. (required when payments are live, optional in test mode). The image itself is read from the receipt file routes below; its stored file name is never returned.
-- `downpaymentStatus` describes the GCash payment as a whole, despite its name: `PENDING_VERIFICATION` (a receipt awaits review), `VERIFIED`, or `REJECTED` (the last receipt was rejected; the hiker must upload a new one).
+- `payment.option` is `DOWNPAYMENT` or `FULL`. `amountDueOnline` is what the hiker pays by InstaPay (the downpayment, or the full total); `balanceDueOnSite` is the cash due at check-in (`0` for `FULL`). `balanceCollectedAt` is set when the coordinator records the cash balance at check-in.
+- `payment.receipts` lists every uploaded InstaPay screenshot, newest first. `status` is `SUBMITTED` (awaiting review), `ACCEPTED`, or `REJECTED` (with the coordinator's `rejectionReason`). `referenceNumber` is optional: 6 to 35 letters, digits or dashes, stored without spaces in upper case. The image itself is read from the receipt file routes below; its stored file name is never returned.
+- `downpaymentStatus` describes the InstaPay payment as a whole, despite its name: `PENDING_VERIFICATION` (a receipt awaits review), `VERIFIED`, or `REJECTED` (the last receipt was rejected; the hiker must upload a new one).
 - `trailRestriction` is `{ "startDate", "endDate", "type", "reason" }` when a coordinator has closed the booking's trail on its `scheduledDate` (§8), otherwise `null`. The booking itself is not changed by a closure; the hiker can reschedule.
 
 `package.price.amount` and `paymentRequirement.amount` are **snapshots** taken from the trail when the booking was created; later catalog price changes do not affect existing bookings.
@@ -326,7 +326,7 @@ Returned by every booking endpoint:
 
 | `status`               | `downpaymentStatus`    | Meaning                                                  |
 | ---------------------- | ---------------------- | -------------------------------------------------------- |
-| `PENDING_CONFIRMATION` | `PENDING_VERIFICATION` | New request; its GCash receipt awaits coordinator review |
+| `PENDING_CONFIRMATION` | `PENDING_VERIFICATION` | New request; its InstaPay receipt awaits coordinator review |
 | `PENDING_CONFIRMATION` | `REJECTED`             | Receipt rejected; waiting for the hiker to upload a new one |
 | `CONFIRMED`            | `VERIFIED`             | Coordinator accepted the receipt and confirmed the trek  |
 | `PENDING_CONFIRMATION` | `VERIFIED`             | Rescheduled; new date awaits review, downpayment credit kept |
@@ -356,15 +356,15 @@ Hikers cannot confirm bookings and never choose a guide. They can cancel a `DOWN
 
 ### `POST /api/v1/bookings`
 
-Creates a booking together with its GCash receipt. **Role:** `HIKER`.
+Creates a booking together with its InstaPay receipt. **Role:** `HIKER`.
 
 The request is `multipart/form-data` with these parts:
 
 | Part              | Content                                                                 |
 | ----------------- | ----------------------------------------------------------------------- |
 | `booking`         | The booking details below, as a JSON string                             |
-| `receipt`         | The GCash receipt screenshot: one JPEG, PNG, or WebP image, at most 5 MB |
-| `referenceNumber` | 13-digit GCash Ref. No. (spaces are ignored); required when live        |
+| `receipt`         | The InstaPay receipt screenshot: one JPEG, PNG, or WebP image, at most 5 MB |
+| `referenceNumber` | Optional InstaPay reference number: 6 to 35 letters, digits or dashes    |
 
 The `booking` JSON:
 
@@ -376,7 +376,7 @@ The `booking` JSON:
   "ownerDetails": { "address": "Ormoc City, Leyte" },
   "additionalParticipants": [{ "name": "Maria Dela Cruz", "age": 26, "address": "Ormoc City, Leyte", "email": "maria@example.com" }],
   "paymentOption": "DOWNPAYMENT",
-  "acceptedWaiverVersion": "2026-11-01"
+  "acceptedWaiverVersion": "2026-12-22"
 }
 ```
 
@@ -388,7 +388,7 @@ The `booking` JSON:
 - `email` is optional for each additional participant and used only for their certificate; an invalid one is `INVALID_EMAIL`. The owner's participant email is taken from their profile.
 - `acceptedWaiverVersion` must equal the current Trek Waiver and Trail Rules version (`backend/src/lib/agreements.ts`); otherwise `WAIVER_NOT_ACCEPTED`. The owner accepts for the whole group. The server stores it with the acceptance time as `waiverVersion` / `waiverAcceptedAt`. Rescheduling does not ask again.
 - `paymentOption` is `DOWNPAYMENT` or `FULL`; anything else is `INVALID_PAYMENT_OPTION`.
-- The receipt is required (`RECEIPT_REQUIRED`). Its type is read from the file's first bytes, not its name (`UNSUPPORTED_FILE_TYPE`); over 5 MB is `RECEIPT_TOO_LARGE`. Any image is accepted in test mode.
+- The receipt is required (`RECEIPT_REQUIRED`). Its type is read from the file's first bytes, not its name (`UNSUPPORTED_FILE_TYPE`); over 5 MB is `RECEIPT_TOO_LARGE`.
 - The booking and its first receipt (`SUBMITTED`, `amount` = `payment.amountDueOnline`) are stored together; if the booking is refused, the uploaded file is discarded.
 - Owner, price, amounts, status, and participant count are server-derived; client values are ignored.
 
@@ -424,7 +424,7 @@ Cancels a booking paid with the 50% downpayment. **Role:** `HIKER` (owner). No r
 
 ### `POST /api/v1/bookings/:bookingId/payment-receipt`
 
-Uploads a new GCash receipt after the coordinator rejected the last one. **Role:** `HIKER` (owner). Same `multipart/form-data` parts as booking creation, without `booking`: `receipt` (required) and `referenceNumber` (required when live, optional in test mode).
+Uploads a new InstaPay receipt after the coordinator rejected the last one. **Role:** `HIKER` (owner). Same `multipart/form-data` parts as booking creation, without `booking`: `receipt` (required) and `referenceNumber` (optional).
 
 `201` returns the booking with a new `SUBMITTED` receipt and `downpaymentStatus: PENDING_VERIFICATION`. Errors: `422 VALIDATION_ERROR` (receipt detail codes as above), `404 BOOKING_NOT_FOUND` (also for another owner's booking), `409 RECEIPT_UPLOAD_NOT_ALLOWED` (the booking is not `PENDING_CONFIRMATION` / `REJECTED`), `401`, `403`, `500`.
 
@@ -434,7 +434,7 @@ Streams the owner's receipt image with its stored `Content-Type` and `Cache-Cont
 
 ### `POST /api/v1/bookings/:bookingId/confirm`
 
-Coordinator review: accepts the GCash payment and confirms the booking. **Role:** `COORDINATOR`. No request body.
+Coordinator review: accepts the InstaPay payment and confirms the booking. **Role:** `COORDINATOR`. No request body.
 
 - A new booking must be `PENDING_VERIFICATION` with its latest receipt `SUBMITTED`; that receipt becomes `ACCEPTED`, with the reviewer and time recorded.
 - A rescheduled booking (`VERIFIED`) is confirmed again without a new receipt.
@@ -1072,7 +1072,7 @@ Rules:
 - **Guides:** every account with the `GUIDE` role, including guides with no treks; most treks first.
 - **Response times:** medians in whole minutes from the SOS to acknowledgement and to resolution; `null` when there is none.
 - **Closure days:** inclusive days of each restriction inside the range. A lifted closure stops counting on the Manila day it was lifted.
-- **Booked value:** the sum of `packagePrice` of completed bookings. `testMode` mirrors the payment method's (`true` until the GCash account is configured). Either way it is what was booked, not money received.
+- **Booked value:** the sum of `packagePrice` of completed bookings. It is what was booked, not money received.
 
 `200`:
 
@@ -1114,7 +1114,6 @@ Rules:
     ]
   },
   "bookedValue": {
-    "testMode": true,
     "total": 1100,
     "byMonth": [{ "month": "2026-06", "amount": 550 }]
   }

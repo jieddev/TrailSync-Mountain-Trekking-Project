@@ -8,15 +8,11 @@ export type TrailPackage = {
   guideCount: number
 }
 
-// Where hikers send their GCash payment. testMode is true until the real
-// account is configured: the details are placeholders and no money moves.
+// The InstaPay QR code hikers scan. TrailSync never handles the money.
 export type PaymentMethod = {
-  provider: 'GCASH'
-  accountName: string
-  accountNumber: string
+  provider: 'INSTAPAY'
   // Served by this web app from /public.
   qrImagePath: string
-  testMode: boolean
 }
 
 export type PaymentRequirement = Money & { downpaymentPercent: number }

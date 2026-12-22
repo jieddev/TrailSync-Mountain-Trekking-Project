@@ -54,19 +54,16 @@ describe('validateReceipt', () => {
     ).toHaveProperty('receipt')
   })
 
-  it('rejects a reference number that is not 13 digits', () => {
+  it('accepts reference numbers from different banks', () => {
+    expect(validateReceipt(image('image/png'), 'IP-2026 ab12')).toEqual({})
+  })
+
+  it('rejects a malformed reference number', () => {
     expect(validateReceipt(image('image/png'), '12345')).toHaveProperty(
       'referenceNumber',
     )
-  })
-
-  it('requires the reference number when payments are live', () => {
-    expect(validateReceipt(image('image/png'), '  ', true)).toEqual({
-      referenceNumber:
-        'Enter the 13-digit reference number from your GCash receipt.',
-    })
-    expect(validateReceipt(image('image/png'), '1234567890123', true)).toEqual(
-      {},
+    expect(validateReceipt(image('image/png'), '₱325.00')).toHaveProperty(
+      'referenceNumber',
     )
   })
 })

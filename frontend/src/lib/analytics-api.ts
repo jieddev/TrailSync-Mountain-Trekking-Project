@@ -30,7 +30,6 @@ export type CoordinatorAnalytics = {
     closureDaysByTrail: { trailId: string; name: string; days: number }[]
   }
   bookedValue: {
-    testMode: boolean
     total: number
     byMonth: { month: string; amount: number }[]
   }

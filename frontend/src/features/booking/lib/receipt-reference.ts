@@ -1,5 +1,6 @@
-// Finds the 13-digit GCash reference number in text read from a receipt
-// screenshot by OCR. GCash prints it as "Ref No. 5012 345 678901".
+// Finds a 13-digit reference number in text read from a receipt screenshot by
+// OCR. That is the format GCash prints ("Ref No. 5012 345 678901"), and hikers
+// can pay an InstaPay QR from GCash; other formats are typed by the hiker.
 // Returns digits only, or null when no single clear candidate is found: the
 // hiker then types it, and the server validates it either way.
 

@@ -46,7 +46,7 @@ export function bookingTotal(booking: PricedBooking) {
   return booking.packagePrice + (booking.garbageFee ?? 0) + (booking.environmentalFee ?? 0) + (booking.entranceFee ?? 0);
 }
 
-// What the hiker pays by GCash when booking: the downpayment or the full total.
+// What the hiker pays by InstaPay when booking: the downpayment or the full total.
 export function amountDueOnline(booking: PricedBooking) {
   return booking.paymentOption === "FULL" ? bookingTotal(booking) : booking.downpaymentAmount;
 }

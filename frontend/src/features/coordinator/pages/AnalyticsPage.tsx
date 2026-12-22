@@ -675,7 +675,6 @@ function OverviewPage({ analytics }: PageProps) {
         <StatTile
           detail="Package prices of completed treks"
           label="Booked value"
-          tag={analytics.bookedValue.testMode ? 'Test mode' : undefined}
           value={formatPeso(analytics.bookedValue.total)}
         />
       </ul>
@@ -734,11 +733,7 @@ function SafetyPage({ analytics }: PageProps) {
 function BookedValuePage({ analytics }: PageProps) {
   return (
     <Section
-      description={
-        analytics.bookedValue.testMode
-          ? 'Package prices of completed treks. GCash runs in test mode, so this is what was booked, not money received.'
-          : 'Package prices of completed treks.'
-      }
+      description="Package prices of completed treks. This is what was booked, not money received."
       id="value-title"
       title="Booked value per month"
     >

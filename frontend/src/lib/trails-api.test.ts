@@ -21,11 +21,8 @@ const sulfatara: Trail = {
     currency: 'PHP',
     fullAmount: 550,
     method: {
-      provider: 'GCASH',
-      accountName: 'TrailSync Tourism Office (TEST)',
-      accountNumber: '0917 000 0000',
-      qrImagePath: '/payments/gcash-qr-sample.png',
-      testMode: true,
+      provider: 'INSTAPAY',
+      qrImagePath: '/payments/instapay-qr.png',
     },
   },
 }

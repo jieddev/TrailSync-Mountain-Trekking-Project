@@ -28,7 +28,7 @@ function coordinatorBookingResponse(booking: any) {
 
 type DuplicateUse = { bookingId: string; receiptStatus: string };
 
-// Other bookings whose receipts carry the same GCash reference numbers as this
+// Other bookings whose receipts carry the same InstaPay reference numbers as this
 // one's: a reused screenshot. Shown to coordinators only, never to hikers.
 async function duplicateReferences(booking: { id: string; paymentReceipts?: { referenceNumber: string | null }[] }) {
   const references = [...new Set((booking.paymentReceipts ?? []).map((receipt) => receipt.referenceNumber).filter((ref): ref is string => Boolean(ref)))];

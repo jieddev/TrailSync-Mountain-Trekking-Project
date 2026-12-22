@@ -54,7 +54,7 @@ describe("Sending email through Brevo", () => {
   });
 });
 
-describe("GCash payment review emails", () => {
+describe("InstaPay payment review emails", () => {
   const booking = {
     recipient: "Ana <Cruz>", trailName: "Sulfatara", scheduledDate: "2026-12-10", scheduledTime: "08:00",
     amountPaid: 325, balanceDueOnSite: 325, bookingUrl: "https://trailsync.example/bookings/booking-1",
@@ -81,7 +81,7 @@ describe("GCash payment review emails", () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 201 }));
     await sendPaymentRejectedEmail("hiker@example.com", booking, "Amount <is> wrong");
     const body = sentBody();
-    expect(body.subject).toBe("Action needed: your GCash receipt for Sulfatara");
+    expect(body.subject).toBe("Action needed: your InstaPay receipt for Sulfatara");
     expect(body.textContent).toContain("Reason: Amount <is> wrong");
     expect(body.htmlContent).toContain("Amount &#60;is&#62; wrong");
     expect(body.textContent).toContain("Upload a new screenshot: https://trailsync.example/bookings/booking-1");

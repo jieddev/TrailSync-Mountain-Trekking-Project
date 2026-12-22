@@ -15,11 +15,11 @@ export type BookingStatus =
   | 'COMPLETED'
   // Cancelled by the hiker before check-in; the downpayment is not refunded.
   | 'CANCELLED'
-// The status of the GCash payment as a whole (downpayment or full).
+// The status of the InstaPay payment as a whole (downpayment or full).
 // REJECTED: the coordinator rejected the latest receipt; upload a new one.
 export type DownpaymentStatus = 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED'
 
-// DOWNPAYMENT: 50% by GCash now, the rest in cash at check-in.
+// DOWNPAYMENT: 50% by InstaPay now, the rest in cash at check-in.
 export type PaymentOption = 'DOWNPAYMENT' | 'FULL'
 
 export type ReceiptStatus = 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
@@ -131,7 +131,7 @@ const bookingPath = (bookingId: string) =>
 
 export type ReceiptInput = {
   receipt: File
-  // Optional 13-digit GCash reference number.
+  // Optional InstaPay reference number.
   referenceNumber?: string
 }
 
