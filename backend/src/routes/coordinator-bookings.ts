@@ -11,6 +11,7 @@ import { notifyPaymentRejected } from "../lib/payment-emails.js";
 import { prisma } from "../lib/prisma.js";
 import { receiptFileSelect, sendReceiptFile } from "../lib/receipt-upload.js";
 import { activeRestriction } from "../lib/trail-restrictions.js";
+import { listPhotos, sendPhotoFile } from "../lib/trek-photos.js";
 import { asObject, nonblank, optionalEmail, validAge, validOptionalEmail } from "../lib/validation.js";
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole, type RoleRequest } from "../middleware/require-role.js";
@@ -320,6 +321,28 @@ coordinatorBookingsRouter.get("/:bookingId/payment-receipts/:receiptId/file", as
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Payment receipt lookup failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the receipt.");
+  }
+});
+
+// Photos the guide took during the trek (API_CONTRACT_V1.md §11), in the
+// order they were taken. Empty until the guide's app uploads them.
+coordinatorBookingsRouter.get("/:bookingId/photos", async (request, response) => {
+  try {
+    const items = await listPhotos(request.params.bookingId);
+    if (!items) return refuse(response, "BOOKING_NOT_FOUND");
+    return response.status(200).json({ items });
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Trek photo list failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the trek photos.");
+  }
+});
+
+coordinatorBookingsRouter.get("/:bookingId/photos/:photoId/file", async (request, response) => {
+  try {
+    return await sendPhotoFile(response, request.params.bookingId, request.params.photoId);
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Trek photo lookup failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the photo.");
   }
 });
 

@@ -1,6 +1,6 @@
 // Loads the Google Maps JS API once for the whole app: the beta `maps3d`
 // library for the hiker trail preview, and the flat (2D) map for the
-// coordinator live map. Only the parts of the API TrailSync uses are typed.
+// coordinator's on-the-trail map. Only the parts of the API TrailSync uses are typed.
 
 export type LatLng = { lat: number; lng: number }
 export type LatLngAltitude = LatLng & { altitude?: number }
@@ -36,7 +36,7 @@ export type Maps3DLibrary = {
   AltitudeMode: { CLAMP_TO_GROUND: unknown }
 }
 
-// --- 2D (coordinator live map) ---
+// --- 2D (coordinator's on-the-trail map) ---
 
 export type LatLngBoundsLiteral = {
   north: number
@@ -75,6 +75,7 @@ export type MapOptions = {
 export type Polyline = {
   setPath: (path: LatLng[]) => void
   setMap: (map: GoogleMap | null) => void
+  setOptions: (options: Partial<PolylineOptions>) => void
 }
 
 export type PolylineOptions = {

@@ -185,6 +185,46 @@ export function getCoordinatorReceiptImage(
   )
 }
 
+// A photo the guide took during the trek (API_CONTRACT_V1.md §11). The guide
+// app uploads them once the trek is completed and the phone is online.
+export type TrekPhoto = {
+  id: string
+  // When the guide's phone took the photo.
+  takenAt: string
+  // Where: the phone's GPS fix when the photo was taken. Null without a fix.
+  location: {
+    latitude: number
+    longitude: number
+    accuracyM: number | null
+    // How far along the trail from its start; null for a trail with no route.
+    distanceFromStartM: number | null
+  } | null
+  sizeBytes: number
+  // When it reached the server.
+  createdAt: string
+}
+
+export async function listTrekPhotos(idToken: string, bookingId: string) {
+  const { items } = await requestJson<{ items: TrekPhoto[] }>(
+    bookingActionPath(bookingId, 'photos'),
+    { idToken },
+    'Could not load the trek photos.',
+  )
+  return items
+}
+
+export function getTrekPhotoImage(
+  idToken: string,
+  bookingId: string,
+  photoId: string,
+) {
+  return fetchBlob(
+    bookingActionPath(bookingId, `photos/${encodeURIComponent(photoId)}/file`),
+    idToken,
+    'Could not load the photo.',
+  )
+}
+
 // Checks the group in and, in the same step, assigns the guide at the front of
 // the queue. With no guide available the booking stays CHECKED_IN.
 export function checkInBooking(

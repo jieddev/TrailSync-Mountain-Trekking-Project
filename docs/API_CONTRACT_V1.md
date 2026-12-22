@@ -704,7 +704,7 @@ Errors: `422 VALIDATION_ERROR` (`INVALID_REASON`, `TOO_LONG`), `409 APPLICATION_
 ### Guide account management
 
 These endpoints are for approved guides (users with the `GUIDE` role). Other users return `404 GUIDE_NOT_FOUND`.
-- **Deactivating** is the normal way to remove a guide. It is reversible, and the guide's bookings, certificates, GPS points, incidents and analytics are kept.
+- **Deactivating** is the normal way to remove a guide. It is reversible, and the guide's bookings, certificates, trek photos, incidents and analytics are kept.
 - **Permanent deletion** is allowed only for a guide with no history at all, for example one approved by mistake.
 
 Guide account representation:
@@ -723,7 +723,7 @@ Guide account representation:
 }
 ```
 
-`canDelete` is true when no booking, incident or GPS point refers to the guide.
+`canDelete` is true when no booking or incident refers to the guide.
 
 ### `GET /api/v1/coordinator/guide-accounts`
 
@@ -945,31 +945,13 @@ Errors: `422 VALIDATION_ERROR` (`INVALID_LOCATION`, `INVALID_DATE`, `INVALID_NOT
 
 ---
 
-## 11. Live guide tracking
+## 11. Groups on the trail and trek photos
 
-While a trek is `IN_PROGRESS`, the guide app uploads the guide's GPS fixes so a coordinator can follow the group on the live map. Every fix is stored, so the map shows the latest position and the path walked so far. The app uploads about every 15 seconds and queues fixes while it has no signal, then sends them in batches when it reconnects.
-
-### `POST /api/v1/guides/me/hike-requests/:bookingId/locations`
-
-**Role:** `GUIDE`, for their own booking while it is `IN_PROGRESS`.
-
-```json
-{
-  "points": [
-    { "latitude": 11.0812, "longitude": 124.7301, "accuracyM": 8, "recordedAt": "2026-11-01T01:59:30Z" }
-  ]
-}
-```
-
-- `points` holds 1 to 50 fixes. `latitude` (−90…90), `longitude` (−180…180) and `recordedAt` (when the phone took the fix) are required; `accuracyM` is optional, zero or more metres.
-- A `recordedAt` in the future is replaced by the server's time. Fixes taken before the trek started are dropped without an error.
-- `202` returns `{ "accepted": 1 }`, the number of fixes stored.
-
-Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `TOO_MANY`, `INVALID_LOCATION`, `INVALID_DATE`, with fields such as `points[1].latitude`), `409 TREK_NOT_IN_PROGRESS` (not started, or already completed — the app stops uploading), `404 BOOKING_NOT_FOUND` (also for another guide's booking), `401`, `403`, `500`.
+Guides' positions are **not tracked**: the guide app sends a location only with an SOS (§10) and as the geotag of a trek photo, and the coordinator's "On the trail" page shows which groups are trekking and when each started, beside the trail routes. Instead, the guide takes photos during the trek. The app keeps them on the phone with the moment and the place (the phone's GPS fix) each was taken, and uploads them one by one once the trek is `COMPLETED` and the phone is online. Coordinators view them on the completed booking.
 
 ### `GET /api/v1/coordinator/live-treks`
 
-**Role:** `COORDINATOR`. Returns every `IN_PROGRESS` trek, longest on the trail first. The web app's live map checks every 10 seconds.
+**Role:** `COORDINATOR`. Returns every `IN_PROGRESS` trek, longest on the trail first. The web app checks every 30 seconds.
 
 ```json
 {
@@ -979,18 +961,50 @@ Errors: `422 VALIDATION_ERROR` (`REQUIRED`, `TOO_MANY`, `INVALID_LOCATION`, `INV
       "trail": { "id": "trl_sulfatara", "slug": "sulfatara", "name": "Sulfatara" },
       "guide": { "id": "guide-id", "fullName": "Juan Dela Cruz" },
       "trekStartedAt": "2026-11-01T01:00:00.000Z",
-      "participantCount": 4,
-      "latest": { "latitude": 11.0812, "longitude": 124.7301, "accuracyM": 8, "recordedAt": "2026-11-01T01:59:30.000Z" },
-      "path": [{ "latitude": 11.0801, "longitude": 124.7290, "recordedAt": "2026-11-01T01:00:15.000Z" }]
+      "participantCount": 4
     }
   ]
 }
 ```
 
-- `latest` is `null` until the first fix arrives.
-- `path` is in time order and thinned to at most 500 points; it always ends at `latest`.
-
 Errors: `401`, `403`, `500`.
+
+### Trek photo representation
+
+```json
+{
+  "id": "photo-id",
+  "takenAt": "2026-11-01T02:15:30.000Z",
+  "location": { "latitude": 11.0812, "longitude": 124.7301, "accuracyM": 8, "distanceFromStartM": 1840 },
+  "sizeBytes": 284113,
+  "createdAt": "2026-11-01T06:00:00.000Z"
+}
+```
+
+`takenAt` is when the guide's phone took the photo; `createdAt` is when it reached the server. `location` is where it was taken (the phone's latest GPS fix then, with `accuracyM` in metres or `null`), or `null` when the phone had no fix. `distanceFromStartM` is how far along the trail, from its start, that fix is (measured to the closest point on the trail line), or `null`. The image is read from the file route below.
+
+### `POST /api/v1/guides/me/hike-requests/:bookingId/photos`
+
+**Role:** `GUIDE`, for their own booking once it is `COMPLETED` (by the guide or a coordinator). `multipart/form-data` with:
+
+- `photo`: one JPG, PNG or WebP image, at most 5 MB. The app shrinks photos to about 1600 px before sending.
+- `takenAt`: ISO 8601 date and time the photo was taken. A time in the future is replaced by the server's time.
+- `clientId`: an id the app makes for the photo (a UUID; 8–64 letters, digits or `-`).
+- `latitude` (−90…90) and `longitude` (−180…180): where the photo was taken. Send both, or neither when the phone has no GPS fix. `accuracyM` and `distanceFromStartM` are optional, zero or more metres, and only with a location.
+
+A trek holds at most **10** photos. Photos are optional; a trek can be completed without any.
+
+- **Safe to retry.** `201` returns the new photo. Sending a `clientId` already stored for the booking returns `200` with that photo and stores nothing, even when the trek is at its limit.
+
+Errors: `422 VALIDATION_ERROR` (`PHOTO_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `PHOTO_TOO_LARGE`, `UNEXPECTED_FILE`, `INVALID_CLIENT_ID`, `INVALID_DATE`, `INVALID_LOCATION`), `409 TREK_NOT_COMPLETED`, `409 PHOTO_LIMIT_REACHED` (the app stops uploading the rest), `404 BOOKING_NOT_FOUND` (also for another guide's booking), `401`, `403`, `500`.
+
+### `GET /api/v1/coordinator/bookings/:bookingId/photos`
+
+**Role:** `COORDINATOR`. Returns `{ "items": [...] }`, the booking's photos in the order they were taken. Empty until the guide's app uploads them. Errors: `404 BOOKING_NOT_FOUND`, `401`, `403`, `500`.
+
+### `GET /api/v1/coordinator/bookings/:bookingId/photos/:photoId/file`
+
+**Role:** `COORDINATOR`. Returns the image with its type, never cached. Errors: `404 PHOTO_NOT_FOUND`, `401`, `403`, `500`.
 
 ---
 
@@ -1147,6 +1161,6 @@ Not implemented. Each will be specified here once its business rules are confirm
 
 | Resource                     | Purpose                                                              |
 | ---------------------------- | -------------------------------------------------------------------- |
-| Checkpoints for `/api/v1/guides/me/hike-requests/:bookingId` | Offline-synced checkpoint events for an `IN_PROGRESS` trek (Phase 7). Location updates are in §11; trek start/complete is in §6. |
+| Checkpoints for `/api/v1/guides/me/hike-requests/:bookingId` | Offline-synced checkpoint events for an `IN_PROGRESS` trek (Phase 7). Trek photos are in §11; trek start/complete is in §6. |
 | `/api/v1/certificates`       | Downloading certificates. Emailing them on completion is in §5 and §6. |
 | `PATCH /api/v1/users/me`     | Profile edits (never `role`), once editable fields are confirmed     |

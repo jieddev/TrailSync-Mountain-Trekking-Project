@@ -20,7 +20,7 @@ import GuideAccountsPage from '../features/coordinator/pages/GuideAccountsPage'
 import GuideApplicationsPage from '../features/coordinator/pages/GuideApplicationsPage'
 import GuideQueuePage from '../features/coordinator/pages/GuideQueuePage'
 import IncidentsPage from '../features/coordinator/pages/IncidentsPage'
-import LiveMapPage from '../features/coordinator/pages/LiveMapPage'
+import OnTheTrailPage from '../features/coordinator/pages/OnTheTrailPage'
 import TrailRestrictionsPage from '../features/coordinator/pages/TrailRestrictionsPage'
 import HikerLayout from '../features/home/components/HikerLayout'
 import RequireHiker from '../features/home/components/RequireHiker'
@@ -198,7 +198,7 @@ export default function App() {
               element={<CheckInPage />}
             />
             <Route path="dispatch" element={<DispatchPage />} />
-            <Route path="live-map" element={<LiveMapPage />} />
+            <Route path="live-map" element={<OnTheTrailPage />} />
             <Route path="guides" element={<GuideQueuePage />} />
             <Route path="guide-accounts" element={<GuideAccountsPage />} />
             <Route

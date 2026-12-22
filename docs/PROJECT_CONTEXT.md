@@ -11,8 +11,8 @@ The system aims to improve how trekking activities are managed by replacing manu
 - Tourist booking
 - Visitor and group management
 - Guide dispatching
-- Trek monitoring
-- Near-real-time GPS-based group tracking
+- Trek monitoring (which groups are on the trail and when they started)
+- Trek photos taken by the guide
 - Trail safety monitoring
 - Weather-based trail restrictions
 - Offline checkpoint verification
@@ -94,20 +94,14 @@ Guide assignment is handled automatically through the guide dispatch system.
 - Set availability
 - Receive guide assignments
 - Start and manage trekking sessions
-- Send GPS location data
+- Take photos during the trek (uploaded after completion)
 - Verify trail checkpoints
 - Receive safety/weather alerts
 - Trigger SOS during emergencies
 - Complete trekking sessions
 - Check out after completing a trek
 
-The guide's mobile device represents the location of the trekking group.
-
-TrailSync does **not** claim to know the exact individual location of every hiker.
-
-The correct system description is:
-
-> Near-real-time GPS monitoring of trekking groups through assigned guide devices.
+TrailSync does **not** track where a group is on the trail (see §7). The guide's phone uses GPS on the phone itself (its trail map and off-trail warning), to attach a location to an SOS, and to geotag trek photos (§8).
 
 ---
 
@@ -123,8 +117,8 @@ The correct system description is:
 - Check in arriving groups
 - Monitor guide availability
 - Manage guide dispatch
-- Monitor active trekking groups
-- View GPS locations
+- See which groups are on the trail and when each trek started
+- View the photos taken during completed treks
 - Manage trail information
 - Configure capacity and safety policies
 - Monitor weather conditions
@@ -155,7 +149,7 @@ TREK SESSION
 
    ↓
 
-GPS / CHECKPOINT / SAFETY MONITORING
+TREK PHOTOS / CHECKPOINT / SAFETY
 
    ↓
 
@@ -422,114 +416,56 @@ The system should avoid relying on vague boolean flags when the business process
 
 ---
 
-# 7. GPS Tracking
+# 7. Trek Monitoring (no live GPS tracking)
 
-GPS tracking is one of TrailSync's major features.
+**Decided 2026-12-22:** live GPS tracking was removed so the project focuses on booking. The coordinator does **not** follow groups on a map, and the guide app does **not** send its position to the server. The only exceptions are the location attached to an SOS (§12) and the geotag of each trek photo (§8), which reaches the server only after the trek. The guide's recorded positions were deleted.
 
-## 7.1 Tracking Model
+The coordinator's **On the trail** page (`/coordinator/live-map`) shows:
 
-TrailSync tracks the **trekking group through the assigned guide's smartphone**.
+- The routes of every trail on a map. Trails with groups on them are highlighted and labelled with how many groups are out.
+- Each group on the trail, under its trail: the guide, the number of hikers, when the trek started, and how long it has been out.
 
-Conceptually:
+It does **not** show where a group is on the trail.
 
-```text
-Trekking Group
-
-      ↓
-
-Assigned Guide
-
-      ↓
-
-Guide's Smartphone
-
-      ↓
-
-GPS
-
-      ↓
-
-TrailSync Backend
-
-      ↓
-
-Coordinator Dashboard
-```
-
-The system should use the wording:
-
-> Near-real-time GPS monitoring of trekking groups through assigned guide devices.
+On the guide's own phone, GPS still drives the guide app's trail map ("you are here"), the off-trail warning, and the distance walked in the hike summary. None of it is sent to the server.
 
 Avoid claiming:
 
-> Real-time tracking of every individual hiker.
+> Real-time or near-real-time tracking of trekking groups or hikers.
 
 ---
 
-## 7.2 GPS Frequency
+# 8. Trek Photos (store-and-forward)
 
-The current proposal uses approximately:
+During a trek the guide can take **up to 10** photos in the guide app. Photos are optional; a trek can be completed without any.
 
-```text
-60-second GPS updates
-```
-
-Therefore, the system should generally use:
-
-> Near-real-time
-
-rather than claiming strict real-time tracking.
-
-The exact interval should remain configurable if practical.
-
----
-
-# 8. Offline GPS Strategy
-
-The guide application may encounter areas with poor or no cellular connectivity.
-
-TrailSync should therefore use a **store-and-forward** strategy.
-
-When connected:
+- Each photo is saved on the phone with the exact date and time it was taken, and **geotagged** with where it was taken: the phone's latest GPS fix (latitude, longitude and its accuracy in metres), and how far along the trail from its start that is. Without a fix the photo is still saved, without a location.
+- The phone often has no signal on the trail, so nothing is uploaded during the trek.
+- Once the trek is **completed** and the phone is online, the app uploads the photos one by one, retrying later when the upload fails. A retried upload is never stored twice.
+- The app shrinks each photo to about 1600 px before uploading. The server stores the images in the database, like payment receipts, because the free hosting wipes its disk.
+- A coordinator views the photos, with when and where each was taken (how far along the trail, the coordinates, and a link to the spot in Google Maps), on the completed booking's detail page.
 
 ```text
-GPS Point
+Take Photo (with date, time and GPS location)
 
    ↓
 
-Send to Backend
+Store on the Phone
+
+   ↓
+
+Trek Completed + Connection
+
+   ↓
+
+Upload Each Photo
+
+   ↓
+
+Completed Booking (coordinator)
 ```
 
-When offline:
-
-```text
-GPS Point
-
-   ↓
-
-Store Locally
-
-   ↓
-
-Connection Returns
-
-   ↓
-
-Synchronize Buffered Points
-
-   ↓
-
-Backend
-```
-
-This allows the system to preserve historical movement even when connectivity temporarily disappears.
-
-Important distinction:
-
-- Connected → near-real-time monitoring
-- Offline → local storage and later synchronization
-
-The system should not falsely claim near-real-time visibility while the device has no network connection.
+The system should not claim the coordinator sees photos during the trek; they arrive only after completion.
 
 ---
 
@@ -1316,7 +1252,7 @@ dispatch
 
 trekking
 
-tracking
+trek photos
 
 checkpoints
 
@@ -1504,7 +1440,7 @@ Examples include:
 - Booking capacity
 - Package pricing
 - Trek state transitions
-- GPS synchronization
+- Trek photo uploads
 - Checkpoint synchronization
 - Certificate generation
 - Payment processing
@@ -1710,7 +1646,7 @@ The following are currently **confirmed**:
 - Every supported trail has one guide per package and a five-participant maximum including the owner. Participants one through five pay the selected trail’s full package price.
 - Sulfatara costs ₱550, Mt. Malingatong ₱680, Lake Janagdan ₱800, and Alto Peak ₱1,000, each plus ₱20 garbage, ₱30 environmental, and ₱50 entrance per participant, with a 50% downpayment on the total. Other trail prices are set when those trails are approved. Larger-group rules remain TBD.
 - Guide assignment occurs at physical check-in from the FIFO queue of `AVAILABLE` guides (§5.2–5.3). Hikers do not choose guides under the established flow.
-- Group tracking is based on the assigned guide's device rather than individual hiker devices.
+- Groups are not tracked on the trail (§7); the coordinator sees which groups are out and when they started, and the guide's trek photos after completion.
 
 When encountering an unresolved area, do not invent a requirement.
 
@@ -1740,7 +1676,7 @@ AI coding agents working on TrailSync must not assume:
 - That Firebase is the database.
 - That PostgreSQL can be accessed directly from the frontend.
 - That hikers have GPS tracking on their own phones.
-- That every hiker is individually tracked.
+- That groups or hikers are tracked on the trail.
 - That guide selection is available.
 - That AI controls safety decisions.
 - That the backend architecture can be changed freely.
@@ -2094,11 +2030,11 @@ Examples:
 
 Correct:
 
-> Near-real-time GPS monitoring of trekking groups through assigned guide devices.
+> The coordinator sees which groups are on the trail and when each started, and the guide's photos after the trek.
 
 Incorrect:
 
-> Real-time GPS tracking of every hiker.
+> GPS tracking of trekking groups or hikers.
 
 Correct:
 
@@ -2110,7 +2046,7 @@ Incorrect:
 
 Correct:
 
-> Offline GPS/checkpoint data is stored locally and synchronized later.
+> Trek photos and offline checkpoint data are stored on the phone and synchronized later.
 
 Incorrect:
 
@@ -2225,7 +2161,7 @@ TREK SESSION
 
    ↓
 
-TRACKING / CHECKPOINTS / SAFETY
+TREK PHOTOS / CHECKPOINTS / SAFETY
 
    ↓
 

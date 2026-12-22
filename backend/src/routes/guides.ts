@@ -8,9 +8,9 @@ import { queuePosition } from "../lib/guide-queue.js";
 import { completeOwnTrek, startTrek } from "../lib/guide-treks.js";
 import { guideResponse, guideSelect } from "../lib/guide-representation.js";
 import { fail } from "../lib/http-errors.js";
-import { parseLocationBatch, recordLocations } from "../lib/guide-locations.js";
 import { incidentResponse, latestIncident, parseSos, raiseSos } from "../lib/incidents.js";
 import { prisma } from "../lib/prisma.js";
+import { parsePhotoSubmission, photoResponse, photoUpload, recordPhoto } from "../lib/trek-photos.js";
 import { asObject } from "../lib/validation.js";
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole, type RoleRequest } from "../middleware/require-role.js";
@@ -30,6 +30,8 @@ const refusals = {
   BOOKING_NOT_ON_TREK: [409, "Only a group with an assigned guide can complete a trek."],
   TRAIL_RESTRICTED: [409, "This trail is closed today, so the trek cannot start. Contact the coordinator."],
   SOS_NOT_ALLOWED: [409, "An SOS can only be sent for a trek assigned to you that has not been completed."],
+  TREK_NOT_COMPLETED: [409, "Photos are uploaded once the trek is completed."],
+  PHOTO_LIMIT_REACHED: [409, "This trek already has the most photos allowed (10)."],
 } as const;
 type Refusal = keyof typeof refusals;
 
@@ -139,25 +141,21 @@ guidesRouter.post("/me/hike-requests/:bookingId/sos", async (request, response) 
   }
 });
 
-// Live tracking (API_CONTRACT_V1.md §11): a batch of GPS fixes for the
-// guide's started trek. 202 with how many were stored.
-guidesRouter.post("/me/hike-requests/:bookingId/locations", async (request, response) => {
-  const parsed = parseLocationBatch(asObject(request.body), new Date());
-  if ("details" in parsed) return fail(response, 422, "VALIDATION_ERROR", "Review the locations and try again.", parsed.details);
+// Trek photos (API_CONTRACT_V1.md §11): one photo taken during the guide's
+// trek, uploaded once the trek is completed. 201 when stored; 200 when the same
+// clientId was already stored, so the app can retry safely.
+guidesRouter.post("/me/hike-requests/:bookingId/photos", photoUpload, async (request, response) => {
+  const parsed = parsePhotoSubmission(request.file, asObject(request.body), new Date());
+  if ("details" in parsed) return fail(response, 422, "VALIDATION_ERROR", "Review the photo and try again.", parsed.details);
   try {
     const guide = await currentGuide(request, response);
     if (!guide) return;
-    const result = await recordLocations(guide.id, String(request.params.bookingId), parsed.points);
-    if ("refusal" in result) {
-      if (result.refusal === "TREK_NOT_IN_PROGRESS") {
-        return fail(response, 409, result.refusal, "Your location can only be shared during a trek you have started.");
-      }
-      return refuse(response, result.refusal);
-    }
-    return response.status(202).json({ accepted: result.accepted });
+    const result = await recordPhoto(guide.id, String(request.params.bookingId), parsed.photo);
+    if ("refusal" in result) return refuse(response, result.refusal);
+    return response.status(result.created ? 201 : 200).json(photoResponse(result.photo));
   } catch (error) {
-    request.log?.error({ requestId: request.id, err: error }, "Guide location upload failed");
-    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not share your location.");
+    request.log?.error({ requestId: request.id, err: error }, "Guide trek photo upload failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not upload the photo.");
   }
 });
 

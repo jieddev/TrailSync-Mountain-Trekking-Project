@@ -229,7 +229,7 @@ function todayCards(summary: CoordinatorSummary): SummaryCardProps[] {
         'groups on the trail',
       ),
       detail: 'Groups with a guide, starting or trekking.',
-      action: 'Open live map',
+      action: 'See groups on the trail',
     },
     {
       to: '/coordinator/guides',

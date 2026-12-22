@@ -23,14 +23,13 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 | 4. Trails and booking                     | ✅ Done: capacity, larger groups, and reschedule rules blocked                                            |
 | 5. Coordinator review, check-in, dispatch | ✅ Done: review, check-in, FIFO dispatch, completion, dashboard                                           |
 | 6. Guide mobile app and trek sessions     | ✅ Done: availability, queue position, trek start/complete, per-trail map                                 |
-| 7. Group monitoring and offline sync      | 🟡 In progress: live GPS and coordinator live map done; offline storage, QR checkpoints open              |
+| 7. Group monitoring and offline sync      | 🟡 In progress: on-the-trail page and trek photos done (live GPS removed); QR checkpoints open            |
 | 8. Weather, safety, and SOS               | ✅ Done on web and guide app: thresholds, notifications, escalation blocked                               |
 | 9. Certificates and analytics             | 🟡 In progress: emailed PDF certificates and coordinator analytics done; certificate download not started |
 | 10. Production readiness                  | ⬜ Ongoing                                                                                                |
 
 **Next up: not decided yet.** Candidates, to be agreed first:
 
-- Phase 7: keep unsent GPS points on the phone when the app is killed, and stop duplicate location uploads.
 - Guide app: limit fake-location mode to debug builds.
 - Phase 9: certificate download for hikers, and the guide app's certificate status line.
 - Phase 2: cleanup items.
@@ -157,24 +156,21 @@ Rules: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) §5.2–5.3, agreed in [`CHECK
 
 ## 7. Group monitoring and offline sync 🟡
 
-The guide's phone tracks the **group**; TrailSync does not track every individual hiker.
+**Changed 2026-12-22:** live GPS tracking was removed to focus on booking (`PROJECT_CONTEXT.md` §7–8). The guide app no longer uploads positions, and the `guide_locations` table and its data were dropped.
 
-- [x] Guide app sends GPS while a trek is active (`lib/data/location_uploader.dart`):
-  - Android foreground service with a "Trek in progress" notification
-  - a new fix every 5 m moved; at most one fix every 15 s; only fixes accurate to 30 m or better
-  - batches of up to 50 points to `POST /api/v1/guides/me/hike-requests/:bookingId/locations`
-  - The interval is about 15 s, not the 60 s first proposed.
-- [x] Backend stores the points (`guide_locations`, `backend/src/lib/guide-locations.ts`). It accepts them only while the trek is `IN_PROGRESS` and drops fixes from before the trek started.
-- [x] Coordinator live map (`/coordinator/live-map`, `GET /api/v1/coordinator/live-treks`):
-  - each active group's path and latest location
-  - "x min ago", and a stale badge after 2 minutes without a fix
-  - refreshes every 10 s
-- [~] Offline: unsent points wait in an in-memory queue (up to 500) and are sent when the connection returns. They are lost if the app is killed. There is no local database yet.
-- [ ] Duplicate-safe uploads: if a batch is saved but the reply times out, the app resends it and the points are stored twice. Neither the app nor the database detects this.
+- [x] Coordinator **On the trail** page (`/coordinator/live-map`, `GET /api/v1/coordinator/live-treks`):
+  - every trail route on a map; trails with groups highlighted and labelled with the number of groups
+  - each group under its trail: guide, hikers, start time, and time on the trail
+  - refreshes every 30 s
+- [x] Trek photos (`trek_photos`, `backend/src/lib/trek-photos.ts`):
+  - the guide takes up to 10 photos during a trek; each is kept on the phone with the date and time it was taken, geotagged with the phone's GPS fix and how far along the trail it is
+  - uploaded one by one to `POST /api/v1/guides/me/hike-requests/:bookingId/photos` once the trek is completed and the phone is online; kept on the phone and retried until then
+  - duplicate-safe: each photo has a `clientId`, so a retried upload is stored once
+  - coordinators see them, with when and where each was taken (link to Google Maps), on the completed booking
 - [ ] Complete a trek while offline.
 - [ ] QR checkpoint events, stored offline and synced (nothing built yet).
 - [ ] **Blocked:** verified route, checkpoint, and boundary data for each trail.
-- [ ] **Blocked:** how long location data is kept (all points are kept; there is no cleanup).
+- [ ] **Blocked:** how long trek photos are kept (all are kept; there is no cleanup). At about 300 KB each, the free database holds roughly 150 treks of 10 photos.
 
 ## 8. Weather, safety, and SOS ✅
 
@@ -230,8 +226,7 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
 - [ ] Guide app tests for the map/navigation screen, fake location, and certificate.
 - [ ] End-to-end tests: register → log in → book → coordinator confirms.
 - [ ] CI (no GitHub Actions workflows).
-- [ ] Guide app: limit fake-location mode to debug builds. Today `FAKE_LOCATION` in the bundled `.env` works in any build, and fake positions are uploaded as real locations.
-- [ ] Guide app docs (`docs/HOW_IT_WORKS.md`, `docs/developer_guide.md`) still describe GPS upload as future work.
+- [ ] Guide app: limit fake-location mode to debug builds. Today `FAKE_LOCATION` in the bundled `.env` works in any build (positions are no longer uploaded, but an SOS sends the fake position).
 - [ ] Production HTTPS, CORS origins (one `CORS_ORIGIN` today), secrets for Firebase Admin, PostgreSQL, and SMTP.
 - [ ] Database backups, migration deployment, and data-privacy handling.
 - [ ] Accessibility and responsive testing.

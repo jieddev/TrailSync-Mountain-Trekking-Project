@@ -93,13 +93,24 @@ export function receiptFilePath(storedFileName: string) {
 
 type StoredReceipt = { storedFileName: string; mimeType: string; file?: { data: Uint8Array } | null };
 
-// Sends a stored screenshot. It is never cached and never sniffed as another type.
-export function sendReceiptFile(response: Response, receipt: StoredReceipt) {
-  response.setHeader("Content-Type", receipt.mimeType);
+function setImageHeaders(response: Response, mimeType: string) {
+  response.setHeader("Content-Type", mimeType);
   response.setHeader("Cache-Control", "private, no-store");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Content-Disposition", "inline");
-  if (receipt.file) return response.status(200).end(Buffer.from(receipt.file.data));
+}
+
+// Sends image bytes stored in the database. It is never cached and never
+// sniffed as another type.
+export function sendImage(response: Response, mimeType: string, data: Uint8Array) {
+  setImageHeaders(response, mimeType);
+  return response.status(200).end(Buffer.from(data));
+}
+
+// Sends a stored screenshot, from the database or, for old receipts, the disk.
+export function sendReceiptFile(response: Response, receipt: StoredReceipt) {
+  if (receipt.file) return sendImage(response, receipt.mimeType, receipt.file.data);
+  setImageHeaders(response, receipt.mimeType);
   return response.sendFile(receiptFilePath(receipt.storedFileName), (error) => {
     if (!error || response.headersSent) return;
     response.removeHeader("Content-Type");

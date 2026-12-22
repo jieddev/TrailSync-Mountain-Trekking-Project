@@ -36,14 +36,14 @@ const deleteApplications = vi.mocked(prisma.guideApplication.deleteMany);
 const transaction = vi.mocked(prisma.$transaction);
 
 const coordinator = { id: "coordinator-1", fullName: "Office Coordinator", role: "COORDINATOR", deactivatedAt: null };
-const counts = (bookings = 0, incidents = 0, locations = 0, owned = 0) => ({ bookings, incidents, locations, owned });
+const counts = (bookings = 0, incidents = 0, owned = 0) => ({ bookings, incidents, owned });
 const account = (id: string, fullName: string, history = counts(), extra: Record<string, unknown> = {}) => ({
   id, dutyStatus: "OFF_DUTY", createdAt: new Date("2026-10-20T00:00:00Z"),
   user: {
     id: `user-${id}`, firebaseUid: `uid-${id}`, fullName, email: `${fullName.toLowerCase()}@example.com`,
     deactivatedAt: null, deactivatedBy: null, _count: { bookings: history.owned },
   },
-  _count: { bookings: history.bookings, incidents: history.incidents, locations: history.locations },
+  _count: { bookings: history.bookings, incidents: history.incidents },
   ...extra,
 });
 const lookup = (id: string, dutyStatus = "OFF_DUTY", deactivatedAt: Date | null = null) => ({
@@ -76,7 +76,7 @@ describe("Coordinator guide accounts", () => {
   });
 
   it("lists every guide by name with completed treks and whether they can be deleted", async () => {
-    findGuides.mockResolvedValue([account("g-pedro", "Pedro", counts(3, 1, 20)), account("g-ana", "Ana")] as never);
+    findGuides.mockResolvedValue([account("g-pedro", "Pedro", counts(3, 1)), account("g-ana", "Ana")] as never);
     groupBookings.mockResolvedValue([{ guideId: "g-pedro", _count: { _all: 2 } }] as never);
     const response = await auth(request(app).get(base));
     expect(response.status).toBe(200);
@@ -147,7 +147,7 @@ describe("Coordinator guide accounts", () => {
   });
 
   it("refuses to delete a guide with any history", async () => {
-    for (const history of [counts(1), counts(0, 1), counts(0, 0, 1), counts(0, 0, 0, 1)]) {
+    for (const history of [counts(1), counts(0, 1), counts(0, 0, 1)]) {
       findGuide.mockResolvedValueOnce(account("g-pedro", "Pedro", history) as never);
       const response = await auth(request(app).delete(`${base}/g-pedro`));
       expect(response.status).toBe(409);
