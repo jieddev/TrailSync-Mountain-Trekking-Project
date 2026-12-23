@@ -1154,7 +1154,27 @@ Coordinator only. The completed treks behind the totals, for the printable summa
 
 Coordinator only. Same query and errors. Returns `{ "range": ..., "items": [...] }`: every SOS raised in the range, earliest first, in the incident representation from §10. Unlike `GET /api/v1/coordinator/incidents`, it is not capped at 100.
 
-## 14. Planned APIs
+## 14. Address suggestions
+
+### `POST /api/v1/places/search`
+
+**Public.** Philippine barangays, cities, municipalities and provinces from the PSGC (Philippine Statistics Authority). It is a `POST` so that typed addresses stay out of URLs, which are logged. Suggestions are only a convenience: bookings accept any non-blank address.
+
+```json
+{ "query": "cabintan ormoc" }
+```
+
+`200`:
+
+```json
+{ "items": [{ "name": "Cabintan", "within": "Ormoc City, Leyte" }] }
+```
+
+At most 6 items, best match first. Every typed word must start a word of the place; accents, punctuation and words like "Brgy." or "City of" don't matter. `within` is `""` for provinces and for independent cities outside Metro Manila. Fewer than 3 characters gives no items; only the first 100 are used.
+
+Errors: `422 VALIDATION_ERROR` (`query` is not a string), `500`.
+
+## 15. Planned APIs
 
 Not implemented. Each will be specified here once its business rules are confirmed (see the TBD list in `PROJECT_CONTEXT.md`); do not build against these names yet.
 
