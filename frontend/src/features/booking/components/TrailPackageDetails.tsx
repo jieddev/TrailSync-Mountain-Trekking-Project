@@ -1,8 +1,8 @@
 import type { Trail } from '../../../lib/trails-api'
-import { formatMoney } from '../lib/booking-form'
+import { formatMoney, totalRangeLabel } from '../lib/booking-form'
 import { groupSizeLabel, guideCountLabel } from '../lib/trail-package'
 
-// Group size, guides, price and fees, all as the API returns them.
+// Group size, guides, price, fees and the total the group pays.
 export default function TrailPackageDetails({ trail }: { trail: Trail }) {
   const hasFees =
     trail.fees.garbage +
@@ -35,17 +35,28 @@ export default function TrailPackageDetails({ trail }: { trail: Trail }) {
       <div>
         <dt className="font-semibold text-[#70857b]">
           Downpayment{hasFees && ' from'} (
-          {trail.paymentRequirement.downpaymentPercent}%)
+          {trail.paymentRequirement.downpaymentPercent}% of total)
         </dt>
         <dd className="mt-1 text-lg font-bold text-[#173a2e]">
           {formatMoney(trail.paymentRequirement)}
         </dd>
       </div>
+      <div className="col-span-2 rounded-xl bg-[#f1f8f4] p-4">
+        <dt className="font-semibold text-[#52675e]">Total amount</dt>
+        <dd className="mt-1 text-2xl font-bold text-[#002d20]">
+          {totalRangeLabel(trail)}
+        </dd>
+        {trail.fees.entrancePerPerson > 0 && (
+          <dd className="mt-1 text-[#52675e]">
+            For 1 to {trail.package.maximumParticipants} people, fees included
+          </dd>
+        )}
+      </div>
       {hasFees && (
         <div className="col-span-2">
           <dt className="sr-only">Additional fees</dt>
           <dd className="text-[#52675e]">
-            Plus {money(trail.fees.garbage)} garbage fee,{' '}
+            Package price plus {money(trail.fees.garbage)} garbage fee,{' '}
             {money(trail.fees.environmental)} environmental fee and{' '}
             {money(trail.fees.entrancePerPerson)} entrance fee per person
           </dd>

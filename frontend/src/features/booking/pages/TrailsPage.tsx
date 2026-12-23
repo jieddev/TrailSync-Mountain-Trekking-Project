@@ -42,7 +42,8 @@ export default function TrailsPage() {
       <PageHeader eyebrow="Trails" title="Choose your trail">
         Each booking is one group package with a guide. The package price stays
         the same however many people join, up to the group limit, and the group
-        includes you.
+        includes you. The total adds the fees, including an entrance fee for
+        each person.
       </PageHeader>
 
       {state.status === 'loading' && (

@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../../../app/AuthContext'
 import { ApiError } from '../../../lib/api'
@@ -30,6 +30,7 @@ import {
   fieldErrorsFromApi,
   formatDateRange,
   formatMoney,
+  totalRangeLabel,
   manilaTodayIso,
   MIN_PARTICIPANT_AGE,
   toCreateBookingInput,
@@ -78,11 +79,7 @@ export default function BookingFormPage() {
   const [guidesWentOffDuty, setGuidesWentOffDuty] = useState(false)
   const requestedTrailId = searchParams.get('trailId')
   const weather = useWeather()
-  const closures = useTrailClosures(
-    trailsState.status === 'loaded'
-      ? trailsState.trails.map((trail) => trail.id)
-      : [],
-  )
+  const closures = useTrailClosures(values.trailId ? [values.trailId] : [])
 
   useEffect(() => {
     let isCurrent = true
@@ -90,12 +87,9 @@ export default function BookingFormPage() {
       .then((trails) => {
         if (!isCurrent) return
         setTrailsState({ status: 'loaded', trails })
-        const preselected =
-          trails.find((trail) => trail.id === requestedTrailId) ??
-          (trails.length === 1 ? trails[0] : undefined)
-        if (preselected) {
-          setValues((current) => ({ ...current, trailId: preselected.id }))
-        }
+        // The trail is chosen before this form opens and can't be changed in it.
+        const requested = trails.find((trail) => trail.id === requestedTrailId)
+        setValues((current) => ({ ...current, trailId: requested?.id ?? '' }))
       })
       .catch(() => {
         if (isCurrent) setTrailsState({ status: 'error' })
@@ -115,33 +109,24 @@ export default function BookingFormPage() {
       </StatusCard>
     )
   }
-  if (trailsState.trails.length === 0) {
-    return (
-      <StatusCard title="No trails open">
-        No trails are open for booking right now. Please check back later.
-      </StatusCard>
-    )
-  }
+  const selectedTrail = trailsState.trails.find(
+    (trail) => trail.id === values.trailId,
+  )
+  // No trail, or one that isn't open: choose one on the trails page.
+  if (!selectedTrail) return <Navigate replace to="/trails" />
 
-  const { trails } = trailsState
-  const selectedTrail = trails.find((trail) => trail.id === values.trailId)
   // The server refuses every new booking while no guide is on duty.
-  const bookingPaused =
-    guidesWentOffDuty || trails.some((trail) => !trail.guidesOnDuty)
-  // The limit comes from the API package; before a trail is chosen, use the
-  // strictest one so the form never allows more than any package permits.
-  const maxParticipants = selectedTrail
-    ? selectedTrail.package.maximumParticipants
-    : Math.min(...trails.map((trail) => trail.package.maximumParticipants))
+  const bookingPaused = guidesWentOffDuty || !selectedTrail.guidesOnDuty
+  const maxParticipants = selectedTrail.package.maximumParticipants
   const maxAdditional = maxParticipants - 1
   const groupSize = 1 + values.additionalParticipants.length
-  const costs = selectedTrail ? bookingCosts(selectedTrail, groupSize) : null
+  const costs = bookingCosts(selectedTrail, groupSize)
   // Tomorrow in Manila, or today when the server allows same-day booking.
-  const earliestDate = (selectedTrail ?? trails[0]).earliestBookingDate
-  const closureOnDate =
-    selectedTrail && values.scheduledDate
-      ? closureOn(closures[selectedTrail.id] ?? [], values.scheduledDate)
-      : null
+  const earliestDate = selectedTrail.earliestBookingDate
+  const trailClosures = closures[selectedTrail.id] ?? []
+  const closureOnDate = values.scheduledDate
+    ? closureOn(trailClosures, values.scheduledDate)
+    : null
 
   function updateValues(next: BookingFormValues) {
     setValues(next)
@@ -151,7 +136,6 @@ export default function BookingFormPage() {
 
   function setField(
     name:
-      | 'trailId'
       | 'scheduledDate'
       | 'scheduledTime'
       | 'ownerAddress'
@@ -271,8 +255,8 @@ export default function BookingFormPage() {
   return (
     <>
       <PageHeader eyebrow="New booking" title="Book a trek">
-        Pick a trail and schedule, then tell us who is joining. You count as one
-        of the participants.
+        Choose your schedule, then tell us who is joining. You count as one of
+        the participants.
       </PageHeader>
       {bookingPaused && <NoGuidesNotice className="mb-6" />}
 
@@ -289,32 +273,21 @@ export default function BookingFormPage() {
             <legend className="px-1 text-sm font-bold text-[#173a2e]">
               Trail
             </legend>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              {trails.map((trail) => (
-                <label
-                  className={`flex cursor-pointer flex-col rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#008755] ${values.trailId === trail.id ? 'border-[#008755] bg-[#f1f8f4]' : 'border-[#c8d7cf] hover:bg-[#f7faf8]'}`}
-                  key={trail.id}
-                >
-                  <input
-                    checked={values.trailId === trail.id}
-                    className="sr-only"
-                    name="trailId"
-                    onChange={() => setField('trailId', trail.id)}
-                    type="radio"
-                    value={trail.id}
-                  />
-                  <span className="font-bold text-[#173a2e]">{trail.name}</span>
-                  <span className="mt-1 text-sm text-[#52675e]">
-                    {formatMoney(trail.package.price)} package · up to{' '}
-                    {trail.package.maximumParticipants} people
-                  </span>
-                  {(closures[trail.id] ?? []).length > 0 && (
-                    <span className="mt-2 self-start rounded-full bg-[#fdf3dc] px-2 py-0.5 text-xs font-bold text-[#7a5300]">
-                      Closed on some dates
-                    </span>
-                  )}
-                </label>
-              ))}
+            <div className="mt-2 flex flex-col rounded-xl border border-[#008755] bg-[#f1f8f4] p-4">
+              <span className="font-bold text-[#173a2e]">
+                {selectedTrail.name}
+              </span>
+              <span className="mt-1 text-sm text-[#52675e]">
+                <span className="font-semibold text-[#173a2e]">
+                  {totalRangeLabel(selectedTrail)}
+                </span>{' '}
+                total with fees · up to {maxParticipants} people
+              </span>
+              {trailClosures.length > 0 && (
+                <span className="mt-2 self-start rounded-full bg-[#fdf3dc] px-2 py-0.5 text-xs font-bold text-[#7a5300]">
+                  Closed on some dates
+                </span>
+              )}
             </div>
             <p
               aria-live="polite"
@@ -358,7 +331,7 @@ export default function BookingFormPage() {
                 value={values.scheduledTime}
               />
             </div>
-            {closureOnDate && selectedTrail && (
+            {closureOnDate && (
               <Alert
                 className="mt-2"
                 title={`${selectedTrail.name} is ${closedPhrase(closureOnDate)} on this date`}
@@ -517,157 +490,141 @@ export default function BookingFormPage() {
             <legend className="px-1 text-sm font-bold text-[#173a2e]">
               Payment
             </legend>
-            {selectedTrail && costs ? (
-              <>
-                <p className="mt-1 text-sm text-[#52675e]">
-                  Pay the {selectedTrail.paymentRequirement.downpaymentPercent}%
-                  downpayment now and the rest in cash at check-in, or pay the
-                  full amount now.
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {(
-                    [
-                      {
-                        option: 'DOWNPAYMENT',
-                        title: `${selectedTrail.paymentRequirement.downpaymentPercent}% downpayment`,
-                        amount: costs.downpayment,
-                        note: `${formatMoney({ amount: costs.total - costs.downpayment, currency: selectedTrail.package.price.currency })} cash balance at check-in`,
-                      },
-                      {
-                        option: 'FULL',
-                        title: 'Full payment',
-                        amount: costs.total,
-                        note: 'Nothing to pay at check-in',
-                      },
-                    ] as const
-                  ).map((choice) => (
-                    <label
-                      className={`flex cursor-pointer flex-col rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#008755] ${values.paymentOption === choice.option ? 'border-[#008755] bg-[#f1f8f4]' : 'border-[#c8d7cf] hover:bg-[#f7faf8]'}`}
-                      key={choice.option}
-                    >
-                      <input
-                        checked={values.paymentOption === choice.option}
-                        className="sr-only"
-                        name="paymentOption"
-                        onChange={() =>
-                          setField('paymentOption', choice.option)
-                        }
-                        type="radio"
-                        value={choice.option}
-                      />
-                      <span className="font-bold text-[#173a2e]">
-                        {choice.title}
-                      </span>
-                      <span className="mt-1 text-lg font-bold text-[#006b43]">
-                        {formatMoney({
-                          amount: choice.amount,
-                          currency: selectedTrail.paymentRequirement.currency,
-                        })}
-                      </span>
-                      <span className="mt-1 text-xs text-[#52675e]">
-                        {choice.note}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <p
-                  aria-live="polite"
-                  className="min-h-5 pt-1 text-sm text-rose-600"
-                  id="paymentOption-error"
+            <p className="mt-1 text-sm text-[#52675e]">
+              Pay the {selectedTrail.paymentRequirement.downpaymentPercent}%
+              downpayment now and the rest in cash at check-in, or pay the full
+              amount now.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    option: 'DOWNPAYMENT',
+                    title: `${selectedTrail.paymentRequirement.downpaymentPercent}% downpayment`,
+                    amount: costs.downpayment,
+                    note: `${formatMoney({ amount: costs.total - costs.downpayment, currency: selectedTrail.package.price.currency })} cash balance at check-in`,
+                  },
+                  {
+                    option: 'FULL',
+                    title: 'Full payment',
+                    amount: costs.total,
+                    note: 'Nothing to pay at check-in',
+                  },
+                ] as const
+              ).map((choice) => (
+                <label
+                  className={`flex cursor-pointer flex-col rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#008755] ${values.paymentOption === choice.option ? 'border-[#008755] bg-[#f1f8f4]' : 'border-[#c8d7cf] hover:bg-[#f7faf8]'}`}
+                  key={choice.option}
                 >
-                  {errors.paymentOption}
-                </p>
-                {values.paymentOption && (
-                  <div className="grid gap-4">
-                    <InstapayPaymentPanel
-                      method={selectedTrail.paymentRequirement.method}
-                    />
-                    <ReceiptUploadField
-                      onReceiptChange={(receipt) =>
-                        updateValues({ ...values, receipt })
-                      }
-                      onReferenceNumberChange={(value) =>
-                        setField('referenceNumber', value)
-                      }
-                      receipt={values.receipt}
-                      receiptError={errors.receipt}
-                      referenceNumber={values.referenceNumber}
-                      referenceNumberError={errors.referenceNumber}
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
-              <p className="mt-1 text-sm text-[#52675e]">
-                Select a trail to see the payment options.
-              </p>
+                  <input
+                    checked={values.paymentOption === choice.option}
+                    className="sr-only"
+                    name="paymentOption"
+                    onChange={() => setField('paymentOption', choice.option)}
+                    type="radio"
+                    value={choice.option}
+                  />
+                  <span className="font-bold text-[#173a2e]">
+                    {choice.title}
+                  </span>
+                  <span className="mt-1 text-lg font-bold text-[#006b43]">
+                    {formatMoney({
+                      amount: choice.amount,
+                      currency: selectedTrail.paymentRequirement.currency,
+                    })}
+                  </span>
+                  <span className="mt-1 text-xs text-[#52675e]">
+                    {choice.note}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p
+              aria-live="polite"
+              className="min-h-5 pt-1 text-sm text-rose-600"
+              id="paymentOption-error"
+            >
+              {errors.paymentOption}
+            </p>
+            {values.paymentOption && (
+              <div className="grid gap-4">
+                <InstapayPaymentPanel
+                  method={selectedTrail.paymentRequirement.method}
+                />
+                <ReceiptUploadField
+                  onReceiptChange={(receipt) =>
+                    updateValues({ ...values, receipt })
+                  }
+                  onReferenceNumberChange={(value) =>
+                    setField('referenceNumber', value)
+                  }
+                  receipt={values.receipt}
+                  receiptError={errors.receipt}
+                  referenceNumber={values.referenceNumber}
+                  referenceNumberError={errors.referenceNumber}
+                />
+              </div>
             )}
           </fieldset>
         </div>
 
         <aside className="rounded-2xl border border-[#d5e1da] bg-white p-6 lg:sticky lg:top-6">
           <h2 className="text-sm font-bold text-[#173a2e]">Summary</h2>
-          {selectedTrail && costs ? (
-            <dl className="mt-4 grid gap-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#70857b]">Trail</dt>
-                <dd className="text-right font-semibold text-[#173a2e]">
-                  {selectedTrail.name}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#70857b]">Group</dt>
-                <dd className="font-semibold text-[#173a2e]">
-                  {groupSize} of {maxParticipants}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3 border-t border-[#e7ece8] pt-3">
-                <dt className="text-[#70857b]">Package price</dt>
-                <dd className="font-semibold text-[#173a2e]">
-                  {formatMoney(selectedTrail.package.price)}
-                </dd>
-              </div>
-              <BookingFeeRows
-                currency={selectedTrail.package.price.currency}
-                fees={costs.fees}
-                total={costs.total}
-              />
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#70857b]">
-                  {values.paymentOption === 'FULL'
-                    ? 'Pay now by InstaPay'
-                    : `Downpayment now (${selectedTrail.paymentRequirement.downpaymentPercent}%)`}
-                </dt>
-                <dd className="font-bold text-[#006b43]">
-                  {formatMoney({
-                    amount: amountDueOnline(
+          <dl className="mt-4 grid gap-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#70857b]">Trail</dt>
+              <dd className="text-right font-semibold text-[#173a2e]">
+                {selectedTrail.name}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#70857b]">Group</dt>
+              <dd className="font-semibold text-[#173a2e]">
+                {groupSize} of {maxParticipants}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-[#e7ece8] pt-3">
+              <dt className="text-[#70857b]">Package price</dt>
+              <dd className="font-semibold text-[#173a2e]">
+                {formatMoney(selectedTrail.package.price)}
+              </dd>
+            </div>
+            <BookingFeeRows
+              currency={selectedTrail.package.price.currency}
+              fees={costs.fees}
+              total={costs.total}
+            />
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#70857b]">
+                {values.paymentOption === 'FULL'
+                  ? 'Pay now by InstaPay'
+                  : `Downpayment now (${selectedTrail.paymentRequirement.downpaymentPercent}%)`}
+              </dt>
+              <dd className="font-bold text-[#006b43]">
+                {formatMoney({
+                  amount: amountDueOnline(
+                    costs,
+                    values.paymentOption || 'DOWNPAYMENT',
+                  ),
+                  currency: selectedTrail.paymentRequirement.currency,
+                })}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#70857b]">Cash at check-in</dt>
+              <dd className="font-semibold text-[#173a2e]">
+                {formatMoney({
+                  amount:
+                    costs.total -
+                    amountDueOnline(
                       costs,
                       values.paymentOption || 'DOWNPAYMENT',
                     ),
-                    currency: selectedTrail.paymentRequirement.currency,
-                  })}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-[#70857b]">Cash at check-in</dt>
-                <dd className="font-semibold text-[#173a2e]">
-                  {formatMoney({
-                    amount:
-                      costs.total -
-                      amountDueOnline(
-                        costs,
-                        values.paymentOption || 'DOWNPAYMENT',
-                      ),
-                    currency: selectedTrail.package.price.currency,
-                  })}
-                </dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="mt-3 text-sm text-[#52675e]">
-              Select a trail to see the package price.
-            </p>
-          )}
+                  currency: selectedTrail.package.price.currency,
+                })}
+              </dd>
+            </div>
+          </dl>
           <p className="mt-4 text-xs leading-5 text-[#70857b]">
             A tourism coordinator checks your InstaPay receipt before
             confirming. If it can’t be verified, you’ll be asked to upload a new

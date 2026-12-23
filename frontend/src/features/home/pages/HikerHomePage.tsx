@@ -6,7 +6,7 @@ import { useProfile } from '../../../app/ProfileContext'
 import CoverPhoto from '../../../components/CoverPhoto'
 import { listTrails, type Trail } from '../../../lib/trails-api'
 import BookTrailLink from '../../booking/components/BookTrailLink'
-import { formatMoney } from '../../booking/lib/booking-form'
+import { totalRangeLabel } from '../../booking/lib/booking-form'
 import {
   groupSizeLabel,
   guideCountLabel,
@@ -138,9 +138,9 @@ export default function HikerHomePage() {
                   <>
                     {' · '}
                     <span className="font-semibold text-[#173a2e]">
-                      {formatMoney(trail.package.price)}
+                      {totalRangeLabel(trail)}
                     </span>{' '}
-                    per group
+                    total per group, fees included
                   </>
                 )}
               </p>
