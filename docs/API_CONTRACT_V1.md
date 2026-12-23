@@ -211,6 +211,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "name": "Mt. Malingatong",
       "description": null,
       "guidesOnDuty": true,
+      "popularityRank": null,
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 680, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -222,6 +223,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "name": "Sulfatara",
       "description": null,
       "guidesOnDuty": true,
+      "popularityRank": null,
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -234,6 +236,8 @@ Lists active trails, ordered by name. **Auth:** none.
 `paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by InstaPay when booking (§4). `method.qrImagePath` is the InstaPay QR image, served by the web app (`frontend/public`; override with `INSTAPAY_QR_IMAGE_PATH`). No account name or number is returned. There is no payment gateway and TrailSync never handles money: hikers pay in their own bank or e-wallet app, and a coordinator checks the receipt.
 
 `guidesOnDuty` is `false` while no guide is on duty (no active guide is `AVAILABLE` or `ASSIGNED`, §6). New bookings are refused then (`409 NO_GUIDES_ON_DUTY`, §4), so the web app greys out booking. It is the same for every trail.
+
+`popularityRank` orders the active trails by their bookings that were not cancelled (`1` is the most booked). It is `null` until a trail has at least 3 such bookings. Booking counts are not returned. The home page shows the top two as popular trails, and Mt. Malingatong and Sulfatara until trails are ranked.
 
 `earliestBookingDate` (`YYYY-MM-DD`) is the first date a new booking or reschedule may use: tomorrow on the Asia/Manila calendar. For development only, `ALLOW_SAME_DAY_BOOKING=true` makes it today; the switch is ignored when `NODE_ENV=production`.
 

@@ -83,6 +83,13 @@ describe.each([
       expect(preview.kmlUrl).toBe(`/trails/${preview.id}.kml`)
     })
 
+    it('states the distance and highest point of its route file', () => {
+      expect(preview.distanceKm).toBeCloseTo(routeLength(lines[0]) / 1000, 1)
+      expect(preview.highestPointM).toBe(
+        Math.round(Math.max(...lines[0].map((point) => point.altitude))),
+      )
+    })
+
     it('runs from the Cabintan jump-off to its destination', () => {
       expect(lines).toHaveLength(1)
       const route = lines[0]

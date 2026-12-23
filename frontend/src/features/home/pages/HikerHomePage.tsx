@@ -5,22 +5,17 @@ import { useAuth } from '../../../app/AuthContext'
 import { useProfile } from '../../../app/ProfileContext'
 import CoverPhoto from '../../../components/CoverPhoto'
 import { listTrails, type Trail } from '../../../lib/trails-api'
-import BookTrailLink from '../../booking/components/BookTrailLink'
-import { totalRangeLabel } from '../../booking/lib/booking-form'
-import {
-  groupSizeLabel,
-  guideCountLabel,
-} from '../../booking/lib/trail-package'
+import NoGuidesNotice from '../../booking/components/NoGuidesNotice'
+import { trailPhotoUrl } from '../../booking/lib/trail-photos'
+import { useTrailClosures } from '../../booking/lib/use-trail-closures'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import NextTrekCard from '../components/NextTrekCard'
-import TrailPreviewMap from '../components/TrailPreviewMap'
+import PopularTrails from '../components/PopularTrails'
+import TrailFacts from '../components/TrailFacts'
+import TrailOffer from '../components/TrailOffer'
+import { primaryLinkClass, secondaryLinkClass } from '../lib/ui'
 import { TRAIL_PREVIEWS } from '../trail-previews'
-
-const primaryLinkClass =
-  'inline-flex rounded-lg bg-[#477a69] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3a6457] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2'
-const secondaryLinkClass =
-  'inline-flex rounded-lg border border-[#d5e1da] bg-white px-5 py-2.5 text-sm font-bold text-[#173a2e] hover:bg-[#f3f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] focus-visible:ring-offset-2'
 
 function greeting(now = new Date()) {
   const hour = Number(
@@ -45,13 +40,16 @@ export default function HikerHomePage() {
   const preview =
     TRAIL_PREVIEWS.find((trail) => trail.id === previewId) ?? TRAIL_PREVIEWS[0]
   const trail = trails.find((item) => item.slug === preview.id)
+  const photoUrl = trailPhotoUrl(preview.id)
+  const closures = useTrailClosures(trails.map((item) => item.id))
   // Older accounts only have fullName, so fall back to its first word.
   const firstName =
     profile?.firstName ?? profile?.fullName.trim().split(/\s+/)[0]
 
   useEffect(() => {
     let isCurrent = true
-    // Only adds the price and a direct booking link, so failures stay quiet.
+    // Without the catalog the page still shows each trail's photo and route
+    // facts, so failures stay quiet.
     listTrails()
       .then((items) => {
         if (isCurrent) setTrails(items)
@@ -97,77 +95,60 @@ export default function HikerHomePage() {
       </section>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section
-          aria-labelledby="explore-title"
-          className="min-w-0 rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="explore-title"
-              className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]"
-            >
-              Explore the trails
-            </h2>
-            <div
-              aria-label="Trail to preview"
-              className="flex max-w-full overflow-x-auto rounded-xl border border-[#d5e1da] bg-white p-1"
-              role="group"
-            >
-              {TRAIL_PREVIEWS.map((item) => (
-                <button
-                  aria-pressed={item.id === preview.id}
-                  className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] ${item.id === preview.id ? 'bg-[#477a69] text-white' : 'text-[#52675e] hover:bg-[#f3f6f2]'}`}
-                  key={item.id}
-                  onClick={() => setPreviewId(item.id)}
-                  type="button"
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <TrailPreviewMap preview={preview} />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-base font-bold text-[#173a2e]">
-                {preview.name}
-              </p>
-              <p className="mt-0.5 text-sm text-[#52675e]">
-                {preview.subtitle} · 3D terrain preview
-                {trail && (
-                  <>
-                    {' · '}
-                    <span className="font-semibold text-[#173a2e]">
-                      {totalRangeLabel(trail)}
-                    </span>{' '}
-                    total per group, fees included
-                  </>
-                )}
-              </p>
-              {trail && (
-                <p className="mt-0.5 text-sm font-semibold text-[#173a2e]">
-                  {groupSizeLabel(trail.package)} ·{' '}
-                  {guideCountLabel(trail.package)}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                className={secondaryLinkClass}
-                to={`/trails/${encodeURIComponent(preview.id)}`}
+        <div className="grid min-w-0 gap-8">
+          {trails.some((item) => !item.guidesOnDuty) && <NoGuidesNotice />}
+          <PopularTrails closures={closures} trails={trails} />
+          <section
+            aria-labelledby="explore-title"
+            className="min-w-0 rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2
+                id="explore-title"
+                className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]"
               >
-                View details
-              </Link>
-              {trail ? (
-                <BookTrailLink className={primaryLinkClass} trail={trail} />
-              ) : (
-                <Link className={primaryLinkClass} to="/trails">
-                  Book this trail
-                </Link>
-              )}
+                Explore the trails
+              </h2>
+              <div
+                aria-label="Trail to preview"
+                className="flex max-w-full overflow-x-auto rounded-xl border border-[#d5e1da] bg-white p-1"
+                role="group"
+              >
+                {TRAIL_PREVIEWS.map((item) => (
+                  <button
+                    aria-pressed={item.id === preview.id}
+                    className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] ${item.id === preview.id ? 'bg-[#477a69] text-white' : 'text-[#52675e] hover:bg-[#f3f6f2]'}`}
+                    key={item.id}
+                    onClick={() => setPreviewId(item.id)}
+                    type="button"
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+            {photoUrl && (
+              <img
+                alt={`${preview.name} trail`}
+                className="aspect-video w-full rounded-xl object-cover"
+                src={photoUrl}
+              />
+            )}
+            <h3 className="mt-5 font-serif text-xl font-bold tracking-[-0.03em] text-[#002d20]">
+              {preview.name}
+            </h3>
+            {trail ? (
+              <TrailOffer closures={closures[trail.id] ?? []} trail={trail} />
+            ) : (
+              <>
+                <TrailFacts className="mt-4" preview={preview} />
+                <Link className={`mt-4 ${secondaryLinkClass}`} to="/trails">
+                  Browse trails
+                </Link>
+              </>
+            )}
+          </section>
+        </div>
 
         <div className="grid gap-6">
           {user && <NextTrekCard />}

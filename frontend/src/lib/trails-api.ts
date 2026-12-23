@@ -38,6 +38,8 @@ export type Trail = {
   description: string | null
   // False while no guide is on duty; the server refuses new bookings then.
   guidesOnDuty: boolean
+  // 1 is the most booked trail; null until it has enough bookings to rank.
+  popularityRank: number | null
   // YYYY-MM-DD: tomorrow in Manila (today if the server allows same-day booking).
   earliestBookingDate: string
   package: TrailPackage

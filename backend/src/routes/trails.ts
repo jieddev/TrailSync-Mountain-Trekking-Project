@@ -6,6 +6,7 @@ import { manilaToday } from "../lib/manila-date.js";
 import { CURRENCY, DOWNPAYMENT_PERCENT, GUIDE_COUNT, MAX_PARTICIPANTS, pricingFor } from "../lib/package-policy.js";
 import { paymentMethod } from "../lib/payment-config.js";
 import { prisma } from "../lib/prisma.js";
+import { popularityRanks } from "../lib/trail-popularity.js";
 import { publicRestrictionResponse } from "../lib/trail-restrictions.js";
 
 type TrailRecord = {
@@ -16,8 +17,9 @@ type TrailRecord = {
 const trailSelect = { id: true, slug: true, name: true, description: true, packagePrice: true, garbageFee: true, environmentalFee: true, entranceFeePerPerson: true } as const;
 
 // guidesOnDuty is false while no guide is on duty; new bookings are refused then.
+// popularityRank is null until the trail has enough bookings to be ranked.
 // earliestBookingDate is tomorrow in Manila (today with ALLOW_SAME_DAY_BOOKING in development).
-function trailResponse(trail: TrailRecord, onDuty: boolean) {
+function trailResponse(trail: TrailRecord, onDuty: boolean, ranks: Map<string, number>) {
   // The entrance fee depends on group size, so catalog amounts quote one hiker.
   const quote = pricingFor(trail, 1);
   return {
@@ -26,6 +28,7 @@ function trailResponse(trail: TrailRecord, onDuty: boolean) {
     name: trail.name,
     description: trail.description,
     guidesOnDuty: onDuty,
+    popularityRank: ranks.get(trail.id) ?? null,
     earliestBookingDate: earliestBookingDate(),
     package: { price: { amount: trail.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: GUIDE_COUNT },
     fees: { garbage: trail.garbageFee, environmental: trail.environmentalFee, entrancePerPerson: trail.entranceFeePerPerson },
@@ -40,11 +43,12 @@ export const trailsRouter = Router();
 
 trailsRouter.get("/", async (request, response) => {
   try {
-    const [trails, onDuty] = await Promise.all([
+    const [trails, onDuty, ranks] = await Promise.all([
       prisma.trail.findMany({ where: { isActive: true }, select: trailSelect, orderBy: { name: "asc" } }),
       guidesOnDuty(prisma),
+      popularityRanks(prisma),
     ]);
-    return response.status(200).json({ items: trails.map((trail) => trailResponse(trail, onDuty)) });
+    return response.status(200).json({ items: trails.map((trail) => trailResponse(trail, onDuty, ranks)) });
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Trail list failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve trails.");
@@ -55,7 +59,8 @@ trailsRouter.get("/:trailId", async (request, response) => {
   try {
     const trail = await prisma.trail.findFirst({ where: { id: request.params.trailId, isActive: true }, select: trailSelect });
     if (!trail) return fail(response, 404, "TRAIL_NOT_FOUND", "Trail was not found.");
-    return response.status(200).json(trailResponse(trail, await guidesOnDuty(prisma)));
+    const [onDuty, ranks] = await Promise.all([guidesOnDuty(prisma), popularityRanks(prisma)]);
+    return response.status(200).json(trailResponse(trail, onDuty, ranks));
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Trail lookup failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve trail.");
