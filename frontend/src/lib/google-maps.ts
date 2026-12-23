@@ -1,6 +1,6 @@
 // Loads the Google Maps JS API once for the whole app: the beta `maps3d`
-// library for the hiker trail preview, the flat (2D) map for the
-// coordinator's on-the-trail map, and Places for address suggestions. Only the parts of the API TrailSync uses are typed.
+// library for the hiker trail preview, and the flat (2D) map for the
+// coordinator's on-the-trail map. Only the parts of the API TrailSync uses are typed.
 
 export type LatLng = { lat: number; lng: number }
 export type LatLngAltitude = LatLng & { altitude?: number }
@@ -130,29 +130,6 @@ export type Maps2DLibrary = {
   Point: new (x: number, y: number) => unknown
 }
 
-// --- Places (address suggestions) ---
-
-type FormattableText = { text: string }
-
-export type PlacesLibrary = {
-  AutocompleteSuggestion: {
-    fetchAutocompleteSuggestions: (request: {
-      input: string
-      includedRegionCodes?: string[]
-      includedPrimaryTypes?: string[]
-    }) => Promise<{
-      suggestions: {
-        placePrediction?: {
-          placeId: string
-          text: FormattableText
-          mainText?: FormattableText | null
-          secondaryText?: FormattableText | null
-        } | null
-      }[]
-    }>
-  }
-}
-
 // --- Loader ---
 
 type GoogleMapsApi = {
@@ -213,11 +190,6 @@ function loadGoogleMapsApi(apiKey: string): Promise<GoogleMapsApi> {
 export async function loadMaps3d(apiKey: string): Promise<Maps3DLibrary> {
   const googleMaps = await loadGoogleMapsApi(apiKey)
   return (await googleMaps.maps.importLibrary('maps3d')) as Maps3DLibrary
-}
-
-export async function loadPlaces(apiKey: string): Promise<PlacesLibrary> {
-  const googleMaps = await loadGoogleMapsApi(apiKey)
-  return (await googleMaps.maps.importLibrary('places')) as PlacesLibrary
 }
 
 // The flat map, polylines and classic markers (core, maps and marker).

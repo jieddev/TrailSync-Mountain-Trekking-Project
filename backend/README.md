@@ -36,6 +36,16 @@ Render's free tier blocks SMTP), otherwise through SMTP when `SMTP_USER` is set
 (`SMTP_PASS` is a Gmail app password). `MAIL_FROM` is the sender. With neither,
 emails are only logged. See `docs/DEPLOYMENT.md`.
 
+## Address suggestions
+
+`POST /api/v1/places/search` suggests Philippine barangays, cities,
+municipalities and provinces (`src/lib/places.ts`). The list is
+`assets/psgc/areas.json`: the Philippine Standard Geographic Code (PSGC) of the
+Philippine Statistics Authority, 2025 Q2, taken from the MIT-licensed
+`@jobuntux/psgc` package. The PSA asks to be acknowledged as the source, so the
+web app names it under the suggestions. `src/scripts/build-psgc.ts` explains how
+to update the list.
+
 ## Weather
 
 `GET /api/v1/weather` serves advisory weather from OpenWeather

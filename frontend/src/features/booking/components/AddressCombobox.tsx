@@ -4,7 +4,6 @@ import {
   type AddressSuggestion,
   fetchAddressSuggestions,
   MIN_ADDRESS_QUERY_LENGTH,
-  preloadAddressSuggestions,
 } from '../../../lib/address-suggestions'
 
 const SEARCH_DELAY_MS = 300
@@ -19,7 +18,7 @@ type AddressComboboxProps = {
   value: string
 }
 
-// Address box with Google place suggestions. Typed text is always accepted;
+// Address box that suggests Philippine places. Typed text is always accepted;
 // without suggestions it is a plain text box.
 export default function AddressCombobox({
   error,
@@ -116,7 +115,6 @@ export default function AddressCombobox({
           name={name}
           onBlur={close}
           onChange={(event) => handleType(event.target.value)}
-          onFocus={preloadAddressSuggestions}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           role="combobox"
@@ -135,28 +133,22 @@ export default function AddressCombobox({
                   aria-selected={index === activeIndex}
                   className={`cursor-pointer px-4 py-2.5 text-sm hover:bg-[#f1f8f4] ${index === activeIndex ? 'bg-[#f1f8f4]' : ''}`}
                   id={optionId(index)}
-                  key={suggestion.id}
+                  key={suggestion.text}
                   onClick={() => select(suggestion)}
                   role="option"
                 >
                   <span className="font-semibold text-[#173a2e]">
-                    {suggestion.mainText}
+                    {suggestion.name}
                   </span>
-                  {suggestion.secondaryText && (
-                    <span className="text-[#52675e]">
-                      {' '}
-                      {suggestion.secondaryText}
-                    </span>
+                  {suggestion.within && (
+                    <span className="text-[#52675e]"> {suggestion.within}</span>
                   )}
                 </li>
               ))}
             </ul>
-            {/* Google requires this attribution inside the list, unaltered. */}
-            <p
-              className="border-t border-[#e7ece8] px-4 py-2 text-right font-[Roboto,sans-serif] text-xs font-normal tracking-normal whitespace-nowrap text-[#5e5e5e]"
-              translate="no"
-            >
-              Google Maps
+            {/* The PSA asks to be acknowledged as the source. */}
+            <p className="border-t border-[#e7ece8] px-4 py-2 text-xs text-[#52675e]">
+              Source: Philippine Statistics Authority (PSGC)
             </p>
           </div>
         )}

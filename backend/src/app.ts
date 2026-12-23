@@ -23,6 +23,7 @@ import { coordinatorTrailRestrictionsRouter } from "./routes/coordinator-trail-r
 import { emailVerificationsRouter } from "./routes/email-verifications.js";
 import { guideApplicationsRouter } from "./routes/guide-applications.js";
 import { guidesRouter } from "./routes/guides.js";
+import { placesRouter } from "./routes/places.js";
 import { trailsRouter } from "./routes/trails.js";
 import { weatherRouter } from "./routes/weather.js";
 import {
@@ -56,6 +57,7 @@ app.use("/api/v1/coordinator/summary", coordinatorSummaryRouter);
 app.use("/api/v1/coordinator/analytics", coordinatorAnalyticsRouter);
 app.use("/api/v1/guides", guidesRouter);
 app.use("/api/v1/weather", weatherRouter);
+app.use("/api/v1/places", placesRouter);
 app.use("/api/v1/email-verifications", emailVerificationsRouter);
 
 type RequestWithLogger = Request & {
