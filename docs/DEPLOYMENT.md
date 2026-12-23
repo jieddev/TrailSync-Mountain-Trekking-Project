@@ -58,7 +58,7 @@ Brevo may ask you to finish your profile before it sends. Mail from a free Gmail
    | Key | Value |
    |---|---|
    | `VITE_API_BASE_URL` | `https://trailsync-api.onrender.com`: the API's real URL, with no trailing slash. |
-   | `VITE_FIREBASE_*`, `VITE_GOOGLE_MAPS_API_KEY` | Same as in `frontend/.env`. |
+   | `VITE_FIREBASE_*`, `VITE_GOOGLE_MAPS_API_KEY` | Same as in `frontend/.env`. The Maps key also needs Places API (New) for address suggestions. |
 
 3. Click **Apply**. The first API build takes a few minutes.
 4. Open `https://<api>.onrender.com/health`. It should show `{"status":"ok"}`.
