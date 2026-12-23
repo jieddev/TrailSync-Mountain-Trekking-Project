@@ -48,10 +48,10 @@ describe('fetchAddressSuggestions', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('returns nothing when the request fails', async () => {
+  it('returns null, not an empty list, when the request fails', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('offline'))
-    expect(await fetchAddressSuggestions('Ormoc')).toEqual([])
+    expect(await fetchAddressSuggestions('Ormoc')).toBeNull()
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }))
-    expect(await fetchAddressSuggestions('Ormoc')).toEqual([])
+    expect(await fetchAddressSuggestions('Ormoc')).toBeNull()
   })
 })
