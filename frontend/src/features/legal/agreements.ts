@@ -1,7 +1,7 @@
 // Must match CURRENT_TERMS_VERSION and CURRENT_WAIVER_VERSION in
 // backend/src/lib/agreements.ts; the API rejects any other version. Bump both
 // whenever the text of that agreement changes.
-export const TERMS_VERSION = '2026-12-22'
+export const TERMS_VERSION = '2026-12-23'
 export const WAIVER_VERSION = '2026-12-22'
 
 export type AgreementId = 'terms' | 'privacy' | 'waiver'
@@ -86,6 +86,7 @@ export const agreements: Record<AgreementId, Agreement> = {
         heading: 'Who can see it',
         paragraphs: [
           'Tourism coordinators of [the Barangay Cabintan tourism office] and the guide assigned to your group. We do not sell your information or share it for advertising.',
+          'When you type an address on the booking form, the text is sent to Google to suggest matching places.',
           'We may share information with emergency responders or authorities when needed to protect life or safety, or when required by law.',
         ],
       },

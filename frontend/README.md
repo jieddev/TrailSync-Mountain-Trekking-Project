@@ -49,6 +49,14 @@ Cloud and must not be committed to the repository. See Google's
 [3D Maps getting started guide](https://developers.google.com/maps/documentation/javascript/3d/get-started)
 for the current Maps Platform setup details.
 
+### Address suggestions
+
+The address fields on the booking form suggest Philippine places from Google as
+the hiker types. They use the same `VITE_GOOGLE_MAPS_API_KEY`; also enable
+**Places API (New)** in the Google Cloud project and, if the key is limited to
+certain APIs, allow it there. Requests are billed after a monthly free
+allowance, so set a daily quota. Without a key the fields are plain text boxes.
+
 Available frontend checks:
 
 ```bash

@@ -15,6 +15,7 @@ import { useHikerProfile } from '../../home/hiker-profile'
 import DayWeatherCard from '../../weather/components/DayWeatherCard'
 import ForecastCards from '../../weather/components/ForecastCards'
 import { useWeather } from '../../weather/lib/use-weather'
+import AddressCombobox from '../components/AddressCombobox'
 import Alert from '../components/Alert'
 import InstapayPaymentPanel from '../components/InstapayPaymentPanel'
 import NoGuidesNotice from '../components/NoGuidesNotice'
@@ -372,15 +373,13 @@ export default function BookingFormPage() {
                 value={profile.fullName}
               />
             </div>
-            <AuthFormField
-              autoComplete="street-address"
+            <AddressCombobox
               error={errors.ownerAddress}
               id="ownerAddress"
               label="Address"
               name="ownerAddress"
-              onChange={(event) => setField('ownerAddress', event.target.value)}
-              placeholder="City, province"
-              type="text"
+              onChange={(address) => setField('ownerAddress', address)}
+              placeholder="Barangay, city, province"
               value={values.ownerAddress}
             />
           </fieldset>
@@ -440,16 +439,15 @@ export default function BookingFormPage() {
                       value={person.age}
                     />
                   </div>
-                  <AuthFormField
-                    autoComplete="off"
+                  <AddressCombobox
                     error={errors[`${prefix}.address`]}
                     id={`participant-${index}-address`}
                     label="Address"
                     name={`${prefix}.address`}
-                    onChange={(event) =>
-                      setParticipantField(index, 'address', event.target.value)
+                    onChange={(address) =>
+                      setParticipantField(index, 'address', address)
                     }
-                    type="text"
+                    placeholder="Barangay, city, province"
                     value={person.address}
                   />
                   <AuthFormField
