@@ -8,6 +8,7 @@ import {
   getCoordinatorBooking,
   type CoordinatorBooking,
 } from '../../../lib/coordinator-api'
+import AddressCombobox from '../../booking/components/AddressCombobox'
 import BookingRestrictionNotice from '../../booking/components/BookingRestrictionNotice'
 import PageHeader from '../../booking/components/PageHeader'
 import StatusCard from '../../booking/components/StatusCard'
@@ -48,6 +49,12 @@ const walkInLabels: Record<keyof WalkInValues, string> = {
 }
 const inputClass =
   'w-full rounded-lg border border-[#cfdcd4] bg-white px-3 py-2 text-sm text-[#173a2e] focus:border-[#008755] focus:outline-none focus:ring-2 focus:ring-[#008755]/25'
+const walkInAddressStyles = {
+  label: 'mb-1 block text-xs font-bold text-[#52675e]',
+  input: inputClass,
+  message: 'mt-1 text-xs',
+  error: 'font-semibold text-rose-700',
+}
 
 // Mirrors the API's check-in rules so mistakes show before submitting.
 function validate(presentCount: number, walkIns: WalkInValues[], max: number) {
@@ -347,6 +354,22 @@ export default function CheckInPage() {
               {(['name', 'age', 'address', 'email'] as const).map((field) => {
                 const id = `walk-in-${index}-${field}`
                 const error = errors[`walkIns.${index}.${field}`]
+                if (field === 'address') {
+                  return (
+                    <AddressCombobox
+                      error={error}
+                      id={id}
+                      key={field}
+                      label={walkInLabels.address}
+                      name={id}
+                      onChange={(address) =>
+                        updateWalkIn(index, 'address', address)
+                      }
+                      styles={walkInAddressStyles}
+                      value={person.address}
+                    />
+                  )
+                }
                 return (
                   <div key={field}>
                     <label

@@ -8,6 +8,14 @@ import {
 
 const SEARCH_DELAY_MS = 300
 
+const defaultStyles = {
+  label: 'mb-2 block text-sm font-bold text-[#173a2e]',
+  input:
+    'block w-full rounded-xl border border-[#c8d7cf] bg-white px-4 py-3 text-[#173a2e] outline-none transition placeholder:text-[#83958c] focus:border-[#008755] focus:ring-2 focus:ring-[#008755]/15',
+  message: 'min-h-5 pt-1 text-sm',
+  error: 'text-rose-600',
+}
+
 type AddressComboboxProps = {
   error?: string
   id: string
@@ -15,6 +23,8 @@ type AddressComboboxProps = {
   name: string
   onChange: (address: string) => void
   placeholder?: string
+  // Classes that match the box to the form it is in.
+  styles?: typeof defaultStyles
   value: string
 }
 
@@ -27,16 +37,23 @@ export default function AddressCombobox({
   name,
   onChange,
   placeholder,
+  styles = defaultStyles,
   value,
 }: AddressComboboxProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
+  const [hasNoMatch, setHasNoMatch] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const timer = useRef<number | undefined>(undefined)
   // Raised on every change so a late response to older text is ignored.
   const searchId = useRef(0)
   const isOpen = suggestions.length > 0
-  const errorId = `${id}-error`
+  const messageId = `${id}-message`
   const listId = `${id}-suggestions`
+  const hint = hasNoMatch
+    ? 'No matching place found. You can still type your full address.'
+    : value.trim().length < MIN_ADDRESS_QUERY_LENGTH
+      ? `Type at least ${MIN_ADDRESS_QUERY_LENGTH} letters, then choose your place.`
+      : ''
   const optionId = (index: number) => `${listId}-${index}`
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -45,6 +62,7 @@ export default function AddressCombobox({
     window.clearTimeout(timer.current)
     searchId.current += 1
     setSuggestions([])
+    setHasNoMatch(false)
     setActiveIndex(-1)
   }
 
@@ -61,7 +79,8 @@ export default function AddressCombobox({
     timer.current = window.setTimeout(async () => {
       const results = await fetchAddressSuggestions(address)
       if (currentSearch !== searchId.current) return
-      setSuggestions(results)
+      setSuggestions(results ?? [])
+      setHasNoMatch(results?.length === 0)
       setActiveIndex(-1)
     }, SEARCH_DELAY_MS)
   }
@@ -93,10 +112,7 @@ export default function AddressCombobox({
 
   return (
     <div>
-      <label
-        className="mb-2 block text-sm font-bold text-[#173a2e]"
-        htmlFor={id}
-      >
+      <label className={styles.label} htmlFor={id}>
         {label}
       </label>
       <div className="relative">
@@ -106,11 +122,11 @@ export default function AddressCombobox({
           }
           aria-autocomplete="list"
           aria-controls={isOpen ? listId : undefined}
-          aria-describedby={errorId}
+          aria-describedby={messageId}
           aria-expanded={isOpen}
           aria-invalid={Boolean(error)}
           autoComplete="off"
-          className="block w-full rounded-xl border border-[#c8d7cf] bg-white px-4 py-3 text-[#173a2e] outline-none transition placeholder:text-[#83958c] focus:border-[#008755] focus:ring-2 focus:ring-[#008755]/15"
+          className={styles.input}
           id={id}
           name={name}
           onBlur={close}
@@ -155,10 +171,10 @@ export default function AddressCombobox({
       </div>
       <p
         aria-live="polite"
-        className="min-h-5 pt-1 text-sm text-rose-600"
-        id={errorId}
+        className={`${styles.message} ${error ? styles.error : 'text-[#52675e]'}`}
+        id={messageId}
       >
-        {error}
+        {error || hint}
       </p>
     </div>
   )
