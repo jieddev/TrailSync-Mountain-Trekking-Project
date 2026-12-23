@@ -224,6 +224,18 @@ export function formatMoney({ amount, currency }: Money) {
   }).format(amount)
 }
 
+// "₱650 – ₱850": the total with fees, from one hiker to a full group. A single
+// amount when the total doesn't depend on group size.
+export function totalRangeLabel(trail: Trail) {
+  const { currency } = trail.package.price
+  const [lowest, highest] = [1, trail.package.maximumParticipants].map(
+    (groupSize) => bookingCosts(trail, groupSize).total,
+  )
+  const from = formatMoney({ amount: lowest, currency })
+  if (lowest === highest) return from
+  return `${from} – ${formatMoney({ amount: highest, currency })}`
+}
+
 export function formatSchedule(scheduledDate: string, scheduledTime: string) {
   const [year, month, day] = scheduledDate.split('-').map(Number)
   const [hours, minutes] = scheduledTime.split(':').map(Number)

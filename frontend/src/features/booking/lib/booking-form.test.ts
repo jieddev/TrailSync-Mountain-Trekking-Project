@@ -5,6 +5,7 @@ import {
   type BookingFormValues,
   fieldErrorsFromApi,
   formatMoney,
+  totalRangeLabel,
   manilaTodayIso,
   MAX_RECEIPT_BYTES,
   toCreateBookingInput,
@@ -12,6 +13,7 @@ import {
   validateReceipt,
   validateSchedule,
 } from './booking-form'
+import type { Trail } from '../../../lib/trails-api'
 import { WAIVER_VERSION } from '../../legal/agreements'
 
 const today = '2026-10-18'
@@ -284,6 +286,26 @@ describe('manilaTodayIso', () => {
   it('uses the Asia/Manila date whatever the browser timezone', () => {
     expect(manilaTodayIso(new Date('2026-10-20T15:59:00Z'))).toBe('2026-10-20')
     expect(manilaTodayIso(new Date('2026-10-20T16:00:00Z'))).toBe('2026-10-21')
+  })
+})
+
+describe('totalRangeLabel', () => {
+  const trailWithEntrance = (entrancePerPerson: number) =>
+    ({
+      package: {
+        price: { amount: 550, currency: 'PHP' },
+        maximumParticipants: 5,
+      },
+      fees: { garbage: 20, environmental: 30, entrancePerPerson },
+      paymentRequirement: { downpaymentPercent: 50 },
+    }) as Trail
+
+  it('shows the total from one hiker to a full group', () => {
+    expect(totalRangeLabel(trailWithEntrance(50))).toBe('₱650 – ₱850')
+  })
+
+  it('shows one amount when group size does not change the total', () => {
+    expect(totalRangeLabel(trailWithEntrance(0))).toBe('₱600')
   })
 })
 

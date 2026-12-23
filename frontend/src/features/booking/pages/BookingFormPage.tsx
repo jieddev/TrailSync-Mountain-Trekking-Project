@@ -30,6 +30,7 @@ import {
   fieldErrorsFromApi,
   formatDateRange,
   formatMoney,
+  totalRangeLabel,
   manilaTodayIso,
   MIN_PARTICIPANT_AGE,
   toCreateBookingInput,
@@ -305,8 +306,11 @@ export default function BookingFormPage() {
                   />
                   <span className="font-bold text-[#173a2e]">{trail.name}</span>
                   <span className="mt-1 text-sm text-[#52675e]">
-                    {formatMoney(trail.package.price)} package · up to{' '}
-                    {trail.package.maximumParticipants} people
+                    <span className="font-semibold text-[#173a2e]">
+                      {totalRangeLabel(trail)}
+                    </span>{' '}
+                    total with fees · up to {trail.package.maximumParticipants}{' '}
+                    people
                   </span>
                   {(closures[trail.id] ?? []).length > 0 && (
                     <span className="mt-2 self-start rounded-full bg-[#fdf3dc] px-2 py-0.5 text-xs font-bold text-[#7a5300]">
