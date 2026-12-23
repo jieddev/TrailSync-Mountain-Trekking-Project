@@ -64,7 +64,7 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Public `/home`: visitors browse without an account. Only the booking pages ask for a login, then return the hiker to the page they wanted.
 - [x] Responsive app shell, navigation, and booking entry point.
 - [x] Shows the TrailSync profile from `GET /api/v1/users/me`.
-- [x] Redesigned home: 3D Google Maps preview of each trail (provisional KML), a next-trek card, a weather card, and trail cards.
+- [x] Home page for visitors and hikers: two popular trails (most booked, or Mt. Malingatong and Sulfatara until enough bookings exist), a photo and details of every trail, a next-trek card, and a weather card. The 3D route map is on each trail's detail page.
 
 ## 4. Trails and booking ✅
 

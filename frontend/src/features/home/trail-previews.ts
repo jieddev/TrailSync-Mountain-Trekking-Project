@@ -12,6 +12,9 @@ export type TrailPreview = {
   name: string
   subtitle: string
   kmlUrl: string
+  // Both measured from the provisional route file, so show them as approximate.
+  distanceKm: number
+  highestPointM: number
   camera: TrailPreviewCamera
 }
 
@@ -23,6 +26,8 @@ export const SULFATARA_PREVIEW: TrailPreview = {
   name: 'Sulfatara',
   subtitle: 'Provisional working trail',
   kmlUrl: '/trails/sulfatara.kml',
+  distanceKm: 5,
+  highestPointM: 959,
   camera: {
     center: { lat: 11.0901, lng: 124.728, altitude: 0 },
     range: 5000,
@@ -39,6 +44,8 @@ export const MT_MALINGATONG_PREVIEW: TrailPreview = {
   name: 'Mt. Malingatong',
   subtitle: 'Provisional working trail, up to the view deck',
   kmlUrl: '/trails/mt-malingatong.kml',
+  distanceKm: 5.3,
+  highestPointM: 1069,
   camera: {
     center: { lat: 11.0903, lng: 124.7284, altitude: 0 },
     range: 5200,
@@ -55,6 +62,8 @@ export const ALTO_PEAK_PREVIEW: TrailPreview = {
   name: 'Alto Peak',
   subtitle: 'Provisional working trail, up to the highest recorded point',
   kmlUrl: '/trails/alto-peak.kml',
+  distanceKm: 8,
+  highestPointM: 1254,
   camera: {
     center: { lat: 11.0953, lng: 124.732, altitude: 0 },
     range: 7500,
@@ -69,6 +78,8 @@ export const LAKE_JANAGDAN_PREVIEW: TrailPreview = {
   name: 'Lake Janagdan',
   subtitle: 'Provisional working trail, up to the lake',
   kmlUrl: '/trails/lake-janagdan.kml',
+  distanceKm: 5,
+  highestPointM: 1068,
   camera: {
     center: { lat: 11.0897, lng: 124.7228, altitude: 0 },
     range: 5000,

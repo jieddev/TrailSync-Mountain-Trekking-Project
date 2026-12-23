@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { listTrails, type Trail } from '../../../lib/trails-api'
+import TrailFacts from '../../home/components/TrailFacts'
 import TrailPreviewMap from '../../home/components/TrailPreviewMap'
 import { TRAIL_PREVIEWS } from '../../home/trail-previews'
 import WeatherCard from '../../weather/components/WeatherCard'
@@ -107,6 +108,7 @@ function TrailDetails({ trail }: { trail: Trail }) {
                 Trail map
               </h2>
               <TrailPreviewMap preview={preview} />
+              <TrailFacts className="mt-4" preview={preview} />
               <p className="mt-3 text-sm text-[#52675e]">{preview.subtitle}</p>
             </section>
           )}
