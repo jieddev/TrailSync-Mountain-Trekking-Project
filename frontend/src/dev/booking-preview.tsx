@@ -42,6 +42,7 @@ function sampleTrail(slug: string, name: string, price: number): Trail {
     name,
     description: 'Sample trail for the preview.',
     guidesOnDuty: true,
+    popularityRank: null,
     earliestBookingDate: new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Manila',
     }).format(tomorrow),
