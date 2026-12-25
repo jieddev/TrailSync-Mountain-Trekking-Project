@@ -55,6 +55,13 @@ The address fields on the booking form suggest Philippine places as the
 hiker types, using the backend's `POST /api/v1/places/search`. No API key is
 needed. If the backend can't be reached, the fields are plain text boxes.
 
+### Booking form without login
+
+`npm run dev:booking` opens the booking form as a made-up hiker. Start the
+backend too, for the address suggestions. Firebase settings and a database are
+not needed: sample trails fill in. Bookings are not sent. The
+preview (`booking-preview.html`) is left out of the production build.
+
 Available frontend checks:
 
 ```bash
