@@ -5,6 +5,7 @@ import { useAuth } from '../../../app/AuthContext'
 import { listTreksOnTrail, type TrekOnTrail } from '../../../lib/live-treks-api'
 import PageHeader from '../../booking/components/PageHeader'
 import StatusCard from '../../booking/components/StatusCard'
+import { TRAIL_PREVIEWS } from '../../home/trail-previews'
 import TrailRoutesMap from '../components/TrailRoutesMap'
 import { formatClockTime } from '../lib/dispatch'
 import {
@@ -113,6 +114,13 @@ export default function OnTheTrailPage() {
                 <h3 className="text-xs font-bold uppercase tracking-wide text-[#70857b]">
                   {group.trail.name}
                 </h3>
+                {!TRAIL_PREVIEWS.some(
+                  (preview) => preview.id === group.trail.slug,
+                ) && (
+                  <p className="mt-1 text-xs text-[#70857b]">
+                    Not on the map: this trail has no route map yet.
+                  </p>
+                )}
                 <ul className="mt-2 grid gap-2">
                   {group.treks.map((trek) => (
                     <li key={trek.bookingId}>

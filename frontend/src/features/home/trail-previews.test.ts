@@ -29,7 +29,7 @@ const CABINTAN_JUMP_OFF = { lat: 11.080324, lng: 124.722855 }
 const LAKE_JANAGDAN = { lat: 11.0991, lng: 124.71734, altitude: 0 }
 
 describe('TRAIL_PREVIEWS', () => {
-  it('lists the active catalog trails by slug', () => {
+  it('lists the trails with a route file by slug', () => {
     expect(TRAIL_PREVIEWS.map((preview) => preview.id)).toEqual([
       'sulfatara',
       'mt-malingatong',

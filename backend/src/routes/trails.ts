@@ -3,7 +3,7 @@ import { earliestBookingDate } from "../lib/booking-window.js";
 import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail } from "../lib/http-errors.js";
 import { manilaToday } from "../lib/manila-date.js";
-import { CURRENCY, DOWNPAYMENT_PERCENT, GUIDE_COUNT, MAX_PARTICIPANTS, pricingFor } from "../lib/package-policy.js";
+import { CURRENCY, DOWNPAYMENT_PERCENT, MAX_PARTICIPANTS, pricingFor } from "../lib/package-policy.js";
 import { paymentMethod } from "../lib/payment-config.js";
 import { prisma } from "../lib/prisma.js";
 import { popularityRanks } from "../lib/trail-popularity.js";
@@ -11,10 +11,10 @@ import { publicRestrictionResponse } from "../lib/trail-restrictions.js";
 
 type TrailRecord = {
   id: string; slug: string; name: string; description: string | null;
-  packagePrice: number; garbageFee: number; environmentalFee: number; entranceFeePerPerson: number;
+  packagePrice: number; guideCount: number; garbageFee: number; environmentalFee: number; entranceFeePerPerson: number;
 };
 
-const trailSelect = { id: true, slug: true, name: true, description: true, packagePrice: true, garbageFee: true, environmentalFee: true, entranceFeePerPerson: true } as const;
+const trailSelect = { id: true, slug: true, name: true, description: true, packagePrice: true, guideCount: true, garbageFee: true, environmentalFee: true, entranceFeePerPerson: true } as const;
 
 // guidesOnDuty is false while no guide is on duty; new bookings are refused then.
 // popularityRank is null until the trail has enough bookings to be ranked.
@@ -30,7 +30,7 @@ function trailResponse(trail: TrailRecord, onDuty: boolean, ranks: Map<string, n
     guidesOnDuty: onDuty,
     popularityRank: ranks.get(trail.id) ?? null,
     earliestBookingDate: earliestBookingDate(),
-    package: { price: { amount: trail.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: GUIDE_COUNT },
+    package: { price: { amount: trail.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: trail.guideCount },
     fees: { garbage: trail.garbageFee, environmental: trail.environmentalFee, entrancePerPerson: trail.entranceFeePerPerson },
     paymentRequirement: {
       downpaymentPercent: DOWNPAYMENT_PERCENT, amount: quote.downpaymentAmount, currency: CURRENCY,

@@ -9,8 +9,8 @@ vi.mock("./lib/prisma.js", () => ({
 import { app } from "./app.js";
 import { prisma } from "./lib/prisma.js";
 
-const sulfatara = { id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, packagePrice: 550, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
-const mtMalingatong = { id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, packagePrice: 680, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
+const sulfatara = { id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, packagePrice: 550, guideCount: 1, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
+const mtMalingatong = { id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, packagePrice: 680, guideCount: 1, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -53,6 +53,12 @@ describe("Trail catalog", () => {
     const missing = await request(app).get("/api/v1/trails/unknown");
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe("TRAIL_NOT_FOUND");
+  });
+
+  it("gives each trail its own guide count", async () => {
+    vi.mocked(prisma.trail.findMany).mockResolvedValue([{ ...sulfatara, guideCount: 2 }, mtMalingatong] as never);
+    const response = await request(app).get("/api/v1/trails");
+    expect(response.body.items.map((item: { package: { guideCount: number } }) => item.package.guideCount)).toEqual([2, 1]);
   });
 
   it("gives the earliest date a trail can be booked, tomorrow in Manila", async () => {

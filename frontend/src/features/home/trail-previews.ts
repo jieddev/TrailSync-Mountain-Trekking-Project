@@ -41,7 +41,7 @@ export const SULFATARA_PREVIEW: TrailPreview = {
 // side trail (likely the view deck), not the summit.
 export const MT_MALINGATONG_PREVIEW: TrailPreview = {
   id: 'mt-malingatong',
-  name: 'Mt. Malingatong',
+  name: 'Mt. Malingatong View Deck',
   subtitle: 'Provisional working trail, up to the view deck',
   kmlUrl: '/trails/mt-malingatong.kml',
   distanceKm: 5.3,
@@ -89,6 +89,7 @@ export const LAKE_JANAGDAN_PREVIEW: TrailPreview = {
   },
 }
 
+// Only trails with a route file. The other catalog trails have none yet.
 export const TRAIL_PREVIEWS = [
   SULFATARA_PREVIEW,
   MT_MALINGATONG_PREVIEW,

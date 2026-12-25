@@ -9,6 +9,7 @@ import {
   type CoordinatorBooking,
 } from '../../../lib/coordinator-api'
 import AddressCombobox from '../../booking/components/AddressCombobox'
+import Alert from '../../booking/components/Alert'
 import BookingRestrictionNotice from '../../booking/components/BookingRestrictionNotice'
 import PageHeader from '../../booking/components/PageHeader'
 import StatusCard from '../../booking/components/StatusCard'
@@ -18,7 +19,11 @@ import {
   isOptionalEmail,
   manilaTodayIso,
 } from '../../booking/lib/booking-form'
-import { dispatchErrorMessage, type Notice } from '../lib/dispatch'
+import {
+  dispatchErrorMessage,
+  extraGuidesNote,
+  type Notice,
+} from '../lib/dispatch'
 import {
   backLinkClass,
   cardClass,
@@ -248,6 +253,8 @@ export default function CheckInPage() {
     }
   }
 
+  const guidesNote = extraGuidesNote(booking.package.guideCount)
+
   return (
     <>
       <Link className={backLinkClass} to={detailPath}>
@@ -263,6 +270,11 @@ export default function CheckInPage() {
       </div>
 
       <BookingRestrictionNotice audience="coordinator" booking={booking} />
+      {guidesNote && (
+        <Alert className="mb-6" tone="warning">
+          {guidesNote}
+        </Alert>
+      )}
 
       {notice && (
         <p

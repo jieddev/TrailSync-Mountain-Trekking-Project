@@ -125,7 +125,8 @@ describe('formatting', () => {
 
   it('keeps trail colours by position and falls back to grey', () => {
     expect(trailColor(0)).toBe('#2a78d6')
-    expect(trailColor(7)).toBe('#8a9a92')
+    expect(trailColor(7)).toBe('#b3261e')
+    expect(trailColor(8)).toBe('#8a9a92')
   })
 })
 

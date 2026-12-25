@@ -1,13 +1,13 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { CURRENCY, DOWNPAYMENT_PERCENT, GUIDE_COUNT, MAX_PARTICIPANTS, amountDueOnline, balanceDueOnSite, bookingTotal } from "./package-policy.js";
+import { CURRENCY, DOWNPAYMENT_PERCENT, MAX_PARTICIPANTS, amountDueOnline, balanceDueOnSite, bookingTotal } from "./package-policy.js";
 import { paymentMethod } from "./payment-config.js";
 import { restrictionsForBookings } from "./trail-restrictions.js";
 
 // Owner first, then additional participants, then walk-ins added at check-in.
 export const bookingInclude = {
   participants: { orderBy: [{ kind: "asc" }, { id: "asc" }] },
-  trail: { select: { id: true, name: true } },
+  trail: { select: { id: true, name: true, guideCount: true } },
   guide: { select: { id: true, user: { select: { fullName: true } } } },
   // Newest first, so the first receipt is the one awaiting review.
   paymentReceipts: { orderBy: { createdAt: "desc" } },
@@ -41,7 +41,7 @@ export function bookingResponse(booking: any) {
     completedAt: booking.completedAt ?? null,
     cancelledAt: booking.cancelledAt ?? null,
     trekNumber: booking.trekNumber ?? null,
-    package: { price: { amount: booking.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: GUIDE_COUNT },
+    package: { price: { amount: booking.packagePrice, currency: CURRENCY }, maximumParticipants: MAX_PARTICIPANTS, guideCount: booking.trail.guideCount },
     paymentRequirement: { downpaymentPercent: DOWNPAYMENT_PERCENT, amount: booking.downpaymentAmount, currency: CURRENCY },
     payment: paymentResponse(booking),
     createdAt: booking.createdAt,

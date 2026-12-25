@@ -33,7 +33,12 @@ const profile: CurrentUserProfile = {
   role: 'HIKER',
 }
 
-function sampleTrail(slug: string, name: string, price: number): Trail {
+function sampleTrail(
+  slug: string,
+  name: string,
+  price: number,
+  guideCount = 1,
+): Trail {
   const total = price + 100
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
   return {
@@ -49,7 +54,7 @@ function sampleTrail(slug: string, name: string, price: number): Trail {
     package: {
       price: { amount: price, currency: 'PHP' },
       maximumParticipants: 5,
-      guideCount: 1,
+      guideCount,
     },
     fees: { garbage: 20, environmental: 30, entrancePerPerson: 50 },
     paymentRequirement: {
@@ -68,7 +73,12 @@ function sampleTrail(slug: string, name: string, price: number): Trail {
 const sampleTrails = [
   sampleTrail('alto-peak', 'Alto Peak', 1000),
   sampleTrail('lake-janagdan', 'Lake Janagdan', 800),
-  sampleTrail('mt-malingatong', 'Mt. Malingatong', 680),
+  sampleTrail('mt-malingatong', 'Mt. Malingatong View Deck', 680),
+  sampleTrail('malingatong-summit', 'Malingatong Summit', 800),
+  sampleTrail('mt-aslum', 'Mt. Aslum', 800),
+  sampleTrail('mag-aso-falls', 'Mag-aso Falls', 1000, 2),
+  sampleTrail('alindahaw-falls', 'Alindahaw Falls', 800),
+  sampleTrail('kwaknit-falls', 'Kwaknit Falls', 800),
   sampleTrail('sulfatara', 'Sulfatara', 550),
 ]
 

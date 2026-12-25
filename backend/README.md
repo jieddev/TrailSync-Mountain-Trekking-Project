@@ -128,8 +128,12 @@ the trail's `packagePrice` and its 50% downpayment onto the booking, so later
 price changes do not affect existing bookings.
 
 The active catalog trails are Sulfatara (`trl_sulfatara`, ₱550), Mt. Malingatong
-(`trl_mt_malingatong`, ₱680), Lake Janagdan (`trl_lake_janagdan`, ₱800) and Alto
-Peak (`trl_alto_peak`, ₱1,000). Each adds ₱20 garbage, ₱30 environmental and ₱50
+View Deck (`trl_mt_malingatong`, ₱680), Malingatong Summit
+(`trl_malingatong_summit`, ₱800), Mt. Aslum (`trl_mt_aslum`, ₱800), Lake Janagdan
+(`trl_lake_janagdan`, ₱800), Alto Peak (`trl_alto_peak`, ₱1,000), Mag-aso Falls
+(`trl_mag_aso_falls`, ₱1,000), Alindahaw Falls (`trl_alindahaw_falls`, ₱800) and
+Kwaknit Falls (`trl_kwaknit_falls`, ₱800). `guideCount` is 2 for Mag-aso Falls and
+1 for the others; dispatch assigns only the first guide. Each trail adds ₱20 garbage, ₱30 environmental and ₱50
 entrance per participant, snapshotted on each booking.
 To retire a trail, set `isActive = false`; its bookings stay.
 There is no trail admin API. To add a trail, create a migration that inserts a

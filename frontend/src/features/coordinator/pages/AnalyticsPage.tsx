@@ -317,6 +317,8 @@ function VisitorsChart({ analytics }: { analytics: CoordinatorAnalytics }) {
           />
           <Tooltip contentStyle={tooltipStyle} cursor={cursorFill} />
           <Legend
+            // Names in dark text; the square beside each carries the colour.
+            formatter={(name) => <span className="text-[#173a2e]">{name}</span>}
             iconType="square"
             wrapperStyle={{ fontSize: 13, color: '#173a2e' }}
           />

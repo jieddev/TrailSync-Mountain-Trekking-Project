@@ -1,5 +1,6 @@
 import type { TrailClosure } from '../../../lib/trail-restrictions-api'
 import type { Trail } from '../../../lib/trails-api'
+import TrailPhoto from '../../booking/components/TrailPhoto'
 import { trailPhotoUrl } from '../../booking/lib/trail-photos'
 import { popularTrails } from '../lib/popular-trails'
 import TrailOffer from './TrailOffer'
@@ -27,17 +28,13 @@ export default function PopularTrails({
       </p>
       <ul className="mt-4 grid gap-4 md:grid-cols-2">
         {popular.map((trail) => {
-          const photoUrl = trailPhotoUrl(trail.slug)
           return (
             <li key={trail.id}>
               <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#d5e1da] bg-white">
-                {photoUrl && (
-                  <img
-                    alt={`${trail.name} trail`}
-                    className="aspect-video w-full object-cover"
-                    src={photoUrl}
-                  />
-                )}
+                <TrailPhoto
+                  photoUrl={trailPhotoUrl(trail.slug)}
+                  trail={trail}
+                />
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="font-serif text-xl font-bold tracking-[-0.03em] text-[#002d20]">
                     {trail.name}

@@ -1,10 +1,9 @@
-// Shared package rules for every supported trail. Only the package price varies per trail.
+// Shared package rules for every supported trail. The package price and guide count vary per trail.
 export const MAX_PARTICIPANTS = 5;
 // Everyone on a booking must be an adult: the person who books (and pays) and
 // each additional participant.
 export const MIN_BOOKING_OWNER_AGE = 18;
 export const MIN_PARTICIPANT_AGE = 18;
-export const GUIDE_COUNT = 1;
 export const DOWNPAYMENT_PERCENT = 50;
 export const CURRENCY = "PHP";
 

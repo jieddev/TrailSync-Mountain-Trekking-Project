@@ -51,3 +51,11 @@ export function formatClockTime(iso: string) {
     minute: '2-digit',
   }).format(new Date(iso))
 }
+
+// Dispatch assigns one guide per group. For packages with more, this reminds
+// the coordinator to arrange the others; null when one guide is enough.
+export function extraGuidesNote(guideCount: number) {
+  if (guideCount <= 1) return null
+  const others = guideCount - 1
+  return `This package includes ${guideCount} guides. The system assigns only the first; arrange ${others === 1 ? 'the other one' : `the other ${others}`} by hand.`
+}
