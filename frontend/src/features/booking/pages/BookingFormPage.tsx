@@ -22,6 +22,7 @@ import NoGuidesNotice from '../components/NoGuidesNotice'
 import ReceiptUploadField from '../components/ReceiptUploadField'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
+import TrailOverviewDetails from '../components/TrailOverviewDetails'
 import {
   amountDueOnline,
   bookingCosts,
@@ -38,6 +39,7 @@ import {
   validateBookingForm,
 } from '../lib/booking-form'
 import { closedPhrase, closureDuration } from '../lib/trail-closure'
+import { bookingPhotoUrl } from '../lib/trail-photos'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
 type TrailsState =
@@ -125,6 +127,7 @@ export default function BookingFormPage() {
   // Tomorrow in Manila, or today when the server allows same-day booking.
   const earliestDate = selectedTrail.earliestBookingDate
   const trailClosures = closures[selectedTrail.id] ?? []
+  const photoUrl = bookingPhotoUrl(selectedTrail.slug)
   const closureOnDate = values.scheduledDate
     ? closureOn(trailClosures, values.scheduledDate)
     : null
@@ -274,6 +277,15 @@ export default function BookingFormPage() {
             <legend className="px-1 text-sm font-bold text-[#173a2e]">
               Trail
             </legend>
+            {photoUrl && (
+              <img
+                alt={`${selectedTrail.name} trail`}
+                className="mt-2 mb-4 aspect-video w-full rounded-xl object-cover"
+                height={540}
+                src={photoUrl}
+                width={960}
+              />
+            )}
             <div className="mt-2 flex flex-col rounded-xl border border-[#008755] bg-[#f1f8f4] p-4">
               <span className="font-bold text-[#173a2e]">
                 {selectedTrail.name}
@@ -290,6 +302,7 @@ export default function BookingFormPage() {
                 </span>
               )}
             </div>
+            <TrailOverviewDetails trail={selectedTrail} />
             <p
               aria-live="polite"
               className="min-h-5 pt-1 text-sm text-rose-600"
