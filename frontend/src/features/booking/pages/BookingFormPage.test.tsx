@@ -31,6 +31,7 @@ const trail: Trail = {
   name: 'Sulfatara',
   description: null,
   guidesOnDuty: true,
+  popularityRank: null,
   earliestBookingDate: '2027-01-02',
   package: {
     price: { amount: 550, currency: 'PHP' },
