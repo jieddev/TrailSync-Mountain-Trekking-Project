@@ -1,7 +1,7 @@
 import { windKph, type DailyWeather } from '../../../lib/weather-api'
 
 export type DayDetail = {
-  name: string
+  name: 'Humidity' | 'Temperature' | 'Wind'
   value: string
   label: string
   sentence: string
@@ -14,7 +14,7 @@ function temperatureDetail(day: DailyWeather): DayDetail {
   const min = Math.round(day.minTemperatureC)
   const max = Math.round(day.maxTemperatureC)
   const detail = (label: string, sentence: string) => ({
-    name: 'Temperature',
+    name: 'Temperature' as const,
     value: `${min}–${max}°C`,
     label,
     sentence,
@@ -39,7 +39,7 @@ function temperatureDetail(day: DailyWeather): DayDetail {
 
 function humidityDetail(percent: number): DayDetail {
   const detail = (label: string, sentence: string) => ({
-    name: 'Humidity',
+    name: 'Humidity' as const,
     value: `${percent}%`,
     label,
     sentence,
@@ -60,7 +60,7 @@ function humidityDetail(percent: number): DayDetail {
 function windDetail(day: DailyWeather): DayDetail {
   const speed = windKph(day.maxWindGustMs ?? day.maxWindSpeedMs)
   const detail = (label: string, sentence: string) => ({
-    name: 'Wind',
+    name: 'Wind' as const,
     value: `Up to ${speed} km/h`,
     label,
     sentence,
