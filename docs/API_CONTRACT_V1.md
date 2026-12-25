@@ -850,6 +850,7 @@ Advisory weather from OpenWeather for one point all trails share: the Cabintan j
       "date": "2026-10-29",
       "minTemperatureC": 18.5,
       "maxTemperatureC": 26,
+      "humidityPercent": 88,
       "rainMm": 5.2,
       "rainChancePercent": 100,
       "maxWindSpeedMs": 1.5,
@@ -863,7 +864,7 @@ Advisory weather from OpenWeather for one point all trails share: the Cabintan j
 }
 ```
 
-- `daily` has about five Asia/Manila days from today, built from the 3-hourly forecast. Today and the last day only cover the hours still in the forecast. `rainMm` is the day's total; the other values are the day's extremes. `condition` is the day's most significant condition (thunderstorm, then rain, drizzle, snow, fog/haze, clouds, clear; between equals, the hour with more rain, then the higher code); `thunderstorm` is true if any forecast hour has one. Condition codes and `icon` are OpenWeather's.
+- `daily` has about five Asia/Manila days from today, built from the 3-hourly forecast. Today and the last day only cover the hours still in the forecast. `rainMm` is the day's total and `humidityPercent` the day's average; the other values are the day's extremes. `condition` is the day's most significant condition (thunderstorm, then rain, drizzle, snow, fog/haze, clouds, clear; between equals, the hour with more rain, then the higher code); `thunderstorm` is true if any forecast hour has one. Condition codes and `icon` are OpenWeather's.
 - Responses are cached for 10 minutes. If OpenWeather fails or takes more than 5 seconds, the last good weather (up to 6 hours old) is returned with `stale: true`, and OpenWeather is not asked again for a minute.
 
 Errors: `503 WEATHER_UNAVAILABLE` (no API key is configured, or OpenWeather failed with nothing cached), `500`.

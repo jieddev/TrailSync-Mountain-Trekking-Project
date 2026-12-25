@@ -23,6 +23,8 @@ export type DailyWeather = {
   date: string
   minTemperatureC: number
   maxTemperatureC: number
+  // The day's average. Missing if the server is older than this web app.
+  humidityPercent?: number
   rainMm: number
   rainChancePercent: number
   maxWindSpeedMs: number

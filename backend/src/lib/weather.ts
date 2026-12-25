@@ -33,6 +33,7 @@ export type DailyWeather = {
   date: string;
   minTemperatureC: number;
   maxTemperatureC: number;
+  humidityPercent: number;
   rainMm: number;
   rainChancePercent: number;
   maxWindSpeedMs: number;
@@ -68,7 +69,7 @@ type OwCurrent = {
 type OwForecastEntry = {
   dt: number;
   weather: OwCondition[];
-  main: { temp_min: number; temp_max: number };
+  main: { temp_min: number; temp_max: number; humidity: number };
   wind: { speed: number; gust?: number };
   pop?: number;
   rain?: { "3h"?: number };
@@ -140,6 +141,8 @@ export function dailyFrom(entries: OwForecastEntry[]): DailyWeather[] {
       date,
       minTemperatureC: round(Math.min(...slots.map((slot) => slot.main.temp_min))),
       maxTemperatureC: round(Math.max(...slots.map((slot) => slot.main.temp_max))),
+      // The average: humidity peaks near 100% most nights, so the extreme says little.
+      humidityPercent: Math.round(slots.reduce((total, slot) => total + slot.main.humidity, 0) / slots.length),
       rainMm: round(slots.reduce((total, slot) => total + (slot.rain?.["3h"] ?? 0), 0)),
       rainChancePercent: Math.round(Math.max(...slots.map((slot) => slot.pop ?? 0)) * 100),
       maxWindSpeedMs: round(Math.max(...slots.map((slot) => slot.wind.speed))),
