@@ -6,6 +6,7 @@ import {
 } from '../../../lib/weather-api'
 import { formatDateRange } from '../../booking/lib/booking-form'
 import type { WeatherState } from '../lib/use-weather'
+import DayWeatherDetails from './DayWeatherDetails'
 
 type DayWeatherCardProps = {
   state: WeatherState
@@ -103,6 +104,7 @@ export default function DayWeatherCard({
           <DayWeather date={date} state={state} />
         </section>
       )}
+      {day && date >= earliestDate && <DayWeatherDetails day={day} />}
     </div>
   )
 }

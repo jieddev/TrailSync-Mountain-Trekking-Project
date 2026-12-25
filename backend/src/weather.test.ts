@@ -21,7 +21,7 @@ const current = {
 const slot = (iso: string, overrides: Record<string, unknown> = {}) => ({
   dt: at(iso),
   weather: condition(800, "Clear"),
-  main: { temp_min: 20, temp_max: 24 },
+  main: { temp_min: 20, temp_max: 24, humidity: 80 },
   wind: { speed: 2 },
   pop: 0,
   ...overrides,
@@ -31,9 +31,9 @@ const forecast = {
     // Still the previous Manila day (07:00): dropped from the response.
     slot("2026-10-27T23:00:00Z"),
     // 2026-10-28 in Manila.
-    slot("2026-10-28T03:00:00Z", { main: { temp_min: 25, temp_max: 27.06 }, rain: { "3h": 1.2 }, pop: 0.4, weather: condition(500, "Rain", "light rain") }),
+    slot("2026-10-28T03:00:00Z", { main: { temp_min: 25, temp_max: 27.06, humidity: 71 }, rain: { "3h": 1.2 }, pop: 0.4, weather: condition(500, "Rain", "light rain") }),
     slot("2026-10-28T06:00:00Z", { rain: { "3h": 2.55 }, pop: 0.81, wind: { speed: 5.4, gust: 9.18 }, weather: condition(211, "Thunderstorm") }),
-    slot("2026-10-28T15:00:00Z", { main: { temp_min: 18.94, temp_max: 19 } }),
+    slot("2026-10-28T15:00:00Z", { main: { temp_min: 18.94, temp_max: 19, humidity: 96 } }),
     // 2026-10-29 in Manila starts at 16:00 UTC.
     slot("2026-10-28T18:00:00Z", { weather: condition(802, "Clouds", "scattered clouds") }),
   ],
@@ -80,12 +80,12 @@ describe("GET /api/v1/weather", () => {
       },
       daily: [
         {
-          date: "2026-10-28", minTemperatureC: 18.9, maxTemperatureC: 27.1, rainMm: 3.8, rainChancePercent: 81,
+          date: "2026-10-28", minTemperatureC: 18.9, maxTemperatureC: 27.1, humidityPercent: 82, rainMm: 3.8, rainChancePercent: 81,
           maxWindSpeedMs: 5.4, maxWindGustMs: 9.2, thunderstorm: true,
           condition: { code: 211, main: "Thunderstorm", description: "thunderstorm", icon: "10d" },
         },
         {
-          date: "2026-10-29", minTemperatureC: 20, maxTemperatureC: 24, rainMm: 0, rainChancePercent: 0,
+          date: "2026-10-29", minTemperatureC: 20, maxTemperatureC: 24, humidityPercent: 80, rainMm: 0, rainChancePercent: 0,
           maxWindSpeedMs: 2, maxWindGustMs: null, thunderstorm: false,
           condition: { code: 802, main: "Clouds", description: "scattered clouds", icon: "10d" },
         },
