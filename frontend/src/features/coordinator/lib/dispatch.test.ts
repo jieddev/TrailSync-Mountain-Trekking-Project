@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '../../../lib/api'
-import { dispatchErrorMessage, isStaleRefusal } from './dispatch'
+import {
+  dispatchErrorMessage,
+  extraGuidesNote,
+  isStaleRefusal,
+} from './dispatch'
 
 describe('dispatch error handling', () => {
   it('maps refusal codes to coordinator wording and falls back otherwise', () => {
@@ -30,5 +34,15 @@ describe('dispatch error handling', () => {
       false,
     )
     expect(isStaleRefusal(new ApiError('x', 500))).toBe(false)
+  })
+})
+
+describe('extraGuidesNote', () => {
+  it('reminds the coordinator only when a package has more than one guide', () => {
+    expect(extraGuidesNote(1)).toBeNull()
+    expect(extraGuidesNote(2)).toMatch(
+      /2 guides.*arrange the other one by hand/,
+    )
+    expect(extraGuidesNote(3)).toMatch(/arrange the other 2 by hand/)
   })
 })

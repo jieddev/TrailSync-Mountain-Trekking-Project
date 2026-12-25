@@ -35,6 +35,7 @@ import ConfirmAction from '../components/ConfirmAction'
 import TrekPhotos from '../components/TrekPhotos'
 import {
   dispatchErrorMessage,
+  extraGuidesNote,
   formatClockTime,
   isStaleRefusal,
   type Notice,
@@ -413,6 +414,11 @@ export default function CoordinatorBookingDetailPage() {
                 </dd>
               </div>
             </dl>
+            {booking.package.guideCount > 1 && (
+              <p className="mt-3 text-sm leading-6 font-semibold text-[#7a5300]">
+                {extraGuidesNote(booking.package.guideCount)}
+              </p>
+            )}
           </section>
 
           {!isPending && (

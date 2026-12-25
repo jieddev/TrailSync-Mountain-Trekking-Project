@@ -6,6 +6,7 @@ import { useProfile } from '../../../app/ProfileContext'
 import CoverPhoto from '../../../components/CoverPhoto'
 import { listTrails, type Trail } from '../../../lib/trails-api'
 import NoGuidesNotice from '../../booking/components/NoGuidesNotice'
+import TrailPhoto from '../../booking/components/TrailPhoto'
 import { trailPhotoUrl } from '../../booking/lib/trail-photos'
 import { useTrailClosures } from '../../booking/lib/use-trail-closures'
 import WeatherCard from '../../weather/components/WeatherCard'
@@ -14,6 +15,7 @@ import NextTrekCard from '../components/NextTrekCard'
 import PopularTrails from '../components/PopularTrails'
 import TrailFacts from '../components/TrailFacts'
 import TrailOffer from '../components/TrailOffer'
+import { exploreTrails } from '../lib/explore-trails'
 import { primaryLinkClass, secondaryLinkClass } from '../lib/ui'
 import { TRAIL_PREVIEWS } from '../trail-previews'
 
@@ -35,12 +37,13 @@ export default function HikerHomePage() {
   const profileState = useProfile()
   const profile = profileState.status === 'loaded' ? profileState.profile : null
   const weather = useWeather()
-  const [previewId, setPreviewId] = useState(TRAIL_PREVIEWS[0].id)
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const [trails, setTrails] = useState<Trail[]>([])
-  const preview =
-    TRAIL_PREVIEWS.find((trail) => trail.id === previewId) ?? TRAIL_PREVIEWS[0]
-  const trail = trails.find((item) => item.slug === preview.id)
-  const photoUrl = trailPhotoUrl(preview.id)
+  const choices = exploreTrails(trails)
+  const selected =
+    choices.find((choice) => choice.slug === selectedSlug) ?? choices[0]
+  const trail = trails.find((item) => item.slug === selected.slug)
+  const preview = TRAIL_PREVIEWS.find((item) => item.id === selected.slug)
   const closures = useTrailClosures(trails.map((item) => item.id))
   // Older accounts only have fullName, so fall back to its first word.
   const firstName =
@@ -102,7 +105,7 @@ export default function HikerHomePage() {
             aria-labelledby="explore-title"
             className="min-w-0 rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
           >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 grid gap-3">
               <h2
                 id="explore-title"
                 className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]"
@@ -111,15 +114,15 @@ export default function HikerHomePage() {
               </h2>
               <div
                 aria-label="Trail to preview"
-                className="flex max-w-full overflow-x-auto rounded-xl border border-[#d5e1da] bg-white p-1"
+                className="flex flex-wrap gap-1 rounded-xl border border-[#d5e1da] bg-white p-1"
                 role="group"
               >
-                {TRAIL_PREVIEWS.map((item) => (
+                {choices.map((item) => (
                   <button
-                    aria-pressed={item.id === preview.id}
-                    className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] ${item.id === preview.id ? 'bg-[#477a69] text-white' : 'text-[#52675e] hover:bg-[#f3f6f2]'}`}
-                    key={item.id}
-                    onClick={() => setPreviewId(item.id)}
+                    aria-pressed={item.slug === selected.slug}
+                    className={`shrink-0 cursor-pointer rounded-lg px-4 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755] ${item.slug === selected.slug ? 'bg-[#477a69] text-white' : 'text-[#52675e] hover:bg-[#f3f6f2]'}`}
+                    key={item.slug}
+                    onClick={() => setSelectedSlug(item.slug)}
                     type="button"
                   >
                     {item.name}
@@ -127,21 +130,19 @@ export default function HikerHomePage() {
                 ))}
               </div>
             </div>
-            {photoUrl && (
-              <img
-                alt={`${preview.name} trail`}
-                className="aspect-video w-full rounded-xl object-cover"
-                src={photoUrl}
-              />
-            )}
+            <TrailPhoto
+              className="rounded-xl"
+              photoUrl={trailPhotoUrl(selected.slug)}
+              trail={selected}
+            />
             <h3 className="mt-5 font-serif text-xl font-bold tracking-[-0.03em] text-[#002d20]">
-              {preview.name}
+              {selected.name}
             </h3>
             {trail ? (
               <TrailOffer closures={closures[trail.id] ?? []} trail={trail} />
             ) : (
               <>
-                <TrailFacts className="mt-4" preview={preview} />
+                {preview && <TrailFacts className="mt-4" preview={preview} />}
                 <Link className={`mt-4 ${secondaryLinkClass}`} to="/trails">
                   Browse trails
                 </Link>

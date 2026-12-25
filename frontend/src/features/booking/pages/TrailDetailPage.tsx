@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailClosureNotice from '../components/TrailClosureNotice'
 import TrailPackageDetails from '../components/TrailPackageDetails'
+import TrailPhoto from '../components/TrailPhoto'
 import { trailPhotoUrl } from '../lib/trail-photos'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
@@ -78,7 +79,6 @@ function TrailDetails({ trail }: { trail: Trail }) {
   const weather = useWeather()
   const closures = useTrailClosures([trail.id])[trail.id] ?? []
   const preview = TRAIL_PREVIEWS.find((item) => item.id === trail.slug)
-  const photoUrl = trailPhotoUrl(trail.slug)
 
   return (
     <>
@@ -89,14 +89,12 @@ function TrailDetails({ trail }: { trail: Trail }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid gap-6">
-          {photoUrl && (
-            <img
-              alt={`${trail.name} trail`}
-              className="aspect-video w-full rounded-2xl object-cover"
-              src={photoUrl}
-            />
-          )}
-          {preview && (
+          <TrailPhoto
+            className="rounded-2xl"
+            photoUrl={trailPhotoUrl(trail.slug)}
+            trail={trail}
+          />
+          {preview ? (
             <section
               aria-labelledby="trail-map-title"
               className="rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
@@ -111,6 +109,11 @@ function TrailDetails({ trail }: { trail: Trail }) {
               <TrailFacts className="mt-4" preview={preview} />
               <p className="mt-3 text-sm text-[#52675e]">{preview.subtitle}</p>
             </section>
+          ) : (
+            <StatusCard title="Trail map">
+              The route map isn’t available yet. The tourism office can tell you
+              more about this route.
+            </StatusCard>
           )}
         </div>
 

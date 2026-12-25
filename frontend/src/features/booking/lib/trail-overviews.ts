@@ -5,6 +5,9 @@ export type TrailOverview = {
   view: string
 }
 
+// Trails whose route has not been measured yet.
+const UNKNOWN_DISTANCE = 'To be confirmed by the tourism office.'
+
 // What hikers read about their trail while booking, keyed by catalog slug.
 // Distances are estimates until the routes are verified.
 const TRAIL_OVERVIEWS: Record<string, TrailOverview> = {
@@ -36,11 +39,51 @@ const TRAIL_OVERVIEWS: Record<string, TrailOverview> = {
   },
   'mt-malingatong': {
     introduction:
-      'A rugged, ridge-focused Cabintan trail (view deck around 1,075 MASL; summit about 1,205 MASL) built for experienced hikers comfortable with narrow traverses, loose rock, and exposure.',
+      'A rugged, ridge-focused Cabintan trail up to the view deck (around 1,075 MASL), built for experienced hikers comfortable with narrow traverses, loose rock, and exposure.',
     distance: 'About 7–12 km estimated round trip.',
     weather:
       'Breezy to strong ridge winds, cool mountain temperatures, and rapid visibility drops; wet rock and steep edges require extra caution after showers.',
-    view: 'Dramatic knife-edge ridges, neighboring peaks (including Mt. Aslom), and iconic framing of Alto Peak rising in the backdrop.',
+    view: 'Dramatic knife-edge ridges, neighboring peaks (including Mt. Aslum), and iconic framing of Alto Peak rising in the backdrop.',
+  },
+  'malingatong-summit': {
+    introduction:
+      'A higher-commitment climb past the Malingatong view deck to the upper summit (about 1,205 MASL), suited for trekkers who want to reach the summit marker rather than stop at the viewpoint.',
+    distance: 'Longer than the view deck trail. ' + UNKNOWN_DISTANCE,
+    weather:
+      'Cool upland air with stronger ridge gusts and morning mist; generally about 16°C–23°C, with slicker footing after rain.',
+    view: 'Narrow forested and rocky summit approaches, open ridgelines, and views toward Mt. Aslum and Alto Peak when the clouds lift.',
+  },
+  'mt-aslum': {
+    introduction:
+      'A neighboring peak in the Cabintan ridge lineup, ideal for hikers looking for an alternative summit to Malingatong and Alto Peak.',
+    distance: UNKNOWN_DISTANCE,
+    weather:
+      'Breezy upland conditions with cool temperatures and quick cloud build-up; the climb gets slicker after rain.',
+    view: 'Ridge-to-peak views across the Ormoc highland corridor and the neighboring Malingatong and Aminduen mountains.',
+  },
+  'mag-aso-falls': {
+    introduction:
+      'A waterfall trek through a shaded ravine, with a cooler basin atmosphere than the exposed ridges, managed through the local tourism check-in.',
+    distance: UNKNOWN_DISTANCE,
+    weather:
+      'Damp, cool gorge air with more mist near the falls and slippery rocks after showers.',
+    view: 'Plunging falls framed by lush Cabintan greenery and volcanic rock walls.',
+  },
+  'alindahaw-falls': {
+    introduction:
+      'A scenic waterfall route geared toward hikers looking for a dedicated falls stopover and moderate forest pacing.',
+    distance: UNKNOWN_DISTANCE,
+    weather:
+      'Mild to cool, humid upland air with spray near the falls and slick trail sections after rain.',
+    view: 'A tall, slender waterfall drop set against forested slopes and rocky basin edges.',
+  },
+  'kwaknit-falls': {
+    introduction:
+      'A quieter waterfall destination, well suited for shorter-to-moderate guided outings and eco-tourism trips.',
+    distance: UNKNOWN_DISTANCE,
+    weather:
+      'Cool, humid forest conditions with brisk mist near the plunge pool and muddy approaches during wet months.',
+    view: 'A secluded falls pocket with mossy boulders and a dense highland canopy.',
   },
 }
 

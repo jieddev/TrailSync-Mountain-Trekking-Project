@@ -26,8 +26,9 @@ npm run dev
 
 ### Google Maps 3D preview
 
-The public home page and each trail page include a Google Maps 3D preview for the
-provisional Sulfatara, Mt. Malingatong, Alto Peak and Lake Janagdan trails.
+The trail pages of Sulfatara, Mt. Malingatong View Deck, Alto Peak and Lake
+Janagdan include a Google Maps 3D preview of their provisional route. The other
+trails have no route file yet, so their pages say so.
 Their routes (`public/trails/<slug>.kml`) are
 sections of the Wikiloc track in
 `public/trails/alto-peak-via-lake-janagdan-and-malingatong.kml` starting at the

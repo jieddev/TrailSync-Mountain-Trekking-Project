@@ -148,6 +148,9 @@ model Trail {
   name         String
   description  String?
   packagePrice Int
+  // Guides included in the package. Dispatch assigns only the first; the
+  // coordinator arranges any others by hand.
+  guideCount   Int                @default(1)
   // Added to the package price. The entrance fee is charged per participant.
   garbageFee           Int        @default(0)
   environmentalFee     Int        @default(0)

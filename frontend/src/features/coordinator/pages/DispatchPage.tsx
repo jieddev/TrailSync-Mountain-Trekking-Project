@@ -17,6 +17,7 @@ import { formatSchedule } from '../../booking/lib/booking-form'
 import ConfirmAction from '../components/ConfirmAction'
 import {
   dispatchErrorMessage,
+  extraGuidesNote,
   formatClockTime,
   type Notice,
 } from '../lib/dispatch'
@@ -277,6 +278,7 @@ function BookingRow({
   detail?: string
   children: ReactNode
 }) {
+  const guidesNote = extraGuidesNote(booking.package.guideCount)
   return (
     <li className="flex flex-col gap-3 py-4 text-sm sm:flex-row sm:items-start sm:justify-between">
       <div>
@@ -292,6 +294,9 @@ function BookingRow({
           {booking.participantCount === 1 ? 'person' : 'people'}
         </p>
         {detail && <p className="mt-1 text-[#70857b]">{detail}</p>}
+        {guidesNote && (
+          <p className="mt-1 font-semibold text-[#7a5300]">{guidesNote}</p>
+        )}
         <TrailClosedTag booking={booking} />
       </div>
       <div className="sm:max-w-xs sm:text-right">{children}</div>

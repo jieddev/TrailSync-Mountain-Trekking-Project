@@ -64,13 +64,13 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Public `/home`: visitors browse without an account. Only the booking pages ask for a login, then return the hiker to the page they wanted.
 - [x] Responsive app shell, navigation, and booking entry point.
 - [x] Shows the TrailSync profile from `GET /api/v1/users/me`.
-- [x] Home page for visitors and hikers: two popular trails (most booked, or Mt. Malingatong and Sulfatara until enough bookings exist), a photo and details of every trail, a next-trek card, and a weather card. The 3D route map is on each trail's detail page.
+- [x] Home page for visitors and hikers: two popular trails (most booked, or Mt. Malingatong View Deck and Sulfatara until enough bookings exist), a photo and details of every trail, a next-trek card, and a weather card. The 3D route map is on the detail page of each trail that has a route file.
 
 ## 4. Trails and booking ✅
 
 **Backend: done**
 
-- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550), Mt. Malingatong (₱680), Lake Janagdan (₱800, reopened), and Alto Peak (₱1,000), each plus the same fees.
+- [x] Trail catalog: `trails` table, `GET /api/v1/trails`, `GET /api/v1/trails/:trailId`. Active trails: Sulfatara (₱550), Mt. Malingatong View Deck (₱680), Lake Janagdan (₱800, reopened), Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls (₱800), and Alto Peak and Mag-aso Falls (₱1,000; Mag-aso Falls has two guides), each plus the same fees.
 - [x] Bookings and participants; the owner counts toward the 5-person limit.
 - [x] Create requires a valid `trailId`; price and 50% downpayment are copied from the trail.
 - [x] Hiker list, detail, and reschedule (keeps trail, price, and downpayment credit).

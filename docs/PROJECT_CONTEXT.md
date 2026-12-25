@@ -19,7 +19,7 @@ The system aims to improve how trekking activities are managed by replacing manu
 - Digital certificates
 - Tourism analytics
 
-TrailSync is a **multi-trail** system. Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the trails in the approved catalog (Lake Janagdan was retired on 2026-10-17 and reopened on 2026-12-20). Additional approved trails are added through a controlled development change (a database migration with the trail's verified information); do not add unverified trails to the catalog.
+TrailSync is a **multi-trail** system. Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the trails in the approved catalog (Lake Janagdan was retired on 2026-10-17 and reopened on 2026-12-20; Malingatong Summit, Mt. Aslum and the three falls were added on 2026-12-25, when Mt. Malingatong was renamed to say it ends at the view deck). The distances and routes of the trails added on 2026-12-25 are not measured yet. Additional approved trails are added through a controlled development change (a database migration with the trail's verified information); do not add unverified trails to the catalog.
 
 Hikers select exactly one trail from the backend approved catalog when creating a booking. A booking retains that trail association when viewed or rescheduled unless a future approved workflow explicitly changes it. TrailSync does not allow hikers to create arbitrary trails. Adding a trail is a deliberate development/configuration change that includes an approved catalog entry and that trail's verified information and map/route data; it must not require redesigning booking around a particular trail.
 
@@ -232,7 +232,7 @@ These are current project decisions and should not be changed casually.
 
 ## 5.1 One Booking = One Group / Package
 
-Each booking represents one trekking package/group with one guide and up to five participants total, including the booking owner. The package price belongs to the selected trail. For Sulfatara, the price is **₱550**; for Mt. Malingatong, **₱680**; for Lake Janagdan, **₱800**; for Alto Peak, **₱1,000**. Participants one through five pay the full package price for their selected trail. One-person bookings are valid.
+Each booking represents one trekking package/group with one guide (two for Mag-aso Falls) and up to five participants total, including the booking owner. The package price belongs to the selected trail. For Sulfatara, the price is **₱550**; for Mt. Malingatong View Deck, **₱680**; for Lake Janagdan, Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls, **₱800**; for Alto Peak and Mag-aso Falls, **₱1,000**. Participants one through five pay the full package price for their selected trail. One-person bookings are valid.
 
 The booking owner is also a participant and counts toward the five-guest limit: one owner plus up to four additional participants. The owner must be associated with the booking and represented among its participants, not counted in addition to the five-person limit.
 
@@ -481,7 +481,7 @@ The system is expected to support:
 
 Checkpoint data must be associated with its trail; each supported trail may have its own verified checkpoint and route data.
 
-The exact checkpoint locations and other authoritative geographic data for Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan remain **TBD** until collected and verified.
+The exact checkpoint locations and other authoritative geographic data for Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls remain **TBD** until collected and verified.
 
 Do not invent:
 
@@ -492,7 +492,7 @@ Do not invent:
 
 Actual geographic data should come from an appropriate legitimate source or field collection process.
 
-Once collected and verified, each trail's geographic information (Sulfatara, Mt. Malingatong, Alto Peak, Lake Janagdan) belongs to that trail. Other trails require their own verified data.
+Once collected and verified, each trail's geographic information (Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, Kwaknit Falls) belongs to that trail. Other trails require their own verified data.
 
 ---
 
@@ -509,7 +509,7 @@ Potential uses include:
 
 Geofencing and safety data must be associated with the relevant trail. Trail-specific boundaries and rules remain unresolved until confirmed.
 
-Actual geographic boundaries and hazard coordinates for Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently **TBD** until reliable trail data is obtained.
+Actual geographic boundaries and hazard coordinates for Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently **TBD** until reliable trail data is obtained.
 
 Do not create fake coordinates for demonstration and then treat them as real production data.
 
@@ -624,15 +624,15 @@ Check-in: physical tourism/operations office
 Guide selection by tourist: not allowed
 Guide assignment: automatic after check-in, based on guide availability
 
-Package rules for every supported trail: one booking/package, one guide, up to 5 participants including the booking owner, 50% downpayment
+Package rules for every supported trail: one booking/package, one guide (two for Mag-aso Falls: the system assigns the first and the coordinator arranges the second by hand), up to 5 participants including the booking owner, 50% downpayment
 Sulfatara package price: ₱550
 Sulfatara fees: ₱20 garbage + ₱30 environmental + ₱50 entrance per participant
 Sulfatara total: ₱650 for one participant, ₱850 for five
 Sulfatara downpayment: 50% of the total (₱325 for one participant, ₱425 for five)
-Mt. Malingatong package price: ₱680
-Mt. Malingatong fees: ₱20 garbage + ₱30 environmental + ₱50 entrance per participant
-Mt. Malingatong total: ₱780 for one participant, ₱980 for five
-Mt. Malingatong downpayment: 50% of the total (₱390 for one participant, ₱490 for five)
+Mt. Malingatong View Deck package price: ₱680
+Mt. Malingatong View Deck fees: ₱20 garbage + ₱30 environmental + ₱50 entrance per participant
+Mt. Malingatong View Deck total: ₱780 for one participant, ₱980 for five
+Mt. Malingatong View Deck downpayment: 50% of the total (₱390 for one participant, ₱490 for five)
 Lake Janagdan package price: ₱800
 Lake Janagdan fees: ₱20 garbage + ₱30 environmental + ₱50 entrance per participant
 Lake Janagdan total: ₱900 for one participant, ₱1,100 for five
@@ -641,6 +641,8 @@ Alto Peak package price: ₱1,000
 Alto Peak fees: ₱20 garbage + ₱30 environmental + ₱50 entrance per participant
 Alto Peak total: ₱1,100 for one participant, ₱1,300 for five
 Alto Peak downpayment: 50% of the total (₱550 for one participant, ₱650 for five)
+Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls: same price, fees and downpayment as Lake Janagdan
+Mag-aso Falls: same price, fees and downpayment as Alto Peak, with two guides
 For every supported trail, participants 1 through 5 pay that trail’s full package price
 ```
 
@@ -650,7 +652,7 @@ The booking owner provides their own information and may list other participants
 
 Groups exceeding five require additional package/guide arrangements. Exact grouping for 6–10 or larger groups, whether each additional group is capped at five, whether each package requires a guide, independent payment, multiple-package pricing, and database representation are **TBD**. Differences between booked guests and actual arrivals at check-in follow the rules in §5.2: booked 5/arrived 3 marks absentees, booked 3/arrived 5 adds walk-ins, and booked 3/arrived 7 checks in at most 5. The arrangement for the extra people remains **TBD**.
 
-Every supported trail requires a 50% downpayment calculated from that selected trail’s package price. Every trail adds fees to its package price (₱550 for Sulfatara, ₱680 for Mt. Malingatong, ₱800 for Lake Janagdan, ₱1,000 for Alto Peak): ₱20 garbage, ₱30 environmental, and ₱50 entrance per participant. The downpayment is 50% of that total. When booking, the hiker chooses to pay either the 50% downpayment or the full package price by InstaPay (QR code only; no account name or number is shown) and must upload a screenshot of the InstaPay receipt. With the downpayment option, the remaining balance is paid in cash at check-in, where the coordinator records it. A coordinator views the screenshot and either accepts it (confirming the booking) or rejects it with a reason; the hiker then uploads a new screenshot. There is no payment gateway and TrailSync never handles money: it only shows the QR (`frontend/public/payments/instapay-qr.png`). The reference number is optional; the coordinator checks the receipt against the receiving account's history and is warned when the same reference number appears on another booking. The hiker is emailed when the receipt is accepted or rejected. Payment deadline and an automated payment provider remain **TBD**; refunds are not given (see cancellation below).
+Every supported trail requires a 50% downpayment calculated from that selected trail’s package price. Every trail adds fees to its package price (₱550 for Sulfatara, ₱680 for Mt. Malingatong View Deck, ₱800 for Lake Janagdan, Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls, ₱1,000 for Alto Peak and Mag-aso Falls): ₱20 garbage, ₱30 environmental, and ₱50 entrance per participant. The downpayment is 50% of that total. When booking, the hiker chooses to pay either the 50% downpayment or the full package price by InstaPay (QR code only; no account name or number is shown) and must upload a screenshot of the InstaPay receipt. With the downpayment option, the remaining balance is paid in cash at check-in, where the coordinator records it. A coordinator views the screenshot and either accepts it (confirming the booking) or rejects it with a reason; the hiker then uploads a new screenshot. There is no payment gateway and TrailSync never handles money: it only shows the QR (`frontend/public/payments/instapay-qr.png`). The reference number is optional; the coordinator checks the receipt against the receiving account's history and is warned when the same reference number appears on another booking. The hiker is emailed when the receipt is accepted or rejected. Payment deadline and an automated payment provider remain **TBD**; refunds are not given (see cancellation below).
 
 Daily booking/visitor capacity is determined operationally by the Tourism Officer and is also constrained by available guide capacity. No fixed numeric capacity is confirmed. The formal capacity rule and the relationship between visitor capacity, group/package capacity, and guide availability are **TBD**.
 
@@ -1219,7 +1221,7 @@ Audit Logs
 
 This is a **conceptual model**, not a finalized database schema.
 
-TrailSync is a multi-trail system; Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the catalog trails. Additional approved trails are added through controlled development changes. Represent each trail as a first-class resource with a stable identifier and associate bookings and trail-specific records (maps, routes, checkpoints, geofences, and other verified geographic data) with the correct trail. Hikers select from the approved catalog; adding a trail is a controlled project change.
+TrailSync is a multi-trail system; Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the catalog trails. Additional approved trails are added through controlled development changes. Represent each trail as a first-class resource with a stable identifier and associate bookings and trail-specific records (maps, routes, checkpoints, geofences, and other verified geographic data) with the correct trail. Hikers select from the approved catalog; adding a trail is a controlled project change.
 
 Do not create every table immediately.
 
@@ -1602,7 +1604,7 @@ A frontend developer may propose an API design, but it should be treated as a pr
 
 The following should be treated as **TBD** rather than assumptions:
 
-- Verified map/route and geographic data for each supported trail, including Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan
+- Verified map/route and geographic data for each supported trail, including Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls
 - Exact formal daily capacity rule and its relationship to visitor, group/package, and guide capacity
 - Exact grouping and additional-package rules for groups exceeding the standard five-guest package
 - Exact additional-package pricing and whether each additional package requires another guide
@@ -1633,7 +1635,7 @@ The Booking Foundation already persists bookings/participants and supports authe
 
 The following are currently **confirmed**:
 
-- TrailSync is a multi-trail system; Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the catalog trails.
+- TrailSync is a multi-trail system; Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the catalog trails.
 - Additional approved trails may be added later through controlled development/configuration changes.
 - Hikers select exactly one supported trail per booking; arbitrary user-created trails are not allowed.
 - Adding a trail is a controlled development/configuration change with its approved catalog entry and trail-specific information/map data.
@@ -1643,8 +1645,8 @@ The following are currently **confirmed**:
 - Rescheduling retains the same booking, participants, selected trail, and downpayment credit. Detailed limits, notice period, and capacity eligibility remain TBD. A hiker who paid the 50% downpayment may cancel until check-in (the booking becomes `CANCELLED`); the downpayment is not refunded. A booking paid in full cannot be cancelled and is not refunded; it can be rescheduled instead.
 - Physical check-in, coordinator review, and guide assignment are common workflow concepts; per-trail operating differences need confirmation.
 - One booking represents one trekking group/package in the existing contract.
-- Every supported trail has one guide per package and a five-participant maximum including the owner. Participants one through five pay the selected trail’s full package price.
-- Sulfatara costs ₱550, Mt. Malingatong ₱680, Lake Janagdan ₱800, and Alto Peak ₱1,000, each plus ₱20 garbage, ₱30 environmental, and ₱50 entrance per participant, with a 50% downpayment on the total. Other trail prices are set when those trails are approved. Larger-group rules remain TBD.
+- Every supported trail has one guide per package (two for Mag-aso Falls) and a five-participant maximum including the owner. Participants one through five pay the selected trail’s full package price.
+- Sulfatara costs ₱550, Mt. Malingatong View Deck ₱680, Lake Janagdan, Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls ₱800, and Alto Peak and Mag-aso Falls ₱1,000, each plus ₱20 garbage, ₱30 environmental, and ₱50 entrance per participant, with a 50% downpayment on the total. Other trail prices are set when those trails are approved. Larger-group rules remain TBD.
 - Guide assignment occurs at physical check-in from the FIFO queue of `AVAILABLE` guides (§5.2–5.3). Hikers do not choose guides under the established flow.
 - Groups are not tracked on the trail (§7); the coordinator sees which groups are out and when they started, and the guide's trek photos after completion.
 
@@ -1663,7 +1665,7 @@ Instead:
 AI coding agents working on TrailSync must not assume:
 
 
-- That any trail besides Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan is approved until it is added to the catalog with verified data.
+- That any trail besides Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls is approved until it is added to the catalog with verified data.
 - That hikers may create arbitrary trails.
 - That trail-specific geographic or operating data is interchangeable across trails.
 - A specific trail capacity.
@@ -1722,7 +1724,7 @@ Use confirmed requirements and documented decisions.
 
 ## Respect Trail Selection
 
-TrailSync supports multiple trails through the backend catalog; Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the catalog trails. Hikers select one available catalog trail per booking; associate trail-specific data with its trail. Do not invent catalog entries or trail facts.
+TrailSync supports multiple trails through the backend catalog; Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the catalog trails. Hikers select one available catalog trail per booking; associate trail-specific data with its trail. Do not invent catalog entries or trail facts.
 
 ## Verify
 
@@ -1934,7 +1936,7 @@ Current architectural direction:
 
 The architecture is intentionally a **modular monolith**, not microservices.
 
-TrailSync is a multi-trail system. Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the trails in the approved catalog; additional approved trails are added through a controlled development change (a database migration with verified trail data).
+TrailSync is a multi-trail system. Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the trails in the approved catalog; additional approved trails are added through a controlled development change (a database migration with verified trail data).
 
 ---
 
@@ -1992,7 +1994,7 @@ TrailSync requires trail-specific verified geographic information. Do not invent
 - Route paths
 - Elevation data
 
-Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently supported, and other approved trails require their own verified data. Mock data may be used only when clearly identified as mock/test data and not represented as real trail information.
+Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently supported, and other approved trails require their own verified data. Mock data may be used only when clearly identified as mock/test data and not represented as real trail information.
 
 ---
 
@@ -2010,7 +2012,7 @@ Do not invent:
 
 when the actual rule has not been confirmed.
 
-The confirmed shared package rules are one guide, up to five participants including the owner, and a 50% downpayment. Participants one through five pay the full price for their selected trail. Sulfatara costs ₱550, Mt. Malingatong ₱680, Lake Janagdan ₱800, and Alto Peak ₱1,000, each plus fees (₱20 garbage, ₱30 environmental, ₱50 entrance per participant), with a 50% downpayment on the total; other approved trails may have different prices.
+The confirmed shared package rules are one guide (two for Mag-aso Falls), up to five participants including the owner, and a 50% downpayment. Participants one through five pay the full price for their selected trail. Sulfatara costs ₱550, Mt. Malingatong View Deck ₱680, Lake Janagdan, Malingatong Summit, Mt. Aslum, Alindahaw Falls and Kwaknit Falls ₱800, and Alto Peak and Mag-aso Falls ₱1,000, each plus fees (₱20 garbage, ₱30 environmental, ₱50 entrance per participant), with a 50% downpayment on the total; other approved trails may have different prices.
 
 If a rule is not confirmed, use:
 
@@ -2054,7 +2056,7 @@ Incorrect:
 
 Correct:
 
-> TrailSync supports multiple trails; Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the catalog trails, and additional approved trails are added through controlled development changes.
+> TrailSync supports multiple trails; Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the catalog trails, and additional approved trails are added through controlled development changes.
 
 Incorrect:
 
@@ -2070,7 +2072,7 @@ Incorrect:
 
 Correct:
 
-> Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are the currently supported trails, and each booking selects one trail from the approved catalog.
+> Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are the currently supported trails, and each booking selects one trail from the approved catalog.
 
 Incorrect:
 
@@ -2176,7 +2178,7 @@ CERTIFICATE
 ANALYTICS
 ```
 
-TrailSync is a multi-trail system. Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan are currently the trails in the approved catalog; additional approved trails are added through a controlled development change (a database migration with verified trail data). Each booking selects exactly one catalog trail.
+TrailSync is a multi-trail system. Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls are currently the trails in the approved catalog; additional approved trails are added through a controlled development change (a database migration with verified trail data). Each booking selects exactly one catalog trail.
 
 Every major feature should support this operational flow or provide a clear supporting capability.
 
@@ -2229,7 +2231,7 @@ Do not cross architectural boundaries without agreement.
 
 Do not claim capabilities the system does not actually provide.
 
-Keep Sulfatara, Mt. Malingatong, Alto Peak, and Lake Janagdan as the current catalog trails. Additional trails require an approved controlled change. Shared package rules apply across trails, while price belongs to each trail. Do not invent trail facts.
+Keep Sulfatara, Mt. Malingatong View Deck, Malingatong Summit, Mt. Aslum, Alto Peak, Lake Janagdan, Mag-aso Falls, Alindahaw Falls, and Kwaknit Falls as the current catalog trails. Additional trails require an approved controlled change. Shared package rules apply across trails, while price belongs to each trail. Do not invent trail facts.
 
 Implement incrementally.
 

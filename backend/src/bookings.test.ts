@@ -50,7 +50,7 @@ const postBooking = (body: Record<string, unknown>, { receipt = PNG, filename = 
 const transaction = vi.mocked(prisma.$transaction);
 const owner = { id: "owner-1", fullName: "Hiker One", email: "hiker@example.com", age: 28, role: "HIKER" };
 const booking = (overrides: Record<string, unknown> = {}) => ({
-  id: "booking-1", trailId: "trl_sulfatara", trail: { id: "trl_sulfatara", name: "Sulfatara" }, scheduledDate: "2026-11-20", scheduledTime: "08:00",
+  id: "booking-1", trailId: "trl_sulfatara", trail: { id: "trl_sulfatara", name: "Sulfatara", guideCount: 1 }, scheduledDate: "2026-11-20", scheduledTime: "08:00",
   packagePrice: 550, downpaymentAmount: 275, status: "PENDING_CONFIRMATION", downpaymentStatus: "PENDING_VERIFICATION",
   createdAt: new Date("2026-10-07T00:00:00Z"), updatedAt: new Date("2026-10-07T00:00:00Z"),
   participants: [{ id: "participant-owner", kind: "BOOKING_OWNER", name: "Hiker One", age: 28, address: "Ormoc" }], ...overrides,
@@ -211,11 +211,11 @@ describe("Booking Foundation", () => {
 
   it("snapshots the selected trail's price and downpayment", async () => {
     trailLookup.mockResolvedValue({ id: "trl_other", packagePrice: 1200, garbageFee: 0, environmentalFee: 0, entranceFeePerPerson: 0 } as never);
-    tx.booking.create.mockResolvedValue(booking({ trailId: "trl_other", trail: { id: "trl_other", name: "Other Trail" }, packagePrice: 1200, downpaymentAmount: 600 }) as never);
+    tx.booking.create.mockResolvedValue(booking({ trailId: "trl_other", trail: { id: "trl_other", name: "Other Trail", guideCount: 2 }, packagePrice: 1200, downpaymentAmount: 600 }) as never);
     const response = await postBooking({ ...createBody(), trailId: "trl_other", price: 1 });
     expect(response.status).toBe(201);
     expect(tx.booking.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ trailId: "trl_other", packagePrice: 1200, downpaymentAmount: 600 }) }));
-    expect(response.body).toMatchObject({ trail: { id: "trl_other", name: "Other Trail" }, package: { price: { amount: 1200 } }, paymentRequirement: { amount: 600 } });
+    expect(response.body).toMatchObject({ trail: { id: "trl_other", name: "Other Trail" }, package: { price: { amount: 1200 }, guideCount: 2 }, paymentRequirement: { amount: 600 } });
   });
 
   it("lists and retrieves only bookings owned by the verified profile", async () => {

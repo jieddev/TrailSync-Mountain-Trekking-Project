@@ -196,7 +196,7 @@ Errors: `401 UNAUTHORIZED`, `403 ACCOUNT_DEACTIVATED` (a coordinator deactivated
 
 ## 3. Trails
 
-TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`), Mt. Malingatong (`trl_mt_malingatong`), Lake Janagdan (`trl_lake_janagdan`), and Alto Peak (`trl_alto_peak`). Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
+TrailSync is a multi-trail system. Trails are catalog rows with stable IDs; the active trails are Sulfatara (`trl_sulfatara`), Mt. Malingatong View Deck (`trl_mt_malingatong`), Malingatong Summit (`trl_malingatong_summit`), Mt. Aslum (`trl_mt_aslum`), Lake Janagdan (`trl_lake_janagdan`), Alto Peak (`trl_alto_peak`), Mag-aso Falls (`trl_mag_aso_falls`), Alindahaw Falls (`trl_alindahaw_falls`), and Kwaknit Falls (`trl_kwaknit_falls`). Trails are added or retired by database migration (see `backend/README.md`); there are no create/update endpoints.
 
 ### `GET /api/v1/trails`
 
@@ -208,7 +208,7 @@ Lists active trails, ordered by name. **Auth:** none.
     {
       "id": "trl_mt_malingatong",
       "slug": "mt-malingatong",
-      "name": "Mt. Malingatong",
+      "name": "Mt. Malingatong View Deck",
       "description": null,
       "guidesOnDuty": true,
       "popularityRank": null,
@@ -235,9 +235,11 @@ Lists active trails, ordered by name. **Auth:** none.
 
 `paymentRequirement.amount` is the 50% downpayment and `fullAmount` the full package price; the hiker pays one of them by InstaPay when booking (§4). `method.qrImagePath` is the InstaPay QR image, served by the web app (`frontend/public`; override with `INSTAPAY_QR_IMAGE_PATH`). No account name or number is returned. There is no payment gateway and TrailSync never handles money: hikers pay in their own bank or e-wallet app, and a coordinator checks the receipt.
 
+`package.guideCount` is how many guides the trail's package includes (2 for Mag-aso Falls, 1 for the others). Dispatch still assigns one guide per booking (§6); the coordinator arranges any others by hand.
+
 `guidesOnDuty` is `false` while no guide is on duty (no active guide is `AVAILABLE` or `ASSIGNED`, §6). New bookings are refused then (`409 NO_GUIDES_ON_DUTY`, §4), so the web app greys out booking. It is the same for every trail.
 
-`popularityRank` orders the active trails by their bookings that were not cancelled (`1` is the most booked). It is `null` until a trail has at least 3 such bookings. Booking counts are not returned. The home page shows the top two as popular trails, and Mt. Malingatong and Sulfatara until trails are ranked.
+`popularityRank` orders the active trails by their bookings that were not cancelled (`1` is the most booked). It is `null` until a trail has at least 3 such bookings. Booking counts are not returned. The home page shows the top two as popular trails, and Mt. Malingatong View Deck and Sulfatara until trails are ranked.
 
 `earliestBookingDate` (`YYYY-MM-DD`) is the first date a new booking or reschedule may use: tomorrow on the Asia/Manila calendar. For development only, `ALLOW_SAME_DAY_BOOKING=true` makes it today; the switch is ignored when `NODE_ENV=production`.
 
@@ -265,7 +267,7 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 
 ## 4. Bookings
 
-One booking is one trekking group/package: one guide, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by InstaPay either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the InstaPay receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. No payment gateway is involved: the coordinator matches the screenshot's reference number and amount against the receiving account's transaction history. The owner is emailed when the receipt is accepted (booking confirmed, with any cash balance due) or rejected (with the reason).
+One booking is one trekking group/package: the trail's `guideCount` guides, up to five participants **including the owner**, and the selected trail's full package price regardless of group size. When booking, the hiker pays by InstaPay either the 50% downpayment (`DOWNPAYMENT`; the rest is paid in cash at check-in) or the full price (`FULL`), and uploads a screenshot of the InstaPay receipt. A coordinator views the screenshot and accepts it (confirming the booking) or rejects it with a reason, after which the hiker uploads a new one. No payment gateway is involved: the coordinator matches the screenshot's reference number and amount against the receiving account's transaction history. The owner is emailed when the receipt is accepted (booking confirmed, with any cash balance due) or rejected (with the reason).
 
 All booking routes require a Bearer token. Hiker routes are scoped to bookings the caller owns.
 

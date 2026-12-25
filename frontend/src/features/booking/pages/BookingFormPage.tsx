@@ -23,6 +23,7 @@ import ReceiptUploadField from '../components/ReceiptUploadField'
 import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailOverviewDetails from '../components/TrailOverviewDetails'
+import TrailPhoto from '../components/TrailPhoto'
 import {
   amountDueOnline,
   bookingCosts,
@@ -39,6 +40,7 @@ import {
   validateBookingForm,
 } from '../lib/booking-form'
 import { closedPhrase, closureDuration } from '../lib/trail-closure'
+import { guideCountLabel } from '../lib/trail-package'
 import { bookingPhotoUrl } from '../lib/trail-photos'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
@@ -127,7 +129,6 @@ export default function BookingFormPage() {
   // Tomorrow in Manila, or today when the server allows same-day booking.
   const earliestDate = selectedTrail.earliestBookingDate
   const trailClosures = closures[selectedTrail.id] ?? []
-  const photoUrl = bookingPhotoUrl(selectedTrail.slug)
   const closureOnDate = values.scheduledDate
     ? closureOn(trailClosures, values.scheduledDate)
     : null
@@ -277,15 +278,11 @@ export default function BookingFormPage() {
             <legend className="px-1 text-sm font-bold text-[#173a2e]">
               Trail
             </legend>
-            {photoUrl && (
-              <img
-                alt={`${selectedTrail.name} trail`}
-                className="mt-2 mb-4 aspect-video w-full rounded-xl object-cover"
-                height={540}
-                src={photoUrl}
-                width={960}
-              />
-            )}
+            <TrailPhoto
+              className="mt-2 mb-4 rounded-xl"
+              photoUrl={bookingPhotoUrl(selectedTrail.slug)}
+              trail={selectedTrail}
+            />
             <div className="mt-2 flex flex-col rounded-xl border border-[#008755] bg-[#f1f8f4] p-4">
               <span className="font-bold text-[#173a2e]">
                 {selectedTrail.name}
@@ -294,7 +291,8 @@ export default function BookingFormPage() {
                 <span className="font-semibold text-[#173a2e]">
                   {totalRangeLabel(selectedTrail)}
                 </span>{' '}
-                total with fees · up to {maxParticipants} people
+                total with fees · up to {maxParticipants} people ·{' '}
+                {guideCountLabel(selectedTrail.package)}
               </span>
               {trailClosures.length > 0 && (
                 <span className="mt-2 self-start rounded-full bg-[#fdf3dc] px-2 py-0.5 text-xs font-bold text-[#7a5300]">
@@ -639,7 +637,9 @@ export default function BookingFormPage() {
           <p className="mt-4 text-xs leading-5 text-[#70857b]">
             A tourism coordinator checks your InstaPay receipt before
             confirming. If it can’t be verified, you’ll be asked to upload a new
-            one. Your guide is assigned at check-in.
+            one. Your{' '}
+            {selectedTrail.package.guideCount === 1 ? 'guide is' : 'guides are'}{' '}
+            assigned at check-in.
           </p>
           <div className="mt-4">
             <AgreementCheckbox

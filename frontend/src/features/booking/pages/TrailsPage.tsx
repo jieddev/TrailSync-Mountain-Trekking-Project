@@ -9,6 +9,7 @@ import PageHeader from '../components/PageHeader'
 import StatusCard from '../components/StatusCard'
 import TrailClosureNotice from '../components/TrailClosureNotice'
 import TrailPackageDetails from '../components/TrailPackageDetails'
+import TrailPhoto from '../components/TrailPhoto'
 import { trailPhotoUrl } from '../lib/trail-photos'
 import { useTrailClosures } from '../lib/use-trail-closures'
 
@@ -40,8 +41,8 @@ export default function TrailsPage() {
   return (
     <>
       <PageHeader eyebrow="Trails" title="Choose your trail">
-        Each booking is one group package with a guide. The package price stays
-        the same however many people join, up to the group limit, and the group
+        Each booking is one guided group package. The package price stays the
+        same however many people join, up to the group limit, and the group
         includes you. The total adds the fees, including an entrance fee for
         each person.
       </PageHeader>
@@ -83,18 +84,14 @@ function TrailCard({
   trail: Trail
   closures: TrailClosure[]
 }) {
-  const photoUrl = trailPhotoUrl(trail.slug)
-
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#d5e1da] bg-white p-6">
-      {photoUrl && (
-        <img
-          alt={`${trail.name} trail`}
-          className="mb-5 aspect-video w-full rounded-xl object-cover"
-          loading="lazy"
-          src={photoUrl}
-        />
-      )}
+      <TrailPhoto
+        className="mb-5 rounded-xl"
+        loading="lazy"
+        photoUrl={trailPhotoUrl(trail.slug)}
+        trail={trail}
+      />
       <h2 className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]">
         {trail.name}
       </h2>
