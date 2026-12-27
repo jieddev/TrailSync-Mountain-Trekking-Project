@@ -1,9 +1,13 @@
 import {
   capitalize,
   conditionIconUrl,
+  dayAdvice,
+  forecastOn,
   windKph,
   type DailyWeather,
+  type Weather,
 } from '../../../lib/weather-api'
+import { manilaTodayIso } from '../../booking/lib/booking-form'
 import { dayLabel } from '../lib/day-label'
 import type { WeatherState } from '../lib/use-weather'
 
@@ -41,6 +45,9 @@ function DayRow({ day }: { day: DailyWeather }) {
           rain ({day.rainMm} mm) · wind up to{' '}
           {windKph(day.maxWindGustMs ?? day.maxWindSpeedMs)} km/h
         </p>
+        <p className="mt-1 text-sm leading-5 text-[#173a2e]">
+          {dayAdvice(day).sentence}
+        </p>
       </div>
       <p className="shrink-0 text-sm font-semibold text-[#173a2e]">
         {Math.round(day.minTemperatureC)}–{Math.round(day.maxTemperatureC)}°C
@@ -74,6 +81,18 @@ function CompactDayRow({ day }: { day: DailyWeather }) {
         {Math.round(day.minTemperatureC)}–{Math.round(day.maxTemperatureC)}°
       </span>
     </li>
+  )
+}
+
+// What today's weather means for a hiker, in plain words. Late at night the
+// forecast may have no hours left for today, so there is nothing to say.
+function TodaySummary({ weather }: { weather: Weather }) {
+  const today = forecastOn(weather, manilaTodayIso())
+  if (!today) return null
+  return (
+    <p className="mt-3 text-sm leading-6 text-[#173a2e]">
+      <span className="font-bold">Today:</span> {dayAdvice(today).sentence}
+    </p>
   )
 }
 
@@ -135,6 +154,7 @@ export default function WeatherCard({
               </p>
             </div>
           </div>
+          <TodaySummary weather={state.weather} />
           <ul className="mt-4 divide-y divide-[#e7ece8] border-t border-[#e7ece8]">
             {state.weather.daily.slice(0, 3).map((day) => (
               <CompactDayRow day={day} key={day.date} />

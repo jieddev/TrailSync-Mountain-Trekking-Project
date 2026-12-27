@@ -8,7 +8,7 @@ import { dayLabel } from '../lib/day-label'
 import type { WeatherState } from '../lib/use-weather'
 
 function ForecastDayCard({ day }: { day: DailyWeather }) {
-  const { label, caution } = dayAdvice(day)
+  const { label, sentence, caution } = dayAdvice(day)
   return (
     <li
       className={`rounded-xl border p-4 ${caution ? 'border-[#f0d9a6] bg-[#fdf3dc]' : 'border-[#d5e1da] bg-[#f7faf8]'}`}
@@ -23,6 +23,7 @@ function ForecastDayCard({ day }: { day: DailyWeather }) {
       <p className="text-sm font-semibold text-[#173a2e]">
         {Math.round(day.minTemperatureC)}–{Math.round(day.maxTemperatureC)}°C
       </p>
+      <p className="mt-2 text-sm leading-5 text-[#173a2e]">{sentence}</p>
       <p className="mt-2 text-xs leading-5 text-[#52675e]">
         {day.rainChancePercent}% rain ({day.rainMm} mm)
         <br />
