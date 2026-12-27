@@ -1,4 +1,5 @@
 import { manilaToday } from "./manila-date.js";
+import { summarizeRatings, type StarCountRow } from "./trail-ratings.js";
 
 // Coordinator analytics (API_CONTRACT_V1.md §13). Everything here is computed
 // from stored records; nothing is estimated. Dates are Asia/Manila calendar
@@ -108,6 +109,7 @@ export type AnalyticsInput = {
   bookingsByStatus: { status: string; count: number }[];
   incidents: IncidentRow[];
   restrictions: RestrictionRow[];
+  ratings: StarCountRow[];
 };
 
 // Days a closure kept its trail closed inside the range. A lifted closure
@@ -141,7 +143,7 @@ export function buildAnalytics(input: AnalyticsInput) {
   const months = monthsIn(range);
 
   // Retired trails only appear when they have something to show.
-  const usedTrailIds = new Set([...input.completedTreks.map((t) => t.trailId), ...input.restrictions.map((r) => r.trailId)]);
+  const usedTrailIds = new Set([...input.completedTreks, ...input.restrictions, ...input.ratings].map((row) => row.trailId));
   const trails = input.trails.filter((trail) => trail.isActive || usedTrailIds.has(trail.id));
 
   const visitorsByMonth = new Map(months.map((month) => [month, new Map(trails.map((trail) => [trail.id, 0]))]));
@@ -178,6 +180,8 @@ export function buildAnalytics(input: AnalyticsInput) {
     }
   }
 
+  const allRatings = summarizeRatings(input.ratings);
+
   const bookingsByStatus: Record<string, number> = {};
   for (const { status, count } of input.bookingsByStatus) bookingsByStatus[status] = count;
 
@@ -210,6 +214,16 @@ export function buildAnalytics(input: AnalyticsInput) {
       medianMinutesToAcknowledge: median(acknowledged),
       medianMinutesToResolve: median(resolved),
       closureDaysByTrail: trails.map((trail) => ({ trailId: trail.id, name: trail.name, days: closedDays.get(trail.id)! })),
+    },
+    // Hikers' stars, without names.
+    ratings: {
+      total: allRatings.count,
+      average: allRatings.average,
+      byTrail: trails.map((trail) => ({
+        trailId: trail.id,
+        name: trail.name,
+        ...summarizeRatings(input.ratings.filter((row) => row.trailId === trail.id)),
+      })),
     },
     // Package prices of completed treks: what was booked, not
     // money received, since TrailSync never handles payments.

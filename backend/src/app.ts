@@ -24,6 +24,7 @@ import { emailVerificationsRouter } from "./routes/email-verifications.js";
 import { guideApplicationsRouter } from "./routes/guide-applications.js";
 import { guidesRouter } from "./routes/guides.js";
 import { placesRouter } from "./routes/places.js";
+import { trailRatingsRouter } from "./routes/trail-ratings.js";
 import { trailsRouter } from "./routes/trails.js";
 import { weatherRouter } from "./routes/weather.js";
 import {
@@ -44,6 +45,7 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/api/v1/trails", trailsRouter);
+app.use("/api/v1/trail-ratings", trailRatingsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/coordinator/bookings", coordinatorBookingsRouter);
 app.use("/api/v1/guide-applications", guideApplicationsRouter);

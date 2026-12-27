@@ -1,7 +1,7 @@
 // Must match CURRENT_TERMS_VERSION and CURRENT_WAIVER_VERSION in
 // backend/src/lib/agreements.ts; the API rejects any other version. Bump both
 // whenever the text of that agreement changes.
-export const TERMS_VERSION = '2026-12-23.2'
+export const TERMS_VERSION = '2026-12-27'
 export const WAIVER_VERSION = '2026-12-22'
 
 export type AgreementId = 'terms' | 'privacy' | 'waiver'
@@ -70,7 +70,7 @@ export const agreements: Record<AgreementId, Agreement> = {
       {
         heading: 'Why we collect your information',
         paragraphs: [
-          'We process personal information under the Data Privacy Act of 2012 (Republic Act No. 10173) only to manage trek bookings, keep groups safe on the trail, issue completion certificates, and keep tourism records for the barangay.',
+          'We process personal information under the Data Privacy Act of 2012 (Republic Act No. 10173) only to manage trek bookings, keep groups safe on the trail, issue completion certificates, help hikers choose a trail through trail ratings, and keep tourism records for the barangay.',
         ],
       },
       {
@@ -80,12 +80,14 @@ export const agreements: Record<AgreementId, Agreement> = {
           'Bookings: the name, age, and address of each participant, and an optional email for their certificate.',
           "During a trek: the location of the assigned guide's phone, which represents the group. TrailSync does not track each hiker's own device.",
           'Safety records: incident and SOS reports made during a trek.',
+          'Trail ratings: the stars you give a trail you completed, stored with your account.',
         ],
       },
       {
         heading: 'Who can see it',
         paragraphs: [
           'Tourism coordinators of [the Barangay Cabintan tourism office] and the guide assigned to your group. We do not sell your information or share it for advertising.',
+          'Trail ratings are shown without names. The public sees how many ratings a trail has, and its average and star counts once it has at least 3. Tourism coordinators see the average and star counts from the first rating.',
           'We may share information with emergency responders or authorities when needed to protect life or safety, or when required by law.',
         ],
       },

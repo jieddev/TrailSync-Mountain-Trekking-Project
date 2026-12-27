@@ -48,6 +48,12 @@ function sampleTrail(
     description: 'Sample trail for the preview.',
     guidesOnDuty: true,
     popularityRank: null,
+    rating: {
+      average: null,
+      count: 0,
+      byStars: null,
+      rank: null,
+    },
     earliestBookingDate: new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Manila',
     }).format(tomorrow),

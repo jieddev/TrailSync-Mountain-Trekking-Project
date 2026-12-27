@@ -1,6 +1,6 @@
 // Deletes every TrailSync account from the LOCAL database, with everything that
 // belongs to them (bookings, participants, payment receipts, trek photos,
-// incidents, trail restrictions, guide applications, guides, email codes), and
+// incidents, trail ratings, trail restrictions, guide applications, guides, email codes), and
 // deletes their Firebase logins so the emails can be registered again.
 // Trails are kept.
 //
@@ -41,7 +41,7 @@ async function main() {
   if (!process.argv.slice(2).includes("--yes")) {
     console.error("Usage: npm run delete-accounts -- --yes");
     console.error("Deletes every user (hikers, guides, coordinators) from the local database with their bookings,");
-    console.error("participants, payment receipts, trek photos, incidents, trail restrictions, guide applications");
+    console.error("participants, payment receipts, trek photos, incidents, trail ratings, trail restrictions, guide applications");
     console.error("and email codes, and deletes their Firebase logins. Trails are kept.");
     process.exitCode = 1;
     return;
@@ -71,6 +71,7 @@ async function main() {
     bookings: (await tx.booking.deleteMany()).count,
     // With no treks left, numbering starts again at 0001.
     trekNumberCounters: (await tx.trekNumberCounter.deleteMany()).count,
+    trailRatings: (await tx.trailRating.deleteMany()).count,
     trailRestrictions: (await tx.trailRestriction.deleteMany()).count,
     guideApplications: (await tx.guideApplication.deleteMany()).count,
     guides: (await tx.guide.deleteMany()).count,

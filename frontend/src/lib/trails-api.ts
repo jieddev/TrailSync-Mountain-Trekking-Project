@@ -31,6 +31,22 @@ export type TrailFees = {
   entrancePerPerson: number
 }
 
+export type StarCounts = Record<1 | 2 | 3 | 4 | 5, number>
+
+// Stars from hikers who completed the trail, without names.
+// Until a trail has RATINGS_NEEDED ratings the server sends only the count.
+export type TrailRating = {
+  // Rounded to one decimal.
+  average: number | null
+  count: number
+  byStars: StarCounts | null
+  // 1 is the best rated trail.
+  rank: number | null
+}
+
+// The server's minimum (backend/src/lib/trail-ratings.ts).
+export const RATINGS_NEEDED = 3
+
 export type Trail = {
   id: string
   slug: string
@@ -40,6 +56,9 @@ export type Trail = {
   guidesOnDuty: boolean
   // 1 is the most booked trail; null until it has enough bookings to rank.
   popularityRank: number | null
+  // Missing only while an API from before ratings is still being replaced: the
+  // web app and the API are released separately.
+  rating?: TrailRating
   // YYYY-MM-DD: tomorrow in Manila (today if the server allows same-day booking).
   earliestBookingDate: string
   package: TrailPackage

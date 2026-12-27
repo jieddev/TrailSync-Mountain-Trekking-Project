@@ -9,6 +9,12 @@ const sulfatara: Trail = {
   description: null,
   guidesOnDuty: true,
   popularityRank: null,
+  rating: {
+    average: null,
+    count: 0,
+    byStars: null,
+    rank: null,
+  },
   earliestBookingDate: '2026-10-19',
   package: {
     price: { amount: 550, currency: 'PHP' },

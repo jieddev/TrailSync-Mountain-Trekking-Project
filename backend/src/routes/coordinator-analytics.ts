@@ -4,6 +4,7 @@ import { buildAnalytics, headCount, parseRange, rangeInstants, type DateRange } 
 import { fail } from "../lib/http-errors.js";
 import { incidentResponse, incidentSelect } from "../lib/incidents.js";
 import { prisma } from "../lib/prisma.js";
+import { starCounts } from "../lib/trail-ratings.js";
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole } from "../middleware/require-role.js";
 
@@ -27,7 +28,7 @@ coordinatorAnalyticsRouter.get("/", async (request, response) => {
   const { start, end } = rangeInstants(range);
 
   try {
-    const [trails, guides, completedTreks, statusGroups, incidents, restrictions] = await Promise.all([
+    const [trails, guides, completedTreks, statusGroups, incidents, restrictions, ratings] = await Promise.all([
       prisma.trail.findMany({ select: { id: true, name: true, isActive: true }, orderBy: { name: "asc" } }),
       prisma.guide.findMany({
         where: { user: { role: "GUIDE" } },
@@ -52,6 +53,8 @@ coordinatorAnalyticsRouter.get("/", async (request, response) => {
         where: { startDate: { lte: range.to }, endDate: { gte: range.from } },
         select: { trailId: true, startDate: true, endDate: true, liftedAt: true },
       }),
+      // Only current stars are stored, so a rating counts when it last changed.
+      starCounts(prisma, { updatedAt: { gte: start, lt: end } }),
     ]);
 
     return response.status(200).json(
@@ -63,6 +66,7 @@ coordinatorAnalyticsRouter.get("/", async (request, response) => {
         bookingsByStatus: statusGroups.map((group) => ({ status: group.status, count: group._count._all })),
         incidents,
         restrictions,
+        ratings,
       }),
     );
   } catch (error) {

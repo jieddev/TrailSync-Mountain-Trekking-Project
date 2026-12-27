@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import type { TrailClosure } from '../../../lib/trail-restrictions-api'
 import { listTrails, type Trail } from '../../../lib/trails-api'
+import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
 import BookTrailLink from '../components/BookTrailLink'
 import NoGuidesNotice from '../components/NoGuidesNotice'
 import PageHeader from '../components/PageHeader'
@@ -95,6 +96,7 @@ function TrailCard({
       <h2 className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]">
         {trail.name}
       </h2>
+      <TrailRatingLabel className="mt-1" rating={trail.rating} />
       {trail.description && (
         <p className="mt-2 text-sm leading-6 text-[#52675e]">
           {trail.description}

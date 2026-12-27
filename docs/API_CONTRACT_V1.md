@@ -212,6 +212,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "description": null,
       "guidesOnDuty": true,
       "popularityRank": null,
+      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1 },
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 680, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -224,6 +225,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "description": null,
       "guidesOnDuty": true,
       "popularityRank": null,
+      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1 },
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -240,6 +242,8 @@ Lists active trails, ordered by name. **Auth:** none.
 `guidesOnDuty` is `false` while no guide is on duty (no active guide is `AVAILABLE` or `ASSIGNED`, §6). New bookings are refused then (`409 NO_GUIDES_ON_DUTY`, §4), so the web app greys out booking. It is the same for every trail.
 
 `popularityRank` orders the active trails by their bookings that were not cancelled (`1` is the most booked). It is `null` until a trail has at least 3 such bookings. Booking counts are not returned. The home page shows the top two as popular trails, and Mt. Malingatong View Deck and Sulfatara until trails are ranked.
+
+`rating` summarizes the stars of hikers who completed the trail (§15), without names. `average` is rounded to one decimal. `rank` orders the active trails by exact average (`1` is the best rated), then by number of ratings, then by id. Until a trail has at least 3 ratings, `average`, `byStars` and `rank` are `null` and only `count` is given, so no one hiker's stars can be read from it. It is separate from `popularityRank`. The home page lists every trail by rating.
 
 `earliestBookingDate` (`YYYY-MM-DD`) is the first date a new booking or reschedule may use: tomorrow on the Asia/Manila calendar. For development only, `ALLOW_SAME_DAY_BOOKING=true` makes it today; the switch is ignored when `NODE_ENV=production`.
 
@@ -1071,11 +1075,12 @@ What the range applies to:
 - Bookings, visitors, guide activity, and booked value use the booking's `scheduledDate`.
 - Incidents use when the SOS was raised (`createdAt`, Manila midnight to Manila midnight).
 - Closures count the days they overlap the range.
+- Ratings use when the stars last changed (Manila midnight to Manila midnight). Only the current stars are stored, so a changed rating leaves its earlier period. Coordinators see averages and star counts from the first rating, unlike the public (§3).
 
 Rules:
 
 - **Visitor:** a participant on a `COMPLETED` booking who is not marked `ABSENT`, walk-ins included. This is the same rule as certificates.
-- **Trails:** every active trail, plus retired trails that have treks or closures in the range. The list is in a stable order (by name).
+- **Trails:** every active trail, plus retired trails that have treks, closures or ratings in the range. The list is in a stable order (by name).
 - **Guides:** every account with the `GUIDE` role, including guides with no treks; most treks first.
 - **Response times:** medians in whole minutes from the SOS to acknowledgement and to resolution; `null` when there is none.
 - **Closure days:** inclusive days of each restriction inside the range. A lifted closure stops counting on the Manila day it was lifted.
@@ -1118,6 +1123,19 @@ Rules:
     "medianMinutesToResolve": 42,
     "closureDaysByTrail": [
       { "trailId": "trl_sulfatara", "name": "Sulfatara", "days": 2 }
+    ]
+  },
+  "ratings": {
+    "total": 3,
+    "average": 4.3,
+    "byTrail": [
+      {
+        "trailId": "trl_sulfatara",
+        "name": "Sulfatara",
+        "average": 4.3,
+        "count": 3,
+        "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }
+      }
     ]
   },
   "bookedValue": {
@@ -1181,7 +1199,33 @@ At most 6 items, best match first. Every typed word must start a word of the pla
 
 Errors: `422 VALIDATION_ERROR` (`query` is not a string), `500`.
 
-## 15. Planned APIs
+## 15. Trail ratings
+
+A hiker gives 1 to 5 stars to a trail they completed: one rating per hiker and trail, which they can change at any time. There are no comments. Names are never returned; the public summary is in §3 and the coordinator figures are in §13.
+
+Both endpoints are for the `HIKER` role (`401` without a token, `403` for other roles) and cover only the caller's own ratings.
+
+### `GET /api/v1/trail-ratings/me`
+
+`200`, most recently changed first:
+
+```json
+{
+  "items": [
+    { "trailId": "trl_sulfatara", "stars": 4, "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-01T00:00:00.000Z" }
+  ]
+}
+```
+
+### `PUT /api/v1/trail-ratings/me/:trailId`
+
+Rates the trail or changes the earlier rating. Body: `{ "stars": 4 }`. `200` returns the rating in the shape above. Sending the same stars again changes nothing, including `updatedAt`.
+
+The caller must own a `COMPLETED` booking on the trail and not be marked `ABSENT` on it, the same rule as certificates.
+
+Errors: `422 VALIDATION_ERROR` (`stars` is not a whole number from 1 to 5), `409 TREK_NOT_COMPLETED`, `500`.
+
+## 16. Planned APIs
 
 Not implemented. Each will be specified here once its business rules are confirmed (see the TBD list in `PROJECT_CONTEXT.md`); do not build against these names yet.
 
