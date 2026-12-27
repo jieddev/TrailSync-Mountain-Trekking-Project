@@ -10,6 +10,7 @@ vi.mock("./lib/prisma.js", () => ({
     booking: { findMany: vi.fn(), groupBy: vi.fn() },
     incident: { findMany: vi.fn() },
     trailRestriction: { findMany: vi.fn() },
+    trailRating: { groupBy: vi.fn() },
   },
 }));
 
@@ -26,6 +27,7 @@ const bookings = vi.mocked(prisma.booking.findMany);
 const statusGroups = vi.mocked(prisma.booking.groupBy);
 const incidents = vi.mocked(prisma.incident.findMany);
 const restrictions = vi.mocked(prisma.trailRestriction.findMany);
+const ratingGroups = vi.mocked(prisma.trailRating.groupBy);
 const coordinator = { id: "coordinator-1", fullName: "Office Coordinator", role: "COORDINATOR" };
 const path = "/api/v1/coordinator/analytics";
 const get = (query = "") => request(app).get(`${path}${query}`).set("Authorization", "Bearer token");
@@ -50,6 +52,7 @@ beforeEach(() => {
   statusGroups.mockResolvedValue([] as never);
   incidents.mockResolvedValue([] as never);
   restrictions.mockResolvedValue([] as never);
+  ratingGroups.mockResolvedValue([] as never);
 });
 
 afterEach(() => {
@@ -91,6 +94,15 @@ describe("Coordinator analytics route", () => {
     });
     expect(response.body.safety).toMatchObject({ incidents: 0, medianMinutesToAcknowledge: null, medianMinutesToResolve: null });
     expect(response.body.bookedValue).toEqual({ total: 0, byMonth: [{ month: "2026-10", amount: 0 }] });
+  });
+
+  it("reports ratings last changed in the range, from Manila midnight to midnight", async () => {
+    ratingGroups.mockResolvedValue([{ trailId: "trl_sulfatara", stars: 4, _count: { _all: 2 } }] as never);
+    const response = await get("?from=2026-10-01&to=2026-10-20");
+    expect(ratingGroups).toHaveBeenCalledWith(expect.objectContaining({
+      where: { updatedAt: { gte: new Date("2026-09-30T16:00:00Z"), lt: new Date("2026-10-20T16:00:00Z") } },
+    }));
+    expect(response.body.ratings).toMatchObject({ total: 2, average: 4 });
   });
 
   it.each([
@@ -222,6 +234,7 @@ describe("buildAnalytics", () => {
     bookingsByStatus: [],
     incidents: [],
     restrictions: [],
+    ratings: [],
   };
 
   it("counts visitors who went, including walk-ins, and skips absentees", () => {
@@ -294,6 +307,26 @@ describe("buildAnalytics", () => {
       { trailId: "trl_mt_malingatong", name: "Mt. Malingatong", days: 0 },
       { trailId: "trl_lake_janagdan", name: "Lake Janagdan", days: 2 },
     ]);
+  });
+
+  it("averages the stars over all trails and per trail, showing rated retired ones", () => {
+    const result = buildAnalytics({
+      ...base,
+      ratings: [
+        { trailId: "trl_sulfatara", stars: 5, count: 2 },
+        { trailId: "trl_sulfatara", stars: 3, count: 1 },
+        { trailId: "trl_lake_janagdan", stars: 1, count: 1 },
+      ],
+    });
+    expect(result.ratings).toEqual({
+      total: 4,
+      average: 3.5,
+      byTrail: [
+        { trailId: "trl_sulfatara", name: "Sulfatara", average: 4.3, count: 3, byStars: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 2 } },
+        { trailId: "trl_mt_malingatong", name: "Mt. Malingatong", average: null, count: 0, byStars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+        { trailId: "trl_lake_janagdan", name: "Lake Janagdan", average: 1, count: 1, byStars: { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 } },
+      ],
+    });
   });
 
   it("maps status groups to counts", () => {

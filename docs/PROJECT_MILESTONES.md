@@ -213,7 +213,13 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - booked value per month
   - charts with Recharts, loaded only on this page
   - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
-  - split into five numbered pages (`?page=1`–`5`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value
+  - split into six numbered pages (`?page=1`–`6`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value, Trail ratings
+- [x] Trail ratings (`/api/v1/trail-ratings`; `backend/src/lib/trail-ratings.ts`):
+  - 1–5 stars from the booking owner after a completed trek, one per trail, changeable; no comments
+  - rated from the completed booking, with a reminder on the home page
+  - averages on the trail cards, and every trail listed by rating on the home page, separate from popularity; the public sees averages and ranks only from 3 ratings
+  - average and star counts per trail in coordinator analytics
+- [ ] Trail ratings tested against a real database: apply the migration locally, rate, change the rating, check the home page and analytics.
 - [ ] **Blocked:** official certificate signing; an automated payment provider (InstaPay receipts are checked by hand against the account's history until decided).
 
 ## 10. Production readiness (ongoing)

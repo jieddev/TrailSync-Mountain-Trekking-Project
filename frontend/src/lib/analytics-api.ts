@@ -1,6 +1,7 @@
 import { requestJson } from './api'
 import type { BookingStatus } from './bookings-api'
 import type { Incident } from './incidents-api'
+import type { StarCounts } from './trails-api'
 
 // GET /api/v1/coordinator/analytics (API_CONTRACT_V1.md §13). Dates are
 // Asia/Manila calendar dates; months are "YYYY-MM".
@@ -28,6 +29,19 @@ export type CoordinatorAnalytics = {
     medianMinutesToAcknowledge: number | null
     medianMinutesToResolve: number | null
     closureDaysByTrail: { trailId: string; name: string; days: number }[]
+  }
+  // Ratings last changed in the range. Missing only while an API from before
+  // ratings is still being replaced.
+  ratings?: {
+    total: number
+    average: number | null
+    byTrail: {
+      trailId: string
+      name: string
+      average: number | null
+      count: number
+      byStars: StarCounts
+    }[]
   }
   bookedValue: {
     total: number

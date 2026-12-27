@@ -2,6 +2,7 @@ import type { TrailClosure } from '../../../lib/trail-restrictions-api'
 import type { Trail } from '../../../lib/trails-api'
 import TrailPhoto from '../../booking/components/TrailPhoto'
 import { trailPhotoUrl } from '../../booking/lib/trail-photos'
+import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
 import { popularTrails } from '../lib/popular-trails'
 import TrailOffer from './TrailOffer'
 
@@ -39,6 +40,7 @@ export default function PopularTrails({
                   <h3 className="font-serif text-xl font-bold tracking-[-0.03em] text-[#002d20]">
                     {trail.name}
                   </h3>
+                  <TrailRatingLabel className="mt-1" rating={trail.rating} />
                   <TrailOffer
                     closures={closures[trail.id] ?? []}
                     trail={trail}

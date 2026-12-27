@@ -8,6 +8,8 @@ import {
   getReceiptImage,
   type Booking,
 } from '../../../lib/bookings-api'
+import RateTrailPanel from '../../ratings/components/RateTrailPanel'
+import { canRateTrek } from '../../ratings/lib/rate-trek'
 import Alert from '../components/Alert'
 import BookingFeeRows from '../components/BookingFeeRows'
 import BookingRestrictionNotice from '../components/BookingRestrictionNotice'
@@ -168,6 +170,8 @@ export default function BookingDetailPage() {
               {hikerStatusMessage(booking)}
             </p>
           </section>
+
+          {canRateTrek(booking) && <RateTrailPanel trail={booking.trail} />}
 
           <section
             aria-labelledby="payment-title"

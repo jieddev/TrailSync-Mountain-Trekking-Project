@@ -567,6 +567,53 @@ function SafetySummary({ analytics }: { analytics: CoordinatorAnalytics }) {
   )
 }
 
+const ratingStars = [5, 4, 3, 2, 1] as const
+
+const averageStars = (average: number | null) => average?.toFixed(1) ?? '—'
+
+function RatingsTable({ analytics }: { analytics: CoordinatorAnalytics }) {
+  const { ratings } = analytics
+  if (!ratings) return <Empty>Ratings aren’t available yet.</Empty>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr>
+            <th className={tableHead}>Trail</th>
+            <th className={`${tableHead} text-right`}>Average</th>
+            <th className={`${tableHead} text-right`}>Ratings</th>
+            {ratingStars.map((stars) => (
+              <th className={`${tableHead} text-right`} key={stars}>
+                {stars}★
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {ratings.byTrail.map((trail) => (
+            <tr key={trail.trailId}>
+              <td className={tableCell}>{trail.name}</td>
+              <td className={numberCell}>{averageStars(trail.average)}</td>
+              <td className={numberCell}>{trail.count}</td>
+              {ratingStars.map((stars) => (
+                <td className={numberCell} key={stars}>
+                  {trail.byStars[stars]}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr className="font-bold">
+            <td className={tableCell}>All trails</td>
+            <td className={numberCell}>{averageStars(ratings.average)}</td>
+            <td className={numberCell}>{ratings.total}</td>
+            <td className={tableCell} colSpan={ratingStars.length} />
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function AnalyticsPage() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -645,6 +692,7 @@ function AnalyticsBody({
     GuidesPage,
     SafetyPage,
     BookedValuePage,
+    RatingsPage,
   ]
   const Page = pages[page - 1]
   return <Page analytics={analytics} />
@@ -740,6 +788,18 @@ function BookedValuePage({ analytics }: PageProps) {
       title="Booked value per month"
     >
       <BookedValueChart analytics={analytics} />
+    </Section>
+  )
+}
+
+function RatingsPage({ analytics }: PageProps) {
+  return (
+    <Section
+      description="Stars from hikers who completed each trail, counted on the day they last changed. When a hiker changes a rating, it moves to that day, so earlier figures can change."
+      id="ratings-title"
+      title="Trail ratings"
+    >
+      <RatingsTable analytics={analytics} />
     </Section>
   )
 }

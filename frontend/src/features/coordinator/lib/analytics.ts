@@ -67,6 +67,7 @@ export const analyticsPages = [
   'Guide activity',
   'Safety',
   'Booked value',
+  'Trail ratings',
 ]
 
 // The page number in the URL (from 1), or the first page when it is missing or

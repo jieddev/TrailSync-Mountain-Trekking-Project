@@ -21,7 +21,7 @@ export class ApiError extends Error {
 
 type RequestOptions = {
   idToken?: string
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 

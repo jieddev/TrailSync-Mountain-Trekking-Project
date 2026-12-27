@@ -5,6 +5,7 @@ import { listTrails, type Trail } from '../../../lib/trails-api'
 import TrailFacts from '../../home/components/TrailFacts'
 import TrailPreviewMap from '../../home/components/TrailPreviewMap'
 import { TRAIL_PREVIEWS } from '../../home/trail-previews'
+import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import BookTrailLink from '../components/BookTrailLink'
@@ -84,6 +85,7 @@ function TrailDetails({ trail }: { trail: Trail }) {
     <>
       <PageHeader eyebrow="Trail" title={trail.name}>
         {trail.description}
+        <TrailRatingLabel className="mt-2" rating={trail.rating} />
       </PageHeader>
       <TrailClosureNotice className="mb-6" closures={closures} />
 

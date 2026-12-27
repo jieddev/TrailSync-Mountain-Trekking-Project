@@ -9,12 +9,15 @@ import NoGuidesNotice from '../../booking/components/NoGuidesNotice'
 import TrailPhoto from '../../booking/components/TrailPhoto'
 import { trailPhotoUrl } from '../../booking/lib/trail-photos'
 import { useTrailClosures } from '../../booking/lib/use-trail-closures'
+import RateTrekCard from '../../ratings/components/RateTrekCard'
+import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import NextTrekCard from '../components/NextTrekCard'
 import PopularTrails from '../components/PopularTrails'
 import TrailFacts from '../components/TrailFacts'
 import TrailOffer from '../components/TrailOffer'
+import TrailRatings from '../components/TrailRatings'
 import { exploreTrails } from '../lib/explore-trails'
 import { primaryLinkClass, secondaryLinkClass } from '../lib/ui'
 import { TRAIL_PREVIEWS } from '../trail-previews'
@@ -101,6 +104,7 @@ export default function HikerHomePage() {
         <div className="grid min-w-0 gap-8">
           {trails.some((item) => !item.guidesOnDuty) && <NoGuidesNotice />}
           <PopularTrails closures={closures} trails={trails} />
+          <TrailRatings trails={trails} />
           <section
             aria-labelledby="explore-title"
             className="min-w-0 rounded-2xl border border-[#d5e1da] bg-white p-4 sm:p-6"
@@ -138,6 +142,9 @@ export default function HikerHomePage() {
             <h3 className="mt-5 font-serif text-xl font-bold tracking-[-0.03em] text-[#002d20]">
               {selected.name}
             </h3>
+            {trail && (
+              <TrailRatingLabel className="mt-1" rating={trail.rating} />
+            )}
             {trail ? (
               <TrailOffer closures={closures[trail.id] ?? []} trail={trail} />
             ) : (
@@ -153,6 +160,7 @@ export default function HikerHomePage() {
 
         <div className="grid gap-6">
           {user && <NextTrekCard />}
+          {user && <RateTrekCard />}
           <WeatherCard compact state={weather} />
         </div>
       </div>
