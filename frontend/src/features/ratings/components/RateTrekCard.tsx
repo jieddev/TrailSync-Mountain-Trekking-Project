@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../../app/AuthContext'
 import { listBookings, type Booking } from '../../../lib/bookings-api'
-import { listMyTrailRatings } from '../../../lib/trail-ratings-api'
+import { getMyTrailRatings } from '../../../lib/trail-ratings-api'
 import { pickTrekToRate } from '../lib/rate-trek'
 
 // Asks a hiker to rate their latest completed trek. It is only a reminder, so
@@ -17,10 +17,10 @@ export default function RateTrekCard() {
     user!
       .getIdToken()
       .then((idToken) =>
-        Promise.all([listBookings(idToken), listMyTrailRatings(idToken)]),
+        Promise.all([listBookings(idToken), getMyTrailRatings(idToken)]),
       )
       .then(([bookings, ratings]) => {
-        if (isCurrent) setBooking(pickTrekToRate(bookings, ratings))
+        if (isCurrent) setBooking(pickTrekToRate(bookings, ratings.items))
       })
       .catch(() => {})
     return () => {
@@ -39,7 +39,7 @@ export default function RateTrekCard() {
         How was your trek?
       </h2>
       <p className="mt-3 text-sm leading-6 text-[#52675e]">
-        Your stars help other hikers choose a trail.
+        Your stars and review help other hikers choose a trail.
       </p>
       <Link
         className="mt-3 inline-flex rounded-lg text-sm font-bold text-[#007e4f] hover:text-[#006b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"

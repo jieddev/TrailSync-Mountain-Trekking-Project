@@ -6,6 +6,7 @@ import TrailFacts from '../../home/components/TrailFacts'
 import TrailPreviewMap from '../../home/components/TrailPreviewMap'
 import { TRAIL_PREVIEWS } from '../../home/trail-previews'
 import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
+import TrailReviews from '../../ratings/components/TrailReviews'
 import WeatherCard from '../../weather/components/WeatherCard'
 import { useWeather } from '../../weather/lib/use-weather'
 import BookTrailLink from '../components/BookTrailLink'
@@ -116,6 +117,13 @@ function TrailDetails({ trail }: { trail: Trail }) {
               The route map isn’t available yet. The tourism office can tell you
               more about this route.
             </StatusCard>
+          )}
+          {trail.rating && (
+            <TrailReviews
+              key={trail.id}
+              rating={trail.rating}
+              trailId={trail.id}
+            />
           )}
         </div>
 

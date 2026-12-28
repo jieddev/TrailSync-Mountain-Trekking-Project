@@ -1,18 +1,25 @@
 import { Link } from 'react-router-dom'
 
-import {
-  RATINGS_NEEDED,
-  type StarCounts,
-  type Trail,
-} from '../../../lib/trails-api'
+import { RATINGS_NEEDED, type Trail } from '../../../lib/trails-api'
+import TrailPhoto from '../../booking/components/TrailPhoto'
+import { trailPhotoUrl } from '../../booking/lib/trail-photos'
+import RatingSummary from '../../ratings/components/RatingSummary'
+import Stars from '../../ratings/components/Stars'
 import TrailRatingLabel from '../../ratings/components/TrailRatingLabel'
-import { ratedTrails } from '../lib/rated-trails'
+import { ratedTrails, type RatedTrail } from '../lib/rated-trails'
+import { secondaryLinkClass } from '../lib/ui'
+import LatestReviews from './LatestReviews'
 
-// Every trail by what hikers thought of it. Popular trails is separate: it
-// counts bookings.
+const reviewsPath = (trail: Trail) =>
+  `/trails/${encodeURIComponent(trail.slug)}#reviews`
+
+// What hikers thought of each trail, best rated first. Popular trails is
+// separate: it counts bookings.
 export default function TrailRatings({ trails }: { trails: Trail[] }) {
   const rated = ratedTrails(trails)
   if (!rated.length) return null
+  const [top, ...others] = rated.filter((trail) => trail.rating.rank !== null)
+  const waiting = rated.filter((trail) => trail.rating.rank === null)
 
   return (
     <section
@@ -23,87 +30,125 @@ export default function TrailRatings({ trails }: { trails: Trail[] }) {
         className="font-serif text-2xl font-bold tracking-[-0.03em] text-[#002d20]"
         id="ratings-title"
       >
-        Trail ratings
+        Ratings and reviews
       </h2>
       <p className="mt-1 text-sm leading-6 text-[#52675e]">
-        Stars from hikers who completed each trail. Averages appear from{' '}
-        {RATINGS_NEEDED} ratings.
+        From hikers who completed each trail.
       </p>
-      <ol
-        aria-label="Trails by rating"
-        className="mt-3 divide-y divide-[#e7ece8]"
-      >
-        {rated.map(({ id, slug, name, rating }) => (
-          <li
-            className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3"
-            key={id}
-          >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e8f1eb] text-sm font-bold text-[#006b43]">
-              {rating.rank === null ? (
-                <>
-                  <span aria-hidden="true">–</span>
-                  <span className="sr-only">Not ranked</span>
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true">{rating.rank}</span>
-                  <span className="sr-only">{`Rank ${rating.rank}`}</span>
-                </>
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
+
+      {top ? (
+        <TopRatedTrail trail={top} />
+      ) : (
+        <div className="mt-5 rounded-xl bg-[#f3f6f2] px-5 py-8 text-center">
+          <Stars size="size-7" value={0} />
+          <p className="mt-2 text-sm font-bold text-[#173a2e]">
+            No trail has a score yet
+          </p>
+          <p className="mt-1 text-sm leading-6 text-[#52675e]">
+            A trail’s score appears once {RATINGS_NEEDED} hikers have rated it.
+          </p>
+        </div>
+      )}
+
+      {others.length > 0 && (
+        <ol
+          aria-label="Other rated trails"
+          className="mt-3 divide-y divide-[#e7ece8]"
+        >
+          {others.map((trail) => (
+            <li className="flex items-center gap-4 py-3.5" key={trail.id}>
+              <RowPhoto trail={trail} />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-bold text-[#173a2e]">{trail.name}</h3>
+                <TrailRatingLabel className="mt-1" rating={trail.rating} />
+              </div>
               <Link
-                className="rounded-sm font-bold text-[#173a2e] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"
-                to={`/trails/${encodeURIComponent(slug)}`}
+                aria-label={`${reviewsLabel(trail)} of ${trail.name}`}
+                className="shrink-0 rounded-sm text-sm font-bold text-[#007e4f] hover:text-[#006b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"
+                to={reviewsPath(trail)}
               >
-                {name}
+                {reviewsLabel(trail)} →
               </Link>
-              <TrailRatingLabel rating={rating} />
-            </div>
-            {rating.byStars && (
-              <StarBreakdown byStars={rating.byStars} total={rating.count} />
-            )}
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <LatestReviews />
+
+      {waiting.length > 0 && (
+        <p className="mt-5 text-sm leading-6 text-[#52675e]">
+          <span className="font-bold text-[#173a2e]">
+            Still collecting ratings:
+          </span>{' '}
+          {waiting.map((trail, index) => (
+            <span key={trail.id}>
+              {index > 0 && ', '}
+              <Link
+                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008755]"
+                to={reviewsPath(trail)}
+              >
+                {trail.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   )
 }
 
-const STARS = [5, 4, 3, 2, 1] as const
+// Many trails have stars before anyone writes a review.
+function reviewsLabel({ rating }: RatedTrail) {
+  return rating.reviewCount ? 'See reviews' : 'See ratings'
+}
 
-// How many hikers gave each number of stars.
-function StarBreakdown({
-  byStars,
-  total,
-}: {
-  byStars: StarCounts
-  total: number
-}) {
+function RowPhoto({ trail }: { trail: Trail }) {
+  const photoUrl = trailPhotoUrl(trail.slug)
+  // The name is right beside it, so the photo needs no description.
+  return photoUrl ? (
+    <img
+      alt=""
+      className="h-14 w-20 shrink-0 rounded-lg object-cover"
+      height={56}
+      src={photoUrl}
+      width={80}
+    />
+  ) : (
+    <span className="h-14 w-20 shrink-0 rounded-lg bg-linear-to-br from-[#e8f1eb] to-[#c8dcd1]" />
+  )
+}
+
+function TopRatedTrail({ trail }: { trail: RatedTrail }) {
+  const { reviewCount = 0 } = trail.rating
   return (
-    <ul className="grid w-full grid-cols-5 gap-2 sm:w-64">
-      {STARS.map((stars) => {
-        const count = byStars[stars]
-        return (
-          <li className="text-xs text-[#52675e]" key={stars}>
-            <span className="sr-only">
-              {`${stars} ${stars === 1 ? 'star' : 'stars'}: ${count} ${count === 1 ? 'rating' : 'ratings'}`}
-            </span>
-            <span aria-hidden="true">
-              <span className="flex justify-between tabular-nums">
-                <span>{stars}★</span>
-                <span className="font-bold text-[#173a2e]">{count}</span>
-              </span>
-              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#e7ece8]">
-                <span
-                  className="block h-full rounded-full bg-[#477a69]"
-                  style={{ width: `${(count / total) * 100}%` }}
-                />
-              </span>
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+    <article className="mt-5 grid overflow-hidden rounded-xl border border-[#d5e1da] md:grid-cols-[270px_minmax(0,1fr)]">
+      <div className="relative">
+        <TrailPhoto
+          className="md:absolute md:inset-0 md:aspect-auto md:h-full"
+          photoUrl={trailPhotoUrl(trail.slug)}
+          trail={trail}
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-[#002d20]/85 via-[#002d20]/10 to-transparent" />
+        <p className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#006b43]">
+          Top rated
+        </p>
+        <h3 className="absolute inset-x-4 bottom-4 font-serif text-2xl font-bold tracking-[-0.03em] text-white">
+          {trail.name}
+        </h3>
+      </div>
+      <div className="flex flex-col justify-center gap-5 p-5 sm:p-6">
+        <RatingSummary rating={trail.rating} />
+        <Link
+          aria-label={`${reviewsLabel(trail)} of ${trail.name}`}
+          className={`self-start ${secondaryLinkClass}`}
+          to={reviewsPath(trail)}
+        >
+          {reviewCount > 1
+            ? `See all ${reviewCount} reviews`
+            : reviewsLabel(trail)}
+        </Link>
+      </div>
+    </article>
   )
 }

@@ -14,7 +14,7 @@ describe('TrailRatingLabel', () => {
     ['No ratings yet', { ...hidden, count: 0 }],
     ['Not enough ratings yet (1 of 3)', { ...hidden, count: 1 }],
     [
-      '★ 4.3 out of 5 stars (3 ratings)',
+      '4.3 out of 5 stars, 3 ratings',
       { average: 4.3, count: 3, byStars, rank: 1 },
     ],
     // An older API sends no rating.

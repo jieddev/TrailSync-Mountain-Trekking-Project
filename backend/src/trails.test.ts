@@ -3,14 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./lib/firebase-admin.js", () => ({ firebaseAuth: { verifyIdToken: vi.fn() } }));
 vi.mock("./lib/prisma.js", () => ({
-  prisma: { trail: { findMany: vi.fn(), findFirst: vi.fn() }, guide: { count: vi.fn() }, booking: { groupBy: vi.fn() }, trailRating: { groupBy: vi.fn() } },
+  prisma: { trail: { findMany: vi.fn(), findFirst: vi.fn() }, guide: { count: vi.fn() }, booking: { groupBy: vi.fn() }, trailRating: { groupBy: vi.fn(), findMany: vi.fn() } },
 }));
 
 import { app } from "./app.js";
 import { prisma } from "./lib/prisma.js";
 
 const sulfatara = { id: "trl_sulfatara", slug: "sulfatara", name: "Sulfatara", description: null, packagePrice: 550, guideCount: 1, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
-const unrated = { average: null, count: 0, byStars: null, rank: null };
+const unrated = { average: null, count: 0, byStars: null, rank: null, reviewCount: 0 };
+// The catalog groups ratings twice: by stars, and by trail for written reviews.
+const mockRatings = (stars: object[], reviews: object[] = []) =>
+  vi.mocked(prisma.trailRating.groupBy).mockImplementation((({ by }: { by: string[] }) => Promise.resolve(by.includes("stars") ? stars : reviews)) as never);
 const starGroup = (trailId: string, stars: number, count: number) => ({ trailId, stars, _count: { _all: count } });
 const mtMalingatong = { id: "trl_mt_malingatong", slug: "mt-malingatong", name: "Mt. Malingatong", description: null, packagePrice: 680, guideCount: 1, garbageFee: 20, environmentalFee: 30, entranceFeePerPerson: 50 };
 
@@ -18,7 +21,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.guide.count).mockResolvedValue(2 as never);
   vi.mocked(prisma.booking.groupBy).mockResolvedValue([] as never);
-  vi.mocked(prisma.trailRating.groupBy).mockResolvedValue([] as never);
+  mockRatings([]);
   // 2026-11-10 08:30 in Manila.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-10T00:30:00Z"));
@@ -90,43 +93,56 @@ describe("Trail catalog", () => {
     const lakeJanagdan = { ...sulfatara, id: "trl_lake_janagdan", slug: "lake-janagdan", name: "Lake Janagdan" };
     vi.mocked(prisma.trail.findMany).mockResolvedValue([lakeJanagdan, mtMalingatong, sulfatara] as never);
     vi.mocked(prisma.trail.findFirst).mockResolvedValue(sulfatara as never);
-    vi.mocked(prisma.trailRating.groupBy).mockResolvedValue([
+    mockRatings([
       // Two ratings: only the count is public.
       starGroup("trl_lake_janagdan", 5, 2),
       starGroup("trl_mt_malingatong", 4, 3),
       starGroup("trl_sulfatara", 5, 2),
       starGroup("trl_sulfatara", 3, 1),
-    ] as never);
+    ]);
     const { items } = (await request(app).get("/api/v1/trails")).body;
     expect(items.map((item: { rating: object }) => item.rating)).toEqual([
-      { average: null, count: 2, byStars: null, rank: null },
-      { average: 4, count: 3, byStars: { 1: 0, 2: 0, 3: 0, 4: 3, 5: 0 }, rank: 2 },
-      { average: 4.3, count: 3, byStars: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 2 }, rank: 1 },
+      { average: null, count: 2, byStars: null, rank: null, reviewCount: 0 },
+      { average: 4, count: 3, byStars: { 1: 0, 2: 0, 3: 0, 4: 3, 5: 0 }, rank: 2, reviewCount: 0 },
+      { average: 4.3, count: 3, byStars: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 2 }, rank: 1, reviewCount: 0 },
     ]);
     // Only trails hikers can see take a place in the ranking.
     expect(prisma.trailRating.groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: { trail: { isActive: true } } }));
     expect((await request(app).get("/api/v1/trails/trl_sulfatara")).body.rating.rank).toBe(1);
 
     vi.mocked(prisma.trail.findFirst).mockResolvedValue(lakeJanagdan as never);
-    expect((await request(app).get("/api/v1/trails/trl_lake_janagdan")).body.rating).toEqual({ average: null, count: 2, byStars: null, rank: null });
+    expect((await request(app).get("/api/v1/trails/trl_lake_janagdan")).body.rating).toEqual({ average: null, count: 2, byStars: null, rank: null, reviewCount: 0 });
   });
 
   it("ranks by the exact average, then by the number of ratings, then by id", async () => {
     const ids = ["trl_a", "trl_b", "trl_c", "trl_d"];
     vi.mocked(prisma.trail.findMany).mockResolvedValue(ids.map((id) => ({ ...sulfatara, id })) as never);
-    vi.mocked(prisma.trailRating.groupBy).mockResolvedValue([
+    mockRatings([
       // trl_a is 4.48 and trl_d is 4.52: both show as 4.5.
       starGroup("trl_a", 5, 12), starGroup("trl_a", 4, 13),
       starGroup("trl_b", 4, 3),
       starGroup("trl_c", 4, 5),
       starGroup("trl_d", 5, 13), starGroup("trl_d", 4, 12),
-    ] as never);
+    ]);
     const { items } = (await request(app).get("/api/v1/trails")).body;
     expect(items.map((item: { rating: { rank: number } }) => item.rating.rank)).toEqual([2, 4, 3, 1]);
 
-    vi.mocked(prisma.trailRating.groupBy).mockResolvedValue([starGroup("trl_b", 4, 3), starGroup("trl_a", 4, 3)] as never);
+    mockRatings([starGroup("trl_b", 4, 3), starGroup("trl_a", 4, 3)]);
     const tied = (await request(app).get("/api/v1/trails")).body.items;
     expect(tied.map((item: { rating: { rank: number | null } }) => item.rating.rank)).toEqual([1, 2, null, null]);
+  });
+
+  it("counts the written reviews the public can read, even before the average is public", async () => {
+    vi.mocked(prisma.trail.findMany).mockResolvedValue([mtMalingatong, sulfatara] as never);
+    mockRatings([starGroup("trl_sulfatara", 5, 1)], [{ trailId: "trl_sulfatara", _count: { _all: 1 } }]);
+    const { items } = (await request(app).get("/api/v1/trails")).body;
+    expect(items.map((item: { rating: object }) => item.rating)).toEqual([
+      unrated,
+      { average: null, count: 1, byStars: null, rank: null, reviewCount: 1 },
+    ]);
+    expect(prisma.trailRating.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      by: ["trailId"], where: { comment: { not: null }, hiddenAt: null, trail: { isActive: true } },
+    }));
   });
 
   it("tells hikers when no guide is on duty, so booking is closed", async () => {

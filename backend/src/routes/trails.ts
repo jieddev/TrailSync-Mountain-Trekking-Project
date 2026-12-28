@@ -9,6 +9,7 @@ import { prisma } from "../lib/prisma.js";
 import { popularityRanks } from "../lib/trail-popularity.js";
 import { trailRatings, type TrailRatingSummary } from "../lib/trail-ratings.js";
 import { publicRestrictionResponse } from "../lib/trail-restrictions.js";
+import { newestReviewFirst, publicReview, publicReviewResponse, publicReviewSelect } from "../lib/trail-reviews.js";
 
 type TrailRecord = {
   id: string; slug: string; name: string; description: string | null;
@@ -85,5 +86,22 @@ trailsRouter.get("/:trailId/restrictions", async (request, response) => {
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Trail restriction list failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve trail restrictions.");
+  }
+});
+
+// Written reviews of a trail, newest first.
+trailsRouter.get("/:trailId/reviews", async (request, response) => {
+  try {
+    const trail = await prisma.trail.findFirst({ where: { id: request.params.trailId, isActive: true }, select: { id: true } });
+    if (!trail) return fail(response, 404, "TRAIL_NOT_FOUND", "Trail was not found.");
+    const reviews = await prisma.trailRating.findMany({
+      where: { ...publicReview, trailId: trail.id },
+      select: publicReviewSelect,
+      orderBy: newestReviewFirst,
+    });
+    return response.status(200).json({ items: reviews.map(publicReviewResponse) });
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Trail review list failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve trail reviews.");
   }
 });
