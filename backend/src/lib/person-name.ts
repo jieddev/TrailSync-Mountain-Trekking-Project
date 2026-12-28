@@ -24,6 +24,24 @@ export function composeFullName(parts: NameParts): string {
     .join(" ");
 }
 
+const PART_RULES = [
+  { field: "firstName", label: "First name", required: true, max: NAME_PART_MAX_LENGTH },
+  { field: "middleName", label: "Middle name", required: false, max: NAME_PART_MAX_LENGTH },
+  { field: "lastName", label: "Last name", required: true, max: NAME_PART_MAX_LENGTH },
+  { field: "suffix", label: "Suffix", required: false, max: SUFFIX_MAX_LENGTH },
+] as const;
+
+// Every bad name part, with messages that can be shown beside a form's fields.
+export function namePartErrors(body: Record<string, unknown>): { field: keyof NameParts; code: string; message: string }[] {
+  return PART_RULES.flatMap(({ field, label, required, max }) => {
+    const value = body[field];
+    if (value !== undefined && value !== null && typeof value !== "string") return [{ field, code: "INVALID_TYPE", message: `${label} must be text.` }];
+    const cleaned = cleanNamePart(value);
+    if (!cleaned) return required ? [{ field, code: "REQUIRED", message: `${label} is required.` }] : [];
+    return cleaned.length > max ? [{ field, code: "TOO_LONG", message: `${label} must be at most ${max} characters.` }] : [];
+  });
+}
+
 // Reads the name parts from a request body. Returns an error message for the first bad part.
 export function parseNameParts(body: Record<string, unknown>): { parts: NameParts } | { error: string } {
   const firstName = cleanNamePart(body.firstName);

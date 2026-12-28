@@ -25,7 +25,10 @@ const validValues: BookingFormValues = {
   ownerAddress: ' Ormoc City, Leyte ',
   additionalParticipants: [
     {
-      name: ' Maria Dela Cruz ',
+      firstName: ' Maria ',
+      middleName: ' Santos ',
+      lastName: ' Dela Cruz ',
+      suffix: '',
       age: '26',
       address: 'Ormoc City, Leyte',
       email: ' maria@example.com ',
@@ -138,14 +141,25 @@ describe('validateBookingForm', () => {
         ...validValues,
         additionalParticipants: [
           validValues.additionalParticipants[0],
-          { name: '', age: '0', address: '', email: 'maria@' },
+          {
+            firstName: ' ',
+            middleName: 'M'.repeat(51),
+            lastName: '',
+            suffix: '',
+            age: '0',
+            address: '',
+            email: 'maria@',
+          },
         ],
       },
       4,
       today,
     )
     expect(errors).toEqual({
-      'additionalParticipants.1.name': 'Enter a name.',
+      'additionalParticipants.1.firstName': 'Enter their first name.',
+      'additionalParticipants.1.middleName':
+        'Middle name must be at most 50 characters.',
+      'additionalParticipants.1.lastName': 'Enter their last name.',
       'additionalParticipants.1.age': 'Enter the age as a whole number.',
       'additionalParticipants.1.address': 'Enter an address.',
       'additionalParticipants.1.email':
@@ -222,7 +236,9 @@ describe('toCreateBookingInput', () => {
       ownerDetails: { address: 'Ormoc City, Leyte' },
       additionalParticipants: [
         {
-          name: 'Maria Dela Cruz',
+          firstName: 'Maria',
+          middleName: 'Santos',
+          lastName: 'Dela Cruz',
           age: 26,
           address: 'Ormoc City, Leyte',
           email: 'maria@example.com',
@@ -233,12 +249,21 @@ describe('toCreateBookingInput', () => {
     })
   })
 
-  it('leaves out a blank email', () => {
-    const person = { ...validValues.additionalParticipants[0], email: ' ' }
+  it('leaves out a blank middle name, suffix and email', () => {
+    const person = {
+      ...validValues.additionalParticipants[0],
+      middleName: ' ',
+      email: ' ',
+    }
     expect(
       toCreateBookingInput({ ...validValues, additionalParticipants: [person] })
         .additionalParticipants[0],
-    ).not.toHaveProperty('email')
+    ).toEqual({
+      firstName: 'Maria',
+      lastName: 'Dela Cruz',
+      age: 26,
+      address: 'Ormoc City, Leyte',
+    })
   })
 })
 
@@ -252,9 +277,9 @@ describe('fieldErrorsFromApi', () => {
           message: 'Address is required.',
         },
         {
-          field: 'additionalParticipants.0.name',
+          field: 'additionalParticipants.0.firstName',
           code: 'REQUIRED',
-          message: 'Name is required.',
+          message: 'First name is required.',
         },
         {
           field: 'trailId',
@@ -270,7 +295,7 @@ describe('fieldErrorsFromApi', () => {
     ).toEqual({
       acceptedWaiver: 'Agree to the waiver.',
       ownerAddress: 'Address is required.',
-      'additionalParticipants.0.name': 'Name is required.',
+      'additionalParticipants.0.firstName': 'First name is required.',
       trailId: 'Select a supported trail.',
     })
   })

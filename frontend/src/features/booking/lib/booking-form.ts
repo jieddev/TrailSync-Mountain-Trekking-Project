@@ -5,12 +5,12 @@ import type {
   ScheduleInput,
 } from '../../../lib/bookings-api'
 import type { Money, Trail } from '../../../lib/trails-api'
+import { type NamePartValues, validateNameParts } from '../../auth/validation'
 import { WAIVER_VERSION } from '../../legal/agreements'
 
 // Form values stay as strings so inputs remain controlled; they are converted
 // to the API shape only on submit.
-export type ParticipantFormValues = {
-  name: string
+export type ParticipantFormValues = NamePartValues & {
   age: string
   address: string
   email: string
@@ -30,7 +30,7 @@ export type BookingFormValues = {
 
 export type ScheduleFormValues = ScheduleInput
 
-// Keys: 'trailId', 'ownerAddress', 'additionalParticipants.0.name', etc.
+// Keys: 'trailId', 'ownerAddress', 'additionalParticipants.0.firstName', etc.
 export type BookingFormErrors = Record<string, string>
 
 // Must match MIN_PARTICIPANT_AGE in backend/src/lib/package-policy.ts.
@@ -90,7 +90,10 @@ export function amountDueOnline(costs: BookingCosts, option: PaymentOption) {
 }
 
 export const emptyParticipant: ParticipantFormValues = {
-  name: '',
+  firstName: '',
+  middleName: '',
+  lastName: '',
+  suffix: '',
   age: '',
   address: '',
   email: '',
@@ -154,7 +157,11 @@ export function validateBookingForm(
   }
   values.additionalParticipants.forEach((person, index) => {
     const prefix = `additionalParticipants.${index}`
-    if (!person.name.trim()) errors[`${prefix}.name`] = 'Enter a name.'
+    for (const [part, message] of Object.entries(
+      validateNameParts(person, 'their'),
+    )) {
+      errors[`${prefix}.${part}`] = message
+    }
     if (!isPositiveInteger(person.age)) {
       errors[`${prefix}.age`] = 'Enter the age as a whole number.'
     } else if (Number(person.age) < MIN_PARTICIPANT_AGE) {
@@ -188,7 +195,10 @@ export function toCreateBookingInput(
     scheduledTime: values.scheduledTime,
     ownerDetails: { address: values.ownerAddress.trim() },
     additionalParticipants: values.additionalParticipants.map((person) => ({
-      name: person.name.trim(),
+      firstName: person.firstName.trim(),
+      ...(person.middleName.trim() && { middleName: person.middleName.trim() }),
+      lastName: person.lastName.trim(),
+      ...(person.suffix.trim() && { suffix: person.suffix.trim() }),
       age: Number(person.age),
       address: person.address.trim(),
       ...(person.email.trim() && { email: person.email.trim() }),

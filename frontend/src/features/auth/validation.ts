@@ -15,19 +15,19 @@ export type RegisterFormValues = {
   suffix: string
 }
 
-// Must match backend/src/lib/person-name.ts, which POST /users also enforces.
+export type NamePartValues = Pick<
+  RegisterFormValues,
+  'firstName' | 'middleName' | 'lastName' | 'suffix'
+>
+
+// Must match backend/src/lib/person-name.ts, which sign-up and booking enforce.
 export const NAME_PART_MAX_LENGTH = 50
 export const SUFFIX_MAX_LENGTH = 10
 
 const cleanNamePart = (value: string) => value.trim().replace(/\s+/g, ' ')
 
 // "Juan Santos Dela Cruz Jr.", the same way the backend builds fullName.
-export function composeFullName(
-  values: Pick<
-    RegisterFormValues,
-    'firstName' | 'middleName' | 'lastName' | 'suffix'
-  >,
-) {
+export function composeFullName(values: NamePartValues) {
   return [values.firstName, values.middleName, values.lastName, values.suffix]
     .map(cleanNamePart)
     .filter(Boolean)
@@ -111,14 +111,15 @@ export function validateLoginForm(
   return errors
 }
 
-export function validateRegisterForm(
-  values: RegisterFormValues,
-): FormErrors<RegisterFormValues> {
-  const errors: FormErrors<RegisterFormValues> = {}
-  const emailError = validateEmail(values.email)
+// Used at sign-up ("your") and for each participant in a booking ("their").
+export function validateNameParts(
+  values: NamePartValues,
+  whose: 'your' | 'their' = 'your',
+): FormErrors<NamePartValues> {
+  const errors: FormErrors<NamePartValues> = {}
 
   if (!values.firstName.trim()) {
-    errors.firstName = 'Enter your first name.'
+    errors.firstName = `Enter ${whose} first name.`
   } else if (cleanNamePart(values.firstName).length > NAME_PART_MAX_LENGTH) {
     errors.firstName = `First name must be at most ${NAME_PART_MAX_LENGTH} characters.`
   }
@@ -128,7 +129,7 @@ export function validateRegisterForm(
   }
 
   if (!values.lastName.trim()) {
-    errors.lastName = 'Enter your last name.'
+    errors.lastName = `Enter ${whose} last name.`
   } else if (cleanNamePart(values.lastName).length > NAME_PART_MAX_LENGTH) {
     errors.lastName = `Last name must be at most ${NAME_PART_MAX_LENGTH} characters.`
   }
@@ -136,6 +137,17 @@ export function validateRegisterForm(
   if (cleanNamePart(values.suffix).length > SUFFIX_MAX_LENGTH) {
     errors.suffix = `Suffix must be at most ${SUFFIX_MAX_LENGTH} characters.`
   }
+
+  return errors
+}
+
+export function validateRegisterForm(
+  values: RegisterFormValues,
+): FormErrors<RegisterFormValues> {
+  const errors: FormErrors<RegisterFormValues> = {}
+  const emailError = validateEmail(values.email)
+
+  Object.assign(errors, validateNameParts(values))
 
   if (!/^\d+$/.test(values.age.trim()) || Number(values.age) <= 0) {
     errors.age = 'Enter your age as a whole number.'

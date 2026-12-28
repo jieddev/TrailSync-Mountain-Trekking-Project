@@ -5,6 +5,7 @@ import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, bookingResponse, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
 import { earliestBookingDate, sameDayBookingAllowed } from "../lib/booking-window.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
+import { cleanNamePart, composeFullName, namePartErrors } from "../lib/person-name.js";
 import { notifyPaymentAccepted } from "../lib/payment-emails.js";
 import { prisma } from "../lib/prisma.js";
 import { parseReceiptSubmission, receiptFileData, receiptFileSelect, receiptUpload, sendReceiptFile } from "../lib/receipt-upload.js";
@@ -53,7 +54,7 @@ async function currentProfile(request: AuthenticatedRequest) {
   if (!request.authUser) return { error: "UNAUTHORIZED" as const };
   const user = await prisma.user.findUnique({
     where: { firebaseUid: request.authUser.firebaseUid },
-    select: { id: true, fullName: true, email: true, age: true, role: true },
+    select: { id: true, fullName: true, firstName: true, middleName: true, lastName: true, suffix: true, email: true, age: true, role: true },
   });
   return user ?? { error: "PROFILE_NOT_FOUND" as const };
 }
@@ -76,6 +77,22 @@ function bookingBody(body: unknown): Record<string, unknown> | null {
 
 function formField(body: unknown, name: string) {
   return body && typeof body === "object" ? (body as Record<string, unknown>)[name] : undefined;
+}
+
+// A web page opened before name parts were asked still sends one "name".
+function hasOnlyFullName(person: Record<string, unknown>) {
+  return person.firstName === undefined && person.lastName === undefined && nonblank(person.name);
+}
+
+function participantName(person: Record<string, unknown>) {
+  if (hasOnlyFullName(person)) return { name: (person.name as string).trim() };
+  const parts = {
+    firstName: cleanNamePart(person.firstName)!,
+    middleName: cleanNamePart(person.middleName),
+    lastName: cleanNamePart(person.lastName)!,
+    suffix: cleanNamePart(person.suffix),
+  };
+  return { name: composeFullName(parts), ...parts };
 }
 
 export const bookingsRouter = Router();
@@ -104,7 +121,7 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
       if (additional.length > MAX_PARTICIPANTS - 1) details.push({ field: "additionalParticipants", code: "PARTICIPANT_LIMIT_EXCEEDED", message: "A package can include at most five participants, including the booking owner." });
       additional.forEach((item, index) => {
         const person = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : {};
-        if (!nonblank(person.name)) details.push({ field: `additionalParticipants.${index}.name`, code: "REQUIRED", message: "Name is required." });
+        if (!hasOnlyFullName(person)) details.push(...namePartErrors(person).map((error) => ({ ...error, field: `additionalParticipants.${index}.${error.field}` })));
         if (!validAge(person.age)) details.push({ field: `additionalParticipants.${index}.age`, code: "INVALID_AGE", message: "Age must be a positive integer." });
         else if (person.age < MIN_PARTICIPANT_AGE) details.push({ field: `additionalParticipants.${index}.age`, code: "PARTICIPANT_UNDERAGE", message: `Every participant must be ${MIN_PARTICIPANT_AGE} or older.` });
         if (!nonblank(person.address)) details.push({ field: `additionalParticipants.${index}.address`, code: "REQUIRED", message: "Address is required." });
@@ -145,10 +162,10 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
           waiverAcceptedAt: new Date(),
           waiverVersion: CURRENT_WAIVER_VERSION,
           participants: { create: [
-            { kind: "BOOKING_OWNER", name: profile.fullName, age: ownerAge as number, address: (ownerDetails.address as string).trim(), email: profile.email },
+            { kind: "BOOKING_OWNER", name: profile.fullName, firstName: profile.firstName, middleName: profile.middleName, lastName: profile.lastName, suffix: profile.suffix, age: ownerAge as number, address: (ownerDetails.address as string).trim(), email: profile.email },
             ...(additional as Record<string, unknown>[]).map((person) => ({
               kind: "ADDITIONAL_PARTICIPANT" as const,
-              name: (person.name as string).trim(), age: person.age as number, address: (person.address as string).trim(),
+              ...participantName(person), age: person.age as number, address: (person.address as string).trim(),
               email: optionalEmail(person.email),
             })),
           ] },
