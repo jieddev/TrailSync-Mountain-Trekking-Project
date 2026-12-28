@@ -79,7 +79,9 @@ model User {
   lastName                  String?
   suffix                    String?
   email                     String             @unique
-  // Entered at registration; null for accounts made before it was asked (they give it when booking).
+  // Entered at sign-up as YYYY-MM-DD; null for accounts made before it was asked.
+  birthDate                 String?
+  // Only for accounts made before sign-up asked for a birthdate. Read ages with accountAge (src/lib/birth-date.ts).
   age                       Int?
   role                      UserRole           @default(HIKER)
   // Terms of Use and Privacy Policy accepted at registration; null for accounts made before agreements existed.

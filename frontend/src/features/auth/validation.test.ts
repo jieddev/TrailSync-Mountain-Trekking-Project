@@ -57,21 +57,26 @@ describe('validateRegisterForm', () => {
     middleName: '',
     lastName: 'Hiker',
     suffix: '',
-    age: '28',
+    birthDate: '1998-05-20',
     password: 'TrailSync1!',
     acceptedTerms: true,
   }
 
-  it('requires a whole-number age of at least 18', () => {
-    for (const age of ['', '0', '2.5', 'abc']) {
-      expect(validateRegisterForm({ ...validValues, age })).toEqual({
-        age: 'Enter your age as a whole number.',
+  it('requires a birthdate at least 18 years ago', () => {
+    const check = (birthDate: string) =>
+      validateRegisterForm({ ...validValues, birthDate }, '2026-12-28')
+
+    expect(check('')).toEqual({ birthDate: 'Enter your birthdate.' })
+    for (const birthDate of ['2026-12-29', '1900-01-01']) {
+      expect(check(birthDate)).toEqual({
+        birthDate: 'Enter your real birthdate.',
       })
     }
-    expect(validateRegisterForm({ ...validValues, age: '17' })).toEqual({
-      age: 'You must be 18 or older to create an account.',
+    expect(check('2008-12-29')).toEqual({
+      birthDate: 'You must be 18 or older to create an account.',
     })
-    expect(validateRegisterForm({ ...validValues, age: '18' })).toEqual({})
+    // Turning 18 today counts.
+    expect(check('2008-12-28')).toEqual({})
   })
 
   it('accepts a valid registration form at the eight-character boundary', () => {
@@ -139,7 +144,7 @@ describe('validateRegisterForm', () => {
       validateRegisterForm({ ...validValues, acceptedTerms: false }),
     ).toEqual({
       acceptedTerms:
-        'Confirm you are 18 or older and agree to the Terms of Use and Privacy Policy.',
+        'Agree to the Terms of Use and Privacy Policy to create an account.',
     })
   })
 
@@ -152,14 +157,14 @@ describe('validateRegisterForm', () => {
         middleName: '',
         lastName: '',
         suffix: '',
-        age: '',
+        birthDate: '',
         password: '',
         acceptedTerms: false,
       }),
     ).toEqual({
-      age: 'Enter your age as a whole number.',
+      birthDate: 'Enter your birthdate.',
       acceptedTerms:
-        'Confirm you are 18 or older and agree to the Terms of Use and Privacy Policy.',
+        'Agree to the Terms of Use and Privacy Policy to create an account.',
       confirmPassword: 'Confirm your password.',
       email: 'Enter a valid email address.',
       firstName: 'Enter your first name.',

@@ -49,7 +49,7 @@ _Last reviewed 2026-11-02, against web repo #70 and guide app #8._
 - [x] Firebase email/password sign-in, registration, app-wide auth state, logout.
 - [x] Backend verifies Firebase ID tokens; identity is never taken from the request body.
 - [x] `User` model; `POST /users` creates a `HIKER` profile; `GET /api/v1/users/me`.
-- [x] Registration requires age 18 or older (`User.age`).
+- [x] Registration asks for a birthdate and requires age 18 or older (`User.birthDate`; older accounts keep `User.age`).
 - [x] Registration requires accepting the Terms and Privacy Policy. The accepted version and time are stored (`User.termsAcceptedAt`, `termsVersion`; `backend/src/lib/agreements.ts`).
 - [x] Guide app: Firebase sign-in through the REST API (`lib/data/firebase_rest_auth_repository.dart`). Accounts without the `GUIDE` role are refused.
 - [ ] Move `POST /users` to `/api/v1/users` and use the standard error envelope.

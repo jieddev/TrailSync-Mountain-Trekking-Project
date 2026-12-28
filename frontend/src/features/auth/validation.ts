@@ -1,3 +1,5 @@
+import { manilaTodayIso } from '../../lib/manila-date'
+
 export type LoginFormValues = {
   email: string
   password: string
@@ -5,7 +7,7 @@ export type LoginFormValues = {
 
 export type RegisterFormValues = {
   acceptedTerms: boolean
-  age: string
+  birthDate: string
   confirmPassword: string
   email: string
   firstName: string
@@ -35,8 +37,27 @@ export function composeFullName(values: NamePartValues) {
 }
 
 // Must match MIN_BOOKING_OWNER_AGE in backend/src/lib/package-policy.ts, which
-// POST /users also enforces. The age is saved and used as the booking owner's age.
+// POST /users also enforces. The booking owner's age comes from the birthdate.
 export const MIN_ACCOUNT_AGE = 18
+const MAX_AGE = 120
+
+// Must match ageOn in backend/src/lib/birth-date.ts. Both are YYYY-MM-DD.
+export function ageOn(birthDate: string, date: string) {
+  const years = Number(date.slice(0, 4)) - Number(birthDate.slice(0, 4))
+  return date.slice(5) < birthDate.slice(5) ? years - 1 : years
+}
+
+// A date input gives '' for an incomplete or impossible date.
+function validateBirthDate(birthDate: string, today: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return 'Enter your birthdate.'
+  if (birthDate > today || ageOn(birthDate, today) > MAX_AGE) {
+    return 'Enter your real birthdate.'
+  }
+  if (ageOn(birthDate, today) < MIN_ACCOUNT_AGE) {
+    return `You must be ${MIN_ACCOUNT_AGE} or older to create an account.`
+  }
+  return undefined
+}
 
 export type FormErrors<T> = Partial<Record<keyof T, string>>
 
@@ -143,17 +164,15 @@ export function validateNameParts(
 
 export function validateRegisterForm(
   values: RegisterFormValues,
+  today = manilaTodayIso(),
 ): FormErrors<RegisterFormValues> {
   const errors: FormErrors<RegisterFormValues> = {}
   const emailError = validateEmail(values.email)
 
   Object.assign(errors, validateNameParts(values))
 
-  if (!/^\d+$/.test(values.age.trim()) || Number(values.age) <= 0) {
-    errors.age = 'Enter your age as a whole number.'
-  } else if (Number(values.age) < MIN_ACCOUNT_AGE) {
-    errors.age = `You must be ${MIN_ACCOUNT_AGE} or older to create an account.`
-  }
+  const birthDateError = validateBirthDate(values.birthDate, today)
+  if (birthDateError) errors.birthDate = birthDateError
 
   if (emailError) {
     errors.email = emailError
@@ -171,7 +190,7 @@ export function validateRegisterForm(
 
   if (!values.acceptedTerms) {
     errors.acceptedTerms =
-      'Confirm you are 18 or older and agree to the Terms of Use and Privacy Policy.'
+      'Agree to the Terms of Use and Privacy Policy to create an account.'
   }
 
   return errors

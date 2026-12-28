@@ -29,6 +29,7 @@ import {
   verifyEmailCode,
 } from '../../../lib/email-verification-api'
 import { ApiError, createUser } from '../../../lib/users-api'
+import { manilaTodayIso } from '../../../lib/manila-date'
 import { TERMS_VERSION } from '../../legal/agreements'
 import AgreementCheckbox from '../../legal/components/AgreementCheckbox'
 
@@ -47,7 +48,7 @@ const codeMessageByApiCode: Record<string, string> = {
 
 const initialValues: RegisterFormValues = {
   acceptedTerms: false,
-  age: '',
+  birthDate: '',
   confirmPassword: '',
   email: '',
   firstName: '',
@@ -267,7 +268,7 @@ export default function RegisterPage() {
 
       await createUser({
         acceptedTermsVersion: TERMS_VERSION,
-        age: Number(values.age),
+        birthDate: values.birthDate,
         firstName: values.firstName,
         middleName: values.middleName,
         lastName: values.lastName,
@@ -444,17 +445,16 @@ export default function RegisterPage() {
               />
             </div>
             <AuthFormField
-              autoComplete="off"
-              error={errors.age}
+              autoComplete="bday"
+              error={errors.birthDate}
               hint={`You must be ${MIN_ACCOUNT_AGE} or older. We use this when you book a trek.`}
-              id="age"
-              inputMode="numeric"
-              label="Age"
-              name="age"
+              id="birth-date"
+              label="Birthdate"
+              max={manilaTodayIso()}
+              name="birthDate"
               onChange={handleChange}
-              placeholder="Enter your age"
-              type="text"
-              value={values.age}
+              type="date"
+              value={values.birthDate}
             />
             <AuthFormField
               autoComplete="email"
@@ -547,8 +547,7 @@ export default function RegisterPage() {
             >
               {(link) => (
                 <>
-                  I am 18 or older and agree to the{' '}
-                  {link('terms', 'Terms of Use')} and{' '}
+                  I agree to the {link('terms', 'Terms of Use')} and{' '}
                   {link('privacy', 'Privacy Policy')}.
                 </>
               )}
