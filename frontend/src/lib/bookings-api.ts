@@ -105,11 +105,20 @@ export type BookingTrailRestriction = {
   reason: string
 }
 
+// A walk-in added at check-in.
 export type ParticipantInput = {
   name: string
   age: number
   address: string
   email?: string
+}
+
+// Someone the owner books for. The server builds their full name.
+export type AdditionalParticipantInput = Omit<ParticipantInput, 'name'> & {
+  firstName: string
+  middleName?: string
+  lastName: string
+  suffix?: string
 }
 
 export type CreateBookingInput = {
@@ -118,7 +127,7 @@ export type CreateBookingInput = {
   scheduledTime: string
   // The owner's name and age come from their profile.
   ownerDetails: { address: string }
-  additionalParticipants: ParticipantInput[]
+  additionalParticipants: AdditionalParticipantInput[]
   paymentOption: PaymentOption
   // The Trek Waiver version the owner agreed to for the whole group.
   acceptedWaiverVersion: string

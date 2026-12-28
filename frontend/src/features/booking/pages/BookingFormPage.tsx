@@ -423,19 +423,75 @@ export default function BookingFormPage() {
                       Remove
                     </button>
                   </div>
-                  <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+                  <div className="grid gap-x-4 sm:grid-cols-2">
                     <AuthFormField
                       autoComplete="off"
-                      error={errors[`${prefix}.name`]}
-                      id={`participant-${index}-name`}
-                      label="Name"
-                      name={`${prefix}.name`}
+                      error={errors[`${prefix}.firstName`]}
+                      id={`participant-${index}-first-name`}
+                      label="First name"
+                      name={`${prefix}.firstName`}
                       onChange={(event) =>
-                        setParticipantField(index, 'name', event.target.value)
+                        setParticipantField(
+                          index,
+                          'firstName',
+                          event.target.value,
+                        )
                       }
+                      placeholder="e.g. Juan"
                       type="text"
-                      value={person.name}
+                      value={person.firstName}
                     />
+                    <AuthFormField
+                      autoComplete="off"
+                      error={errors[`${prefix}.lastName`]}
+                      id={`participant-${index}-last-name`}
+                      label="Last name"
+                      name={`${prefix}.lastName`}
+                      onChange={(event) =>
+                        setParticipantField(
+                          index,
+                          'lastName',
+                          event.target.value,
+                        )
+                      }
+                      placeholder="e.g. Dela Cruz"
+                      type="text"
+                      value={person.lastName}
+                    />
+                  </div>
+                  <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                    <AuthFormField
+                      autoComplete="off"
+                      error={errors[`${prefix}.middleName`]}
+                      id={`participant-${index}-middle-name`}
+                      label="Middle name (optional)"
+                      name={`${prefix}.middleName`}
+                      onChange={(event) =>
+                        setParticipantField(
+                          index,
+                          'middleName',
+                          event.target.value,
+                        )
+                      }
+                      placeholder="e.g. Santos"
+                      type="text"
+                      value={person.middleName}
+                    />
+                    <AuthFormField
+                      autoComplete="off"
+                      error={errors[`${prefix}.suffix`]}
+                      id={`participant-${index}-suffix`}
+                      label="Suffix (optional)"
+                      name={`${prefix}.suffix`}
+                      onChange={(event) =>
+                        setParticipantField(index, 'suffix', event.target.value)
+                      }
+                      placeholder="Jr., III"
+                      type="text"
+                      value={person.suffix}
+                    />
+                  </div>
+                  <div className="grid gap-x-4 sm:grid-cols-[120px_minmax(0,1fr)]">
                     <AuthFormField
                       autoComplete="off"
                       error={errors[`${prefix}.age`]}
@@ -449,18 +505,18 @@ export default function BookingFormPage() {
                       type="text"
                       value={person.age}
                     />
+                    <AddressCombobox
+                      error={errors[`${prefix}.address`]}
+                      id={`participant-${index}-address`}
+                      label="Address"
+                      name={`${prefix}.address`}
+                      onChange={(address) =>
+                        setParticipantField(index, 'address', address)
+                      }
+                      placeholder="Barangay, city, province"
+                      value={person.address}
+                    />
                   </div>
-                  <AddressCombobox
-                    error={errors[`${prefix}.address`]}
-                    id={`participant-${index}-address`}
-                    label="Address"
-                    name={`${prefix}.address`}
-                    onChange={(address) =>
-                      setParticipantField(index, 'address', address)
-                    }
-                    placeholder="Barangay, city, province"
-                    value={person.address}
-                  />
                   <AuthFormField
                     autoComplete="off"
                     error={errors[`${prefix}.email`]}

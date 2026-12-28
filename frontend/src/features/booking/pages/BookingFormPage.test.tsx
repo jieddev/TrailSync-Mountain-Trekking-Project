@@ -186,7 +186,8 @@ describe('booking page address field', () => {
 
     await person.click(screen.getByRole('button', { name: 'Add participant' }))
     const group = screen.getByRole('group', { name: 'Other participants' })
-    await person.type(within(group).getByLabelText('Name'), 'Ben Cruz')
+    await person.type(within(group).getByLabelText('First name'), 'Ben')
+    await person.type(within(group).getByLabelText('Last name'), 'Cruz')
     await person.type(within(group).getByLabelText('Age'), '30')
     await person.type(within(group).getByRole('combobox'), 'Cabin')
     await person.click(await screen.findByRole('option', { name: /Cabinet/ }))
@@ -209,7 +210,8 @@ describe('booking page address field', () => {
       ownerDetails: { address: 'Cabintan, Ormoc City, Leyte' },
       additionalParticipants: [
         {
-          name: 'Ben Cruz',
+          firstName: 'Ben',
+          lastName: 'Cruz',
           address: 'Cabinet, Cabadbaran City, Agusan del Norte',
         },
       ],

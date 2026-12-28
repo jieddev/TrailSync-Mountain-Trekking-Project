@@ -384,7 +384,7 @@ The `booking` JSON:
   "scheduledDate": "2026-11-20",
   "scheduledTime": "08:00",
   "ownerDetails": { "address": "Ormoc City, Leyte" },
-  "additionalParticipants": [{ "name": "Maria Dela Cruz", "age": 26, "address": "Ormoc City, Leyte", "email": "maria@example.com" }],
+  "additionalParticipants": [{ "firstName": "Maria", "middleName": "Santos", "lastName": "Dela Cruz", "suffix": null, "age": 26, "address": "Ormoc City, Leyte", "email": "maria@example.com" }],
   "paymentOption": "DOWNPAYMENT",
   "acceptedWaiverVersion": "2026-12-22"
 }
@@ -394,7 +394,8 @@ The `booking` JSON:
 - `scheduledDate` is `YYYY-MM-DD`; `scheduledTime` is 24-hour `HH:mm`.
 - The owner's name and age come from their profile; `ownerDetails` supplies only the address (a client-sent age is ignored). An account with no saved age (made before registration asked for it) is refused with `PROFILE_AGE_MISSING` on field `ownerAge`.
 - The owner must be 18 or older (`MIN_BOOKING_OWNER_AGE`); a younger owner is `OWNER_UNDERAGE` (field `ownerAge`). Each additional participant must also be 18 or older (`MIN_PARTICIPANT_AGE`); a younger one is `PARTICIPANT_UNDERAGE` on `additionalParticipants.<i>.age`. Walk-ins added at check-in may be under 18.
-- `additionalParticipants` is optional, at most 4 people. Ages are positive integers; names and addresses are non-blank.
+- `additionalParticipants` is optional, at most 4 people. Ages are positive integers; addresses are non-blank.
+- Each additional participant's `firstName` and `lastName` are required; `middleName` and `suffix` are optional. The limits are the same as at sign-up (50 characters, suffix 10). Errors are `REQUIRED`, `TOO_LONG` or `INVALID_TYPE` on `additionalParticipants.<i>.firstName` and so on. The server builds the participant's `name` in the response from these parts. A single `name` is still accepted when neither `firstName` nor `lastName` is sent, for pages opened before this change.
 - `email` is optional for each additional participant and used only for their certificate; an invalid one is `INVALID_EMAIL`. The owner's participant email is taken from their profile.
 - `acceptedWaiverVersion` must equal the current Trek Waiver and Trail Rules version (`backend/src/lib/agreements.ts`); otherwise `WAIVER_NOT_ACCEPTED`. The owner accepts for the whole group. The server stores it with the acceptance time as `waiverVersion` / `waiverAcceptedAt`. Rescheduling does not ask again.
 - `paymentOption` is `DOWNPAYMENT` or `FULL`; anything else is `INVALID_PAYMENT_OPTION`.

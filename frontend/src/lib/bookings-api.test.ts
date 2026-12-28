@@ -17,7 +17,12 @@ const input: CreateBookingInput = {
   scheduledTime: '08:00',
   ownerDetails: { address: 'Ormoc City, Leyte' },
   additionalParticipants: [
-    { name: 'Maria Dela Cruz', age: 26, address: 'Ormoc City, Leyte' },
+    {
+      firstName: 'Maria',
+      lastName: 'Dela Cruz',
+      age: 26,
+      address: 'Ormoc City, Leyte',
+    },
   ],
   paymentOption: 'DOWNPAYMENT',
   acceptedWaiverVersion: '2026-11-01',

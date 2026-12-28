@@ -278,7 +278,13 @@ model BookingParticipant {
   bookingId         String
   booking           Booking                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   kind              BookingParticipantType
+  // The full name, shown everywhere. For people booked with name parts, the server builds it from them.
   name              String
+  // Null for walk-ins, bookings made before the parts were asked, and owners whose account has none.
+  firstName         String?
+  middleName        String?
+  lastName          String?
+  suffix            String?
   age               Int
   address           String
   // Where the certificate goes; without one it is sent to the booking owner.

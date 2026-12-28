@@ -110,6 +110,30 @@ describe("Booking Foundation", () => {
     ]);
   });
 
+  it("stores participants' name parts and builds their full name", async () => {
+    tx.booking.create.mockResolvedValue(booking() as never);
+    const response = await postBooking(createBody([
+      { firstName: " Maria ", middleName: "Santos", lastName: "Dela  Cruz", suffix: "Jr.", age: 20, address: "Ormoc" },
+      { firstName: "Ben", middleName: " ", lastName: "Reyes", age: 21, address: "Ormoc" },
+    ]));
+    expect(response.status).toBe(201);
+    const [, maria, ben] = (tx.booking.create.mock.calls[0]![0] as any).data.participants.create;
+    expect(maria).toMatchObject({ name: "Maria Santos Dela Cruz Jr.", firstName: "Maria", middleName: "Santos", lastName: "Dela Cruz", suffix: "Jr." });
+    expect(ben).toMatchObject({ name: "Ben Reyes", firstName: "Ben", middleName: null, lastName: "Reyes", suffix: null });
+  });
+
+  it("reports each bad participant name part", async () => {
+    const response = await postBooking(createBody([{ firstName: " ", middleName: "M".repeat(51), suffix: 3, age: 20, address: "Ormoc" }]));
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toEqual([
+      { field: "additionalParticipants.0.firstName", code: "REQUIRED", message: "First name is required." },
+      { field: "additionalParticipants.0.middleName", code: "TOO_LONG", message: "Middle name must be at most 50 characters." },
+      { field: "additionalParticipants.0.lastName", code: "REQUIRED", message: "Last name is required." },
+      { field: "additionalParticipants.0.suffix", code: "INVALID_TYPE", message: "Suffix must be text." },
+    ]);
+    expect(tx.booking.create).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid participant email", async () => {
     const response = await postBooking(createBody([{ name: "Two", age: 20, address: "Ormoc", email: "two@" }]));
     expect(response.status).toBe(422);
