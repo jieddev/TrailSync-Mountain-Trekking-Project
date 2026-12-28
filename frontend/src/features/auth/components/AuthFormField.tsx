@@ -16,7 +16,7 @@ type AuthFormFieldProps = {
   readOnly?: boolean
   supplemental?: ReactNode
   trailingAction?: ReactNode
-  type: 'date' | 'email' | 'password' | 'text' | 'time'
+  type: 'date' | 'email' | 'password' | 'text'
   value: string
 }
 

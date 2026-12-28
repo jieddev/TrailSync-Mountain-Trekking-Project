@@ -10,9 +10,11 @@ import {
   type BookingFormErrors,
   type ScheduleFormValues,
   fieldErrorsFromApi,
+  isStartTime,
   manilaTodayIso,
   validateSchedule,
 } from '../lib/booking-form'
+import StartTimeField from './StartTimeField'
 
 type RescheduleFormProps = {
   booking: Booking
@@ -26,7 +28,10 @@ export default function RescheduleForm({
   const { user } = useAuth()
   const [values, setValues] = useState<ScheduleFormValues>({
     scheduledDate: '',
-    scheduledTime: booking.scheduledTime,
+    // Older bookings may have a time that can no longer be chosen.
+    scheduledTime: isStartTime(booking.scheduledTime)
+      ? booking.scheduledTime
+      : '',
   })
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const [formError, setFormError] = useState('')
@@ -100,14 +105,11 @@ export default function RescheduleForm({
             type="date"
             value={values.scheduledDate}
           />
-          <AuthFormField
-            autoComplete="off"
+          <StartTimeField
             error={errors.scheduledTime}
             id="rescheduleTime"
             label="New start time"
-            name="scheduledTime"
-            onChange={(event) => setField('scheduledTime', event.target.value)}
-            type="time"
+            onChange={(startTime) => setField('scheduledTime', startTime)}
             value={values.scheduledTime}
           />
         </div>

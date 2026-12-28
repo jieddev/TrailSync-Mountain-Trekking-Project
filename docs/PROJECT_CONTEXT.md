@@ -614,6 +614,7 @@ The following are **field-confirmed current operational rules**:
 ```text
 Current channel: Facebook / Messenger
 Tourist chooses: date and time
+Trek start hours: 8:00 AM to 1:00 PM on every trail, for new bookings and reschedules (no treks after dark)
 Current booking information: name, age, address
 Downpayment: 50%
 Hiker cancellation: downpayment bookings only, until check-in; full-payment bookings cannot be cancelled
@@ -1640,6 +1641,7 @@ The following are currently **confirmed**:
 - Hikers select exactly one supported trail per booking; arbitrary user-created trails are not allowed.
 - Adding a trail is a controlled development/configuration change with its approved catalog entry and trail-specific information/map data.
 - The current manual booking channel is Facebook/Messenger; the tourist chooses date and time.
+- Treks start from 8:00 AM to 1:00 PM on every trail, so groups are not on the trail after dark (decided 2026-12-28). This applies to new bookings and reschedules; bookings made earlier keep their time.
 - Current booking information collected is name, age, and address. Additional required information is TBD.
 - Every supported trail uses a 50% downpayment, calculated from its own package price.
 - Rescheduling retains the same booking, participants, selected trail, and downpayment credit. Detailed limits, notice period, and capacity eligibility remain TBD. A hiker who paid the 50% downpayment may cancel until check-in (the booking becomes `CANCELLED`); the downpayment is not refunded. A booking paid in full cannot be cancelled and is not refunded; it can be rescheduled instead.

@@ -4,7 +4,7 @@ import { accountAge } from "../lib/birth-date.js";
 import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, bookingResponse, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
-import { earliestBookingDate, sameDayBookingAllowed } from "../lib/booking-window.js";
+import { earliestBookingDate, sameDayBookingAllowed, withinStartHours } from "../lib/booking-window.js";
 import { MAX_PARTICIPANTS, MIN_BOOKING_OWNER_AGE, MIN_PARTICIPANT_AGE, PAYMENT_OPTIONS, amountDueOnline, isPaymentOption, pricingFor } from "../lib/package-policy.js";
 import { cleanNamePart, composeFullName, namePartErrors } from "../lib/person-name.js";
 import { notifyPaymentAccepted } from "../lib/payment-emails.js";
@@ -29,7 +29,8 @@ function validTime(value: unknown): value is string {
   return true;
 }
 
-// Used for new bookings and reschedules alike: both must be at least a day ahead.
+// Used for new bookings and reschedules alike: both must be at least a day ahead
+// and start within the trek start hours.
 function validateSchedule(body: Record<string, unknown>) {
   const details: Details[] = [];
   const earliest = earliestBookingDate();
@@ -39,6 +40,7 @@ function validateSchedule(body: Record<string, unknown>) {
     details.push({ field: "scheduledDate", code: "DATE_TOO_SOON", message: sameDayBookingAllowed() ? "Choose today or a later date." : "Book at least one day ahead. Choose tomorrow or a later date." });
   }
   if (!validTime(body.scheduledTime)) details.push({ field: "scheduledTime", code: "INVALID_TIME", message: "Use a valid time in HH:mm format." });
+  else if (!withinStartHours(body.scheduledTime)) details.push({ field: "scheduledTime", code: "TIME_OUTSIDE_HOURS", message: "Choose a start time from 8:00 AM to 1:00 PM." });
   return details;
 }
 

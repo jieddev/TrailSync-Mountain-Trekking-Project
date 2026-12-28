@@ -41,6 +41,21 @@ export type BookingFormErrors = Record<string, string>
 // registration and by the server.
 export const MIN_PARTICIPANT_AGE = 18
 
+// Treks start on the hour from 8 AM to 1 PM, so groups are not on the trail
+// after dark. Must match the start hours in backend/src/lib/booking-window.ts.
+export const START_TIMES = [
+  { value: '08:00', label: '8:00 AM' },
+  { value: '09:00', label: '9:00 AM' },
+  { value: '10:00', label: '10:00 AM' },
+  { value: '11:00', label: '11:00 AM' },
+  { value: '12:00', label: '12:00 PM' },
+  { value: '13:00', label: '1:00 PM' },
+]
+
+export function isStartTime(time: string) {
+  return START_TIMES.some(({ value }) => value === time)
+}
+
 // Must match the receipt rules in backend/src/lib/receipt-upload.ts.
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -127,8 +142,8 @@ export function validateSchedule(
         ? 'Book at least one day ahead. Choose tomorrow or a later date.'
         : 'Choose today or a later date.'
   }
-  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(values.scheduledTime)) {
-    errors.scheduledTime = 'Choose a time.'
+  if (!isStartTime(values.scheduledTime)) {
+    errors.scheduledTime = 'Choose a start time from 8:00 AM to 1:00 PM.'
   }
   return errors
 }
