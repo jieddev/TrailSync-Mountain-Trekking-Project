@@ -215,9 +215,11 @@ Agreed approach: weather is advisory only; a coordinator closes a trail by hand.
   - printable summaries for Visitors, Completed treks, and SOS incidents (`/coordinator/analytics/:reportId`), opened from their tiles for the selected range; printed or saved as a PDF with the browser's print dialog, without hiker names
   - split into six numbered pages (`?page=1`–`6`) that fit a laptop screen without scrolling: Overview, Visitors and trails, Guide activity, Safety, Booked value, Trail ratings
 - [x] Trail ratings (`/api/v1/trail-ratings`; `backend/src/lib/trail-ratings.ts`):
-  - 1–5 stars from the booking owner after a completed trek, one per trail, changeable; no comments
+  - 1–5 stars from the booking owner after a completed trek, one per trail, changeable, with an optional written review
   - rated from the completed booking, with a reminder on the home page
-  - averages on the trail cards, and every trail listed by rating on the home page, separate from popularity; the public sees averages and ranks only from 3 ratings
+  - averages on the trail cards, and the best rated trail, the other rated trails and the latest reviews on the home page, separate from popularity; the public sees averages and ranks only from 3 ratings
+  - reviews on each trail page, shown as first name and last initial
+  - coordinators can hide and restore comments (`/coordinator/trail-reviews`); the stars still count
   - average and star counts per trail in coordinator analytics
 - [ ] Trail ratings tested against a real database: apply the migration locally, rate, change the rating, check the home page and analytics.
 - [ ] **Blocked:** official certificate signing; an automated payment provider (InstaPay receipts are checked by hand against the account's history until decided).

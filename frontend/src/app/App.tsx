@@ -22,6 +22,7 @@ import GuideQueuePage from '../features/coordinator/pages/GuideQueuePage'
 import IncidentsPage from '../features/coordinator/pages/IncidentsPage'
 import OnTheTrailPage from '../features/coordinator/pages/OnTheTrailPage'
 import TrailRestrictionsPage from '../features/coordinator/pages/TrailRestrictionsPage'
+import TrailReviewsPage from '../features/coordinator/pages/TrailReviewsPage'
 import HikerLayout from '../features/home/components/HikerLayout'
 import RequireHiker from '../features/home/components/RequireHiker'
 import HikerHomePage from '../features/home/pages/HikerHomePage'
@@ -205,6 +206,7 @@ export default function App() {
               path="trail-restrictions"
               element={<TrailRestrictionsPage />}
             />
+            <Route path="trail-reviews" element={<TrailReviewsPage />} />
             <Route
               path="guide-applications"
               element={<GuideApplicationsPage />}

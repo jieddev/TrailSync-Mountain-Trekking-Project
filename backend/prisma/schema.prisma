@@ -104,7 +104,8 @@ model User {
   resolvedIncidents         Incident[]         @relation("IncidentResolver")
   reviewedPaymentReceipts   PaymentReceipt[]   @relation("PaymentReceiptReviewer")
   collectedBalances         Booking[]          @relation("BookingBalanceCollector")
-  trailRatings              TrailRating[]
+  trailRatings              TrailRating[]      @relation("TrailRatingAuthor")
+  hiddenTrailReviews        TrailRating[]      @relation("TrailReviewHider")
 
   @@map("users")
 }
@@ -168,18 +169,29 @@ model Trail {
   @@map("trails")
 }
 
-// A hiker's 1–5 stars for a trail they completed: one per hiker and trail,
-// which they can change. The migration's CHECK keeps stars within 1–5.
-// updatedAt is when the stars last changed; analytics date ratings by it.
+// A hiker's 1–5 stars for a trail they completed, with an optional written
+// review: one per hiker and trail, which they can change. The migration's CHECK
+// keeps stars within 1–5.
 model TrailRating {
-  id        String   @id @default(cuid())
-  trailId   String
-  trail     Trail    @relation(fields: [trailId], references: [id], onDelete: Restrict)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stars     Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  trailId     String
+  trail       Trail     @relation(fields: [trailId], references: [id], onDelete: Restrict)
+  userId      String
+  user        User      @relation("TrailRatingAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  stars       Int
+  // The written review, public with the hiker's short name (src/lib/trail-reviews.ts).
+  comment     String?
+  // When the comment last changed; null without one.
+  commentedAt DateTime?
+  // Set while a coordinator hides the comment. The stars still count, and it
+  // stays hidden when the hiker rewrites it.
+  hiddenAt    DateTime?
+  hiddenById  String?
+  hiddenBy    User?     @relation("TrailReviewHider", fields: [hiddenById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  // When the stars last changed; analytics date ratings by it. Not @updatedAt,
+  // so writing or hiding a comment leaves it alone.
+  updatedAt   DateTime
 
   @@unique([userId, trailId])
   @@index([trailId])

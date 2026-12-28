@@ -21,11 +21,13 @@ import { coordinatorIncidentsRouter } from "./routes/coordinator-incidents.js";
 import { coordinatorLiveTreksRouter } from "./routes/coordinator-live-treks.js";
 import { coordinatorSummaryRouter } from "./routes/coordinator-summary.js";
 import { coordinatorTrailRestrictionsRouter } from "./routes/coordinator-trail-restrictions.js";
+import { coordinatorTrailReviewsRouter } from "./routes/coordinator-trail-reviews.js";
 import { emailVerificationsRouter } from "./routes/email-verifications.js";
 import { guideApplicationsRouter } from "./routes/guide-applications.js";
 import { guidesRouter } from "./routes/guides.js";
 import { placesRouter } from "./routes/places.js";
 import { trailRatingsRouter } from "./routes/trail-ratings.js";
+import { trailReviewsRouter } from "./routes/trail-reviews.js";
 import { trailsRouter } from "./routes/trails.js";
 import { weatherRouter } from "./routes/weather.js";
 import {
@@ -47,6 +49,7 @@ app.get("/health", (_request, response) => {
 
 app.use("/api/v1/trails", trailsRouter);
 app.use("/api/v1/trail-ratings", trailRatingsRouter);
+app.use("/api/v1/trail-reviews", trailReviewsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/coordinator/bookings", coordinatorBookingsRouter);
 app.use("/api/v1/guide-applications", guideApplicationsRouter);
@@ -54,6 +57,7 @@ app.use("/api/v1/coordinator/guide-applications", coordinatorGuideApplicationsRo
 app.use("/api/v1/coordinator/guides", coordinatorGuidesRouter);
 app.use("/api/v1/coordinator/guide-accounts", coordinatorGuideAccountsRouter);
 app.use("/api/v1/coordinator/trail-restrictions", coordinatorTrailRestrictionsRouter);
+app.use("/api/v1/coordinator/trail-reviews", coordinatorTrailReviewsRouter);
 app.use("/api/v1/coordinator/incidents", coordinatorIncidentsRouter);
 app.use("/api/v1/coordinator/live-treks", coordinatorLiveTreksRouter);
 app.use("/api/v1/coordinator/summary", coordinatorSummaryRouter);

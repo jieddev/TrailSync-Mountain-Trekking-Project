@@ -1,5 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
+import { publicReview } from "./trail-reviews.js";
+
 // The public sees a trail's stars and rank only from this many ratings, so one
 // or two don't decide the top trail or show what a particular hiker gave.
 export const MIN_PUBLIC_RATINGS = 3;
@@ -37,13 +39,19 @@ export type TrailRatingSummary = {
   count: number;
   byStars: Record<string, number> | null;
   rank: number | null;
+  // Written reviews the public can read.
+  reviewCount: number;
 };
 
 // What the public sees of each active trail's ratings. Below the minimum only the
-// count is given. Rank 1 is the best
-// rated, by the exact average; ties go to the trail with more ratings, then by id.
+// counts are given. Rank 1 is the best rated, by the exact average; ties go to
+// the trail with more ratings, then by id.
 export async function trailRatings(db: RatingReader): Promise<(trailId: string) => TrailRatingSummary> {
-  const rows = await starCounts(db, { trail: { isActive: true } });
+  const [rows, reviews] = await Promise.all([
+    starCounts(db, { trail: { isActive: true } }),
+    db.trailRating.groupBy({ by: ["trailId"], where: { ...publicReview, trail: { isActive: true } }, _count: { _all: true } }),
+  ]);
+  const reviewCounts = new Map(reviews.map((group) => [group.trailId, group._count._all]));
   const byTrail = new Map<string, StarCountRow[]>();
   for (const row of rows) byTrail.set(row.trailId, [...(byTrail.get(row.trailId) ?? []), row]);
 
@@ -55,7 +63,8 @@ export async function trailRatings(db: RatingReader): Promise<(trailId: string) 
 
   return (trailId) => {
     const summary = summarizeRatings(byTrail.get(trailId) ?? []);
-    if (summary.count < MIN_PUBLIC_RATINGS) return { average: null, count: summary.count, byStars: null, rank: null };
-    return { ...summary, rank: ranks.get(trailId) ?? null };
+    const reviewCount = reviewCounts.get(trailId) ?? 0;
+    if (summary.count < MIN_PUBLIC_RATINGS) return { average: null, count: summary.count, byStars: null, rank: null, reviewCount };
+    return { ...summary, rank: ranks.get(trailId) ?? null, reviewCount };
   };
 }

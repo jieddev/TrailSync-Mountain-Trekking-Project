@@ -34,7 +34,7 @@ export type TrailFees = {
 export type StarCounts = Record<1 | 2 | 3 | 4 | 5, number>
 
 // Stars from hikers who completed the trail, without names.
-// Until a trail has RATINGS_NEEDED ratings the server sends only the count.
+// Until a trail has RATINGS_NEEDED ratings the server sends only the counts.
 export type TrailRating = {
   // Rounded to one decimal.
   average: number | null
@@ -42,6 +42,8 @@ export type TrailRating = {
   byStars: StarCounts | null
   // 1 is the best rated trail.
   rank: number | null
+  // Written reviews the public can read. Missing only from an older API.
+  reviewCount?: number
 }
 
 // The server's minimum (backend/src/lib/trail-ratings.ts).

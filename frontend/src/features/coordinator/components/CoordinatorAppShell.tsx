@@ -70,6 +70,7 @@ const navSections: { heading: string | null; items: NavItem[] }[] = [
     heading: 'Trails',
     items: [
       { to: '/coordinator/trail-restrictions', label: 'Trail restrictions' },
+      { to: '/coordinator/trail-reviews', label: 'Trail reviews' },
     ],
   },
   {

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { listMyTrailRatings, rateTrail } from './trail-ratings-api'
+import { getMyTrailRatings, rateTrail } from './trail-ratings-api'
 
 const rating = {
   trailId: 'trl_sulfatara',
   stars: 4,
+  comment: 'Great view',
+  commentHidden: false,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
@@ -20,18 +22,21 @@ function stubFetch(body: unknown, status = 200) {
 describe('trail ratings API', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lists the hiker’s own ratings', async () => {
-    const fetchMock = stubFetch({ items: [rating] })
-    await expect(listMyTrailRatings('token')).resolves.toEqual([rating])
+  it('gets the hiker’s own ratings and public name', async () => {
+    const mine = { reviewerName: 'Ana S.', items: [rating] }
+    const fetchMock = stubFetch(mine)
+    await expect(getMyTrailRatings('token')).resolves.toEqual(mine)
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3000/api/v1/trail-ratings/me',
       { method: 'GET', headers: { Authorization: 'Bearer token' } },
     )
   })
 
-  it('saves the stars for one trail', async () => {
+  it('saves the stars and review for one trail', async () => {
     const fetchMock = stubFetch(rating)
-    await expect(rateTrail('token', 'trl/1', 4)).resolves.toEqual(rating)
+    await expect(
+      rateTrail('token', 'trl/1', { stars: 4, comment: 'Great view' }),
+    ).resolves.toEqual(rating)
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3000/api/v1/trail-ratings/me/trl%2F1',
       {
@@ -40,7 +45,7 @@ describe('trail ratings API', () => {
           Authorization: 'Bearer token',
           'Content-Type': 'application/json',
         },
-        body: '{"stars":4}',
+        body: '{"stars":4,"comment":"Great view"}',
       },
     )
   })

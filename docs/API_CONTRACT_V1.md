@@ -212,7 +212,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "description": null,
       "guidesOnDuty": true,
       "popularityRank": null,
-      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1 },
+      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1, "reviewCount": 2 },
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 680, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -225,7 +225,7 @@ Lists active trails, ordered by name. **Auth:** none.
       "description": null,
       "guidesOnDuty": true,
       "popularityRank": null,
-      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1 },
+      "rating": { "average": 4.3, "count": 3, "byStars": { "1": 0, "2": 0, "3": 1, "4": 0, "5": 2 }, "rank": 1, "reviewCount": 2 },
       "earliestBookingDate": "2026-10-19",
       "package": { "price": { "amount": 550, "currency": "PHP" }, "maximumParticipants": 5, "guideCount": 1 },
       "fees": { "garbage": 20, "environmental": 30, "entrancePerPerson": 50 },
@@ -243,7 +243,7 @@ Lists active trails, ordered by name. **Auth:** none.
 
 `popularityRank` orders the active trails by their bookings that were not cancelled (`1` is the most booked). It is `null` until a trail has at least 3 such bookings. Booking counts are not returned. The home page shows the top two as popular trails, and Mt. Malingatong View Deck and Sulfatara until trails are ranked.
 
-`rating` summarizes the stars of hikers who completed the trail (§15), without names. `average` is rounded to one decimal. `rank` orders the active trails by exact average (`1` is the best rated), then by number of ratings, then by id. Until a trail has at least 3 ratings, `average`, `byStars` and `rank` are `null` and only `count` is given, so no one hiker's stars can be read from it. It is separate from `popularityRank`. The home page lists every trail by rating.
+`rating` summarizes the stars of hikers who completed the trail (§15), without names. `average` is rounded to one decimal. `rank` orders the active trails by exact average (`1` is the best rated), then by number of ratings, then by id. Until a trail has at least 3 ratings, `average`, `byStars` and `rank` are `null` and only the counts are given, so the stars of a hiker who wrote no review can't be read from it. `reviewCount` is how many written reviews the public can read (§15). It is separate from `popularityRank`. The home page features the best rated trail and lists the others by rating.
 
 `earliestBookingDate` (`YYYY-MM-DD`) is the first date a new booking or reschedule may use: tomorrow on the Asia/Manila calendar. For development only, `ALLOW_SAME_DAY_BOOKING=true` makes it today; the switch is ignored when `NODE_ENV=production`.
 
@@ -266,6 +266,24 @@ Lists the trail's closures that apply today or later (not lifted, `endDate` on o
 ```
 
 `status` is `ACTIVE` (applies today) or `UPCOMING`. Errors: `404 TRAIL_NOT_FOUND` (unknown or inactive), `500`. Restrictions are managed in §8.
+
+### `GET /api/v1/trails/:trailId/reviews`
+
+Lists the trail's written reviews (§15), newest first, without hidden ones. **Auth:** none.
+
+```json
+{
+  "items": [
+    { "id": "review-id", "reviewer": "Ana S.", "stars": 5, "comment": "Sea of clouds at the summit!", "commentedAt": "2026-12-20T00:00:00.000Z" }
+  ]
+}
+```
+
+`reviewer` is the hiker's first name and last initial; full names are never returned. Errors: `404 TRAIL_NOT_FOUND` (unknown or inactive), `500`.
+
+### `GET /api/v1/trail-reviews/latest`
+
+The two newest reviews of any active trail, for the home page. **Auth:** none. Same shape, each with its `trail` (`id`, `slug`, `name`). Errors: `500`.
 
 ---
 
@@ -1200,31 +1218,44 @@ At most 6 items, best match first. Every typed word must start a word of the pla
 
 Errors: `422 VALIDATION_ERROR` (`query` is not a string), `500`.
 
-## 15. Trail ratings
+## 15. Trail ratings and reviews
 
-A hiker gives 1 to 5 stars to a trail they completed: one rating per hiker and trail, which they can change at any time. There are no comments. Names are never returned; the public summary is in §3 and the coordinator figures are in §13.
-
-Both endpoints are for the `HIKER` role (`401` without a token, `403` for other roles) and cover only the caller's own ratings.
+A hiker gives 1 to 5 stars to a trail they completed and may write a review with them: one per hiker and trail, which they can change at any time. A review is public as soon as it is posted, with the hiker's first name and last initial. Stars without a review are never shown with a name. The public endpoints are in §3 and the coordinator figures are in §13.
 
 ### `GET /api/v1/trail-ratings/me`
 
-`200`, most recently changed first:
+**Auth:** `HIKER`. The caller's own ratings, most recently changed stars first:
 
 ```json
 {
+  "reviewerName": "Ana S.",
   "items": [
-    { "trailId": "trl_sulfatara", "stars": 4, "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-01T00:00:00.000Z" }
+    { "trailId": "trl_sulfatara", "stars": 4, "comment": "Great view", "commentHidden": false, "createdAt": "2026-12-01T00:00:00.000Z", "updatedAt": "2026-12-01T00:00:00.000Z" }
   ]
 }
 ```
 
+`reviewerName` is how the public sees the caller on a review. `comment` is `null` without a review. `commentHidden` is `true` while a coordinator hides it. `updatedAt` is when the stars last changed.
+
 ### `PUT /api/v1/trail-ratings/me/:trailId`
 
-Rates the trail or changes the earlier rating. Body: `{ "stars": 4 }`. `200` returns the rating in the shape above. Sending the same stars again changes nothing, including `updatedAt`.
+**Auth:** `HIKER`. Rates the trail or changes the earlier rating. Body: `{ "stars": 4, "comment": "Great view" }`. `200` returns the rating in the item shape above.
+
+- `comment` is optional, at most 500 characters after trimming. Leaving it out keeps the current review; `null` or blank removes it.
+- Sending the same stars doesn't change `updatedAt`, and neither does changing only the comment.
+- A hidden review stays hidden when it is rewritten, until a coordinator restores it.
 
 The caller must own a `COMPLETED` booking on the trail and not be marked `ABSENT` on it, the same rule as certificates.
 
-Errors: `422 VALIDATION_ERROR` (`stars` is not a whole number from 1 to 5), `409 TREK_NOT_COMPLETED`, `500`.
+Errors: `422 VALIDATION_ERROR` (`stars` is not a whole number from 1 to 5; `comment` is not text or too long), `409 TREK_NOT_COMPLETED`, `500`.
+
+### `GET /api/v1/coordinator/trail-reviews`
+
+**Auth:** `COORDINATOR`. Every written review, hidden ones included, newest first, in the public shape plus `trail` (`id`, `name`), `hiddenAt` and `hiddenBy` (`id`, `fullName`), both `null` while it is public.
+
+### `POST /api/v1/coordinator/trail-reviews/:reviewId/hide` and `/restore`
+
+**Auth:** `COORDINATOR`. Hides a comment from the public or shows it again; the stars always count. `200` returns the review as listed above. Repeating either one changes nothing. Errors: `404 REVIEW_NOT_FOUND`, `500`.
 
 ## 16. Planned APIs
 
