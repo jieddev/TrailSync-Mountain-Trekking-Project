@@ -225,6 +225,18 @@ describe('validateSchedule', () => {
       ),
     ).toEqual({ scheduledDate: 'Choose today or a later date.' })
   })
+
+  it('allows start times from 8 AM to 1 PM only', () => {
+    const timeErrors = (scheduledTime: string) =>
+      validateSchedule({ scheduledDate: today, scheduledTime }, today, today)
+
+    for (const time of ['08:00', '13:00']) expect(timeErrors(time)).toEqual({})
+    for (const time of ['', '07:00', '14:00', '19:00']) {
+      expect(timeErrors(time)).toEqual({
+        scheduledTime: 'Choose a start time from 8:00 AM to 1:00 PM.',
+      })
+    }
+  })
 })
 
 describe('toCreateBookingInput', () => {

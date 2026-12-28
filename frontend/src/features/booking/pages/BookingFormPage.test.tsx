@@ -106,8 +106,11 @@ async function openBookingPage() {
   return { address, person: userEvent.setup() }
 }
 
+// The address suggestions, not the options of the start time dropdown.
 const optionTexts = async () =>
-  (await screen.findAllByRole('option')).map((option) => option.textContent)
+  within(await screen.findByRole('listbox'))
+    .getAllByRole('option')
+    .map((option) => option.textContent)
 
 describe('booking page address field', () => {
   beforeEach(() => {
@@ -149,7 +152,7 @@ describe('booking page address field', () => {
     const { address, person } = await openBookingPage()
 
     await person.type(address, 'Cabin')
-    await screen.findAllByRole('option')
+    await screen.findByRole('listbox')
     await person.keyboard('{ArrowDown}{ArrowDown}{Enter}')
 
     expect(address.value).toBe('Cabinet, Cabadbaran City, Agusan del Norte')
@@ -195,7 +198,7 @@ describe('booking page address field', () => {
     expect(address.value).toBe('Cabintan, Ormoc City, Leyte')
 
     await person.type(screen.getByLabelText('Date'), '2027-01-05')
-    await person.type(screen.getByLabelText('Start time'), '08:00')
+    await person.selectOptions(screen.getByLabelText('Start time'), '1:00 PM')
     await person.click(screen.getByRole('radio', { name: /Full payment/ }))
     await person.upload(
       screen.getByLabelText('InstaPay receipt screenshot'),
@@ -207,6 +210,7 @@ describe('booking page address field', () => {
     await screen.findByText('Booking sent')
     expect(sentBooking).toMatchObject({
       trailId: 'trl_sulfatara',
+      scheduledTime: '13:00',
       ownerDetails: { address: 'Cabintan, Ormoc City, Leyte' },
       additionalParticipants: [
         {

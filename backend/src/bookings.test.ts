@@ -419,6 +419,30 @@ describe("Booking at least a day ahead", () => {
   });
 });
 
+describe("Trek start hours", () => {
+  const reschedule = (scheduledTime: string) => request(app).post("/api/v1/bookings/booking-1/reschedule").set("Authorization", "Bearer token").send({ scheduledDate: "2026-11-21", scheduledTime });
+  const outsideHours = expect.objectContaining({ field: "scheduledTime", code: "TIME_OUTSIDE_HOURS" });
+
+  it.each(["08:00", "10:30", "13:00"])("accepts a booking that starts at %s", async (scheduledTime) => {
+    tx.booking.create.mockResolvedValue(booking({ scheduledTime }) as never);
+    expect((await postBooking({ ...createBody(), scheduledTime })).status).toBe(201);
+  });
+
+  it.each(["00:00", "07:59", "13:01", "14:00", "19:00"])("refuses a booking that starts at %s", async (scheduledTime) => {
+    const response = await postBooking({ ...createBody(), scheduledTime });
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toEqual([outsideHours]);
+    expect(tx.booking.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses rescheduling to the afternoon and leaves the booking unchanged", async () => {
+    const response = await reschedule("14:00");
+    expect(response.status).toBe(422);
+    expect(response.body.error.details).toEqual([outsideHours]);
+    expect(tx.booking.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe("Cancelling a booking", () => {
   const cancel = (id = "booking-1") => request(app).post(`/api/v1/bookings/${id}/cancel`).set("Authorization", "Bearer token");
   const current = (state: Record<string, unknown>) => tx.booking.findFirst.mockResolvedValueOnce(state as never);

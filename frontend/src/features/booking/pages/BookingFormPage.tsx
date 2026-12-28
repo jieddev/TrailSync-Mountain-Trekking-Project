@@ -21,6 +21,7 @@ import InstapayPaymentPanel from '../components/InstapayPaymentPanel'
 import NoGuidesNotice from '../components/NoGuidesNotice'
 import ReceiptUploadField from '../components/ReceiptUploadField'
 import PageHeader from '../components/PageHeader'
+import StartTimeField from '../components/StartTimeField'
 import StatusCard from '../components/StatusCard'
 import TrailOverviewDetails from '../components/TrailOverviewDetails'
 import TrailPhoto from '../components/TrailPhoto'
@@ -330,16 +331,11 @@ export default function BookingFormPage() {
                 type="date"
                 value={values.scheduledDate}
               />
-              <AuthFormField
-                autoComplete="off"
+              <StartTimeField
                 error={errors.scheduledTime}
                 id="scheduledTime"
                 label="Start time"
-                name="scheduledTime"
-                onChange={(event) =>
-                  setField('scheduledTime', event.target.value)
-                }
-                type="time"
+                onChange={(startTime) => setField('scheduledTime', startTime)}
                 value={values.scheduledTime}
               />
             </div>

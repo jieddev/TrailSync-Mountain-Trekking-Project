@@ -409,7 +409,7 @@ The `booking` JSON:
 ```
 
 - `trailId` must be an active catalog trail.
-- `scheduledDate` is `YYYY-MM-DD`; `scheduledTime` is 24-hour `HH:mm`.
+- `scheduledDate` is `YYYY-MM-DD`; `scheduledTime` is 24-hour `HH:mm`, from `08:00` to `13:00` inclusive on every trail, so groups are not on the trail after dark; any other time is `TIME_OUTSIDE_HOURS`. The web app offers whole hours only.
 - The owner's name and age come from their profile; `ownerDetails` supplies only the address (a client-sent age is ignored). An account with no birthdate or saved age is refused with `PROFILE_AGE_MISSING` on field `ownerAge`.
 - The owner must be 18 or older (`MIN_BOOKING_OWNER_AGE`); a younger owner is `OWNER_UNDERAGE` (field `ownerAge`). Each additional participant must also be 18 or older (`MIN_PARTICIPANT_AGE`); a younger one is `PARTICIPANT_UNDERAGE` on `additionalParticipants.<i>.age`. Walk-ins added at check-in may be under 18.
 - `additionalParticipants` is optional, at most 4 people. Ages are positive integers; addresses are non-blank.
@@ -423,7 +423,7 @@ The `booking` JSON:
 
 `201` returns the booking with `PENDING_CONFIRMATION` / `PENDING_VERIFICATION`.
 
-`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `DATE_TOO_SOON` (`scheduledDate` is before `earliestBookingDate`, §3), `INVALID_TIME`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `REFERENCE_NUMBER_REQUIRED` (live payments only), `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 NO_GUIDES_ON_DUTY` (no guide is `AVAILABLE` or `ASSIGNED` right now, §6; checked before the trail closure), `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
+`422 VALIDATION_ERROR` detail codes: `REQUIRED`, `UNSUPPORTED_TRAIL`, `INVALID_DATE`, `DATE_TOO_SOON` (`scheduledDate` is before `earliestBookingDate`, §3), `INVALID_TIME`, `TIME_OUTSIDE_HOURS`, `INVALID_AGE`, `INVALID_TYPE`, `PARTICIPANT_LIMIT_EXCEEDED`, `OWNER_UNDERAGE`, `INVALID_PAYMENT_OPTION`, `RECEIPT_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `RECEIPT_TOO_LARGE`, `INVALID_REFERENCE_NUMBER`, `REFERENCE_NUMBER_REQUIRED` (live payments only), `WAIVER_NOT_ACCEPTED`, and `INVALID_JSON` (field `booking`). Other errors: `409 NO_GUIDES_ON_DUTY` (no guide is `AVAILABLE` or `ASSIGNED` right now, §6; checked before the trail closure), `409 TRAIL_RESTRICTED` (the trail is closed on `scheduledDate`, §8), `401`, `403 FORBIDDEN`, `404 PROFILE_NOT_FOUND`, `500`.
 
 ### `GET /api/v1/bookings`
 
@@ -441,7 +441,7 @@ Moves a `CONFIRMED` booking to a new date/time. **Role:** `HIKER` (owner).
 { "scheduledDate": "2026-11-21", "scheduledTime": "09:00" }
 ```
 
-`200` returns the same booking with the new schedule and `status: PENDING_CONFIRMATION`. Trail, participants, price, and the verified payment are kept; no new receipt is required. Errors: `422 VALIDATION_ERROR`, `404 BOOKING_NOT_FOUND`, `409 RESCHEDULE_NOT_ALLOWED` (not currently `CONFIRMED`), `422 DATE_TOO_SOON` detail (the new date is before `earliestBookingDate`), `409 TRAIL_RESTRICTED` (the booking's trail is closed on the new date), `401`, `403`, `500`.
+`200` returns the same booking with the new schedule and `status: PENDING_CONFIRMATION`. Trail, participants, price, and the verified payment are kept; no new receipt is required. Errors: `422 VALIDATION_ERROR`, `404 BOOKING_NOT_FOUND`, `409 RESCHEDULE_NOT_ALLOWED` (not currently `CONFIRMED`), `422 DATE_TOO_SOON` detail (the new date is before `earliestBookingDate`), `422 TIME_OUTSIDE_HOURS` detail (the new time is not from `08:00` to `13:00`), `409 TRAIL_RESTRICTED` (the booking's trail is closed on the new date), `401`, `403`, `500`.
 
 ### `POST /api/v1/bookings/:bookingId/cancel`
 
