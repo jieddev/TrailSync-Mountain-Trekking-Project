@@ -1,7 +1,7 @@
 // Must match CURRENT_TERMS_VERSION and CURRENT_WAIVER_VERSION in
 // backend/src/lib/agreements.ts; the API rejects any other version. Bump both
 // whenever the text of that agreement changes.
-export const TERMS_VERSION = '2026-12-27'
+export const TERMS_VERSION = '2026-12-28'
 export const WAIVER_VERSION = '2026-12-22'
 
 export type AgreementId = 'terms' | 'privacy' | 'waiver'
@@ -76,7 +76,7 @@ export const agreements: Record<AgreementId, Agreement> = {
       {
         heading: 'What we collect',
         paragraphs: [
-          'Account: your full name and email address.',
+          'Account: your full name, birthdate, and email address.',
           'Bookings: the name, age, and address of each participant, and an optional email for their certificate.',
           "During a trek: the location of the assigned guide's phone, which represents the group. TrailSync does not track each hiker's own device.",
           'Safety records: incident and SOS reports made during a trek.',

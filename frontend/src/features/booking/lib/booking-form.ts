@@ -4,9 +4,12 @@ import type {
   PaymentOption,
   ScheduleInput,
 } from '../../../lib/bookings-api'
+import { manilaTodayIso } from '../../../lib/manila-date'
 import type { Money, Trail } from '../../../lib/trails-api'
 import { type NamePartValues, validateNameParts } from '../../auth/validation'
 import { WAIVER_VERSION } from '../../legal/agreements'
+
+export { manilaTodayIso }
 
 // Form values stay as strings so inputs remain controlled; they are converted
 // to the API shape only on submit.
@@ -106,17 +109,6 @@ function isPositiveInteger(value: string) {
 // Optional email for a participant's certificate: blank, or address-shaped.
 export function isOptionalEmail(value: string) {
   return !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-}
-
-// Today's Asia/Manila date, used only to decide which actions to show; the API
-// enforces the check-in date itself.
-export function manilaTodayIso(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Manila',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
 }
 
 // earliestDate comes from the API (the trail's or booking's earliestBookingDate):

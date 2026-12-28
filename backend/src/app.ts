@@ -5,11 +5,12 @@ import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import { CURRENT_TERMS_VERSION } from "./lib/agreements.js";
 import { VERIFIED_WINDOW_MS } from "./lib/email-verification.js";
 import { httpLogger, logger, type AppLogger } from "./lib/logger.js";
+import { accountAge, ageOn, validBirthDate } from "./lib/birth-date.js";
 import { MIN_BOOKING_OWNER_AGE } from "./lib/package-policy.js";
 import { composeFullName, parseNameParts } from "./lib/person-name.js";
 import { prisma } from "./lib/prisma.js";
 import { isPrismaUniqueConstraintError } from "./lib/prisma-errors.js";
-import { asObject, validAge } from "./lib/validation.js";
+import { asObject } from "./lib/validation.js";
 import { bookingsRouter } from "./routes/bookings.js";
 import { coordinatorAnalyticsRouter } from "./routes/coordinator-analytics.js";
 import { coordinatorBookingsRouter } from "./routes/coordinator-bookings.js";
@@ -76,7 +77,7 @@ const requestId = (request: Request): string | undefined =>
 app.post("/users", requireFirebaseAuth, async (request, response) => {
   const log = requestLogger(request);
   const body = asObject(request.body);
-  const { age, acceptedTermsVersion } = body;
+  const { birthDate, acceptedTermsVersion } = body;
   const { authUser } = request as AuthenticatedRequest;
 
   // The name comes in parts; fullName is built here and never taken from the client.
@@ -90,14 +91,14 @@ app.post("/users", requireFirebaseAuth, async (request, response) => {
     return response.status(400).json({ message: name.error });
   }
 
-  if (!validAge(age) || age < MIN_BOOKING_OWNER_AGE) {
+  if (!validBirthDate(birthDate) || ageOn(birthDate) < MIN_BOOKING_OWNER_AGE) {
     log.warn(
       { requestId: requestId(request) },
-      "User profile creation rejected because age was missing or under the minimum",
+      "User profile creation rejected because the birthdate was missing, invalid or under the minimum age",
     );
 
     return response.status(400).json({
-      message: `age is required and must be a whole number of at least ${MIN_BOOKING_OWNER_AGE}.`,
+      message: `birthDate is required as a real YYYY-MM-DD date, and you must be ${MIN_BOOKING_OWNER_AGE} or older.`,
     });
   }
 
@@ -154,7 +155,7 @@ app.post("/users", requireFirebaseAuth, async (request, response) => {
           firebaseUid: authUser.firebaseUid,
           ...name.parts,
           fullName: composeFullName(name.parts),
-          age,
+          birthDate,
           email,
           termsAcceptedAt: new Date(),
           termsVersion: CURRENT_TERMS_VERSION,
@@ -221,6 +222,7 @@ app.get(["/users/me", "/api/v1/users/me"], requireFirebaseAuth, async (request, 
         lastName: true,
         suffix: true,
         email: true,
+        birthDate: true,
         age: true,
         role: true,
         deactivatedAt: true,
@@ -242,7 +244,7 @@ app.get(["/users/me", "/api/v1/users/me"], requireFirebaseAuth, async (request, 
       });
     }
 
-    const { deactivatedAt, ...profile } = user;
+    const { deactivatedAt, birthDate, ...profile } = user;
     if (deactivatedAt) {
       return response.status(403).json({
         error: {
@@ -253,7 +255,7 @@ app.get(["/users/me", "/api/v1/users/me"], requireFirebaseAuth, async (request, 
       });
     }
 
-    return response.status(200).json(profile);
+    return response.status(200).json({ ...profile, age: accountAge({ birthDate, age: profile.age }) });
   } catch (error) {
     log.error(
       { requestId: requestId(request), err: error },

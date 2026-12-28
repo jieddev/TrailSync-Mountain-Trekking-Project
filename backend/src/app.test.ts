@@ -71,7 +71,7 @@ describe('POST /users', () => {
         middleName: 'Santos',
         lastName: 'Dela  Cruz',
         suffix: 'Jr.',
-        age: 28,
+        birthDate: '1998-05-20',
         role: 'COORDINATOR',
         acceptedTermsVersion: CURRENT_TERMS_VERSION,
       });
@@ -86,7 +86,7 @@ describe('POST /users', () => {
         lastName: 'Dela Cruz',
         suffix: 'Jr.',
         fullName: 'Juan Santos Dela Cruz Jr.',
-        age: 28,
+        birthDate: '1998-05-20',
         termsAcceptedAt: expect.any(Date),
         termsVersion: CURRENT_TERMS_VERSION,
       },
@@ -147,7 +147,7 @@ describe('POST /users', () => {
     const response = await request(app)
       .post('/users')
       .set('Authorization', 'Bearer valid-token')
-      .send({ ...name, age: 28, acceptedTermsVersion: CURRENT_TERMS_VERSION });
+      .send({ ...name, birthDate: '1998-05-20', acceptedTermsVersion: CURRENT_TERMS_VERSION });
 
     expect(response.status).toBe(400);
     expect(response.body.message).toContain(message);
@@ -169,7 +169,7 @@ describe('POST /users', () => {
         middleName: '  ',
         lastName: 'Reyes',
         suffix: '',
-        age: 28,
+        birthDate: '1998-05-20',
         acceptedTermsVersion: CURRENT_TERMS_VERSION,
       });
 
@@ -187,10 +187,10 @@ describe('POST /users', () => {
 
   it.each([
     ['missing', undefined],
-    ['not a whole number', 28.5],
-    ['given as text', '28'],
-    ['under 18', 17],
-  ])('rejects a profile whose age is %s', async (_label, age) => {
+    ['not a real date', '2001-02-29'],
+    ['in the future', '2999-01-01'],
+    ['under 18', `${new Date().getUTCFullYear() - 17}-01-01`],
+  ])('rejects a profile whose birthdate is %s', async (_label, birthDate) => {
     verifyIdToken.mockResolvedValue({
       email: 'hiker@example.com',
       uid: 'firebase-hiker-uid',
@@ -199,7 +199,7 @@ describe('POST /users', () => {
     const response = await request(app)
       .post('/users')
       .set('Authorization', 'Bearer valid-token')
-      .send({ firstName: 'Trail', lastName: 'Hiker', age, acceptedTermsVersion: CURRENT_TERMS_VERSION });
+      .send({ firstName: 'Trail', lastName: 'Hiker', birthDate, acceptedTermsVersion: CURRENT_TERMS_VERSION });
 
     expect(response.status).toBe(400);
     expect(createUser).not.toHaveBeenCalled();
@@ -217,7 +217,7 @@ describe('POST /users', () => {
     const response = await request(app)
       .post('/users')
       .set('Authorization', 'Bearer valid-token')
-      .send({ firstName: 'Trail', lastName: 'Hiker', age: 28, acceptedTermsVersion });
+      .send({ firstName: 'Trail', lastName: 'Hiker', birthDate: '1998-05-20', acceptedTermsVersion });
 
     expect(response.status).toBe(400);
     expect(createUser).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('POST /users', () => {
       .send({
         firstName: 'Trail',
         lastName: 'Hiker',
-        age: 28,
+        birthDate: '1998-05-20',
         acceptedTermsVersion: CURRENT_TERMS_VERSION,
       });
 
@@ -253,7 +253,7 @@ describe('POST /users', () => {
     const response = await request(app)
       .post('/users')
       .set('Authorization', 'Bearer valid-token')
-      .send({ firstName: 'Trail', lastName: 'Hiker', age: 28, acceptedTermsVersion: CURRENT_TERMS_VERSION });
+      .send({ firstName: 'Trail', lastName: 'Hiker', birthDate: '1998-05-20', acceptedTermsVersion: CURRENT_TERMS_VERSION });
 
     expect(response.status).toBe(201);
     expect(findVerification).toHaveBeenCalledWith({ where: { email: 'hiker@example.com' } });
@@ -277,7 +277,7 @@ describe('POST /users', () => {
     const response = await request(app)
       .post('/users')
       .set('Authorization', 'Bearer valid-token')
-      .send({ firstName: 'Trail', lastName: 'Hiker', age: 28, acceptedTermsVersion: CURRENT_TERMS_VERSION });
+      .send({ firstName: 'Trail', lastName: 'Hiker', birthDate: '1998-05-20', acceptedTermsVersion: CURRENT_TERMS_VERSION });
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe('EMAIL_NOT_VERIFIED');
@@ -337,6 +337,7 @@ describe('GET /users/me', () => {
         lastName: true,
         suffix: true,
         email: true,
+        birthDate: true,
         age: true,
         role: true,
         deactivatedAt: true,

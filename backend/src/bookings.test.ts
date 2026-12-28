@@ -165,7 +165,15 @@ describe("Booking Foundation", () => {
     expect((tx.booking.create.mock.calls[0]![0] as any).data.participants.create[0]).toMatchObject({ kind: "BOOKING_OWNER", age: 28 });
   });
 
-  it("refuses an account with no saved age", async () => {
+  it("works out the owner's age from their birthdate", async () => {
+    tx.booking.create.mockResolvedValue(booking() as never);
+    const birthYear = new Date().getUTCFullYear() - 40;
+    userLookup.mockResolvedValue({ ...owner, birthDate: `${birthYear}-01-01`, age: null } as never);
+    expect((await postBooking(createBody())).status).toBe(201);
+    expect((tx.booking.create.mock.calls[0]![0] as any).data.participants.create[0]).toMatchObject({ kind: "BOOKING_OWNER", age: 40 });
+  });
+
+  it("refuses an account with no birthdate or saved age", async () => {
     userLookup.mockResolvedValue({ ...owner, age: null } as never);
     const response = await postBooking({ ...createBody(), ownerDetails: { age: 30, address: "Ormoc City" } });
     expect(response.status).toBe(422);

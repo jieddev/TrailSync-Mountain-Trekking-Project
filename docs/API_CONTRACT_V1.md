@@ -138,8 +138,8 @@ Creates the TrailSync profile for the verified Firebase account. **Auth:** Beare
   "middleName": "Santos",
   "lastName": "Dela Cruz",
   "suffix": "Jr.",
-  "age": 28,
-  "acceptedTermsVersion": "2026-10-30"
+  "birthDate": "1998-05-20",
+  "acceptedTermsVersion": "2026-12-28"
 }
 ```
 
@@ -151,7 +151,7 @@ The name comes in parts:
 - Each part is trimmed and its inner spaces collapsed.
 - The server builds `fullName` from the parts present, in order: `"Juan Santos Dela Cruz Jr."`. A `fullName` in the body is ignored. Every other endpoint keeps showing `fullName`.
 
-`age` is a whole number of at least 18 (`MIN_BOOKING_OWNER_AGE`). It is saved on the profile and used as the owner's age on their bookings.
+`birthDate` is a real `YYYY-MM-DD` date, not in the future and at most 120 years ago. The person must be 18 or older today in Asia/Manila (`MIN_BOOKING_OWNER_AGE`). It is saved on the profile, and the owner's age on a booking is worked out from it when they book.
 
 `acceptedTermsVersion` must equal the current Terms of Use and Privacy Policy version (`backend/src/lib/agreements.ts`). The server stores it with the acceptance time as `termsVersion` / `termsAcceptedAt`.
 
@@ -159,7 +159,7 @@ The name comes in parts:
 | ------ | ----------------------------------------------------------------- |
 | `400`  | `{ "message": "firstName is required and must be a non-empty string." }`; likewise for `lastName` |
 | `400`  | A name part is too long, or `middleName` / `suffix` is not a string |
-| `400`  | `age` missing, not a whole number, or under 18                    |
+| `400`  | `birthDate` missing, not a valid birthdate, or under 18           |
 | `400`  | Current terms not accepted (`acceptedTermsVersion` missing or outdated) |
 | `400`  | Verified account has no email                                     |
 | `401`  | `UNAUTHORIZED`                                                    |
@@ -188,7 +188,7 @@ Returns the caller's profile. **Auth:** Bearer token. **Role:** any. (Also serve
 
 `firstName`, `middleName`, `lastName` and `suffix` are `null` for accounts made before sign-up asked for name parts, and for guides; those accounts have only `fullName`.
 
-`age` is `null` for accounts made before registration asked for it; those accounts cannot book.
+`age` is worked out from the birthdate, which is not returned. Accounts made when sign-up asked for an age keep that saved age. It is `null` for accounts with neither; those accounts cannot book.
 
 Errors: `401 UNAUTHORIZED`, `403 ACCOUNT_DEACTIVATED` (a coordinator deactivated the account), `404 PROFILE_NOT_FOUND` (valid Firebase account without a TrailSync profile), `500 INTERNAL_SERVER_ERROR`.
 
@@ -392,7 +392,7 @@ The `booking` JSON:
 
 - `trailId` must be an active catalog trail.
 - `scheduledDate` is `YYYY-MM-DD`; `scheduledTime` is 24-hour `HH:mm`.
-- The owner's name and age come from their profile; `ownerDetails` supplies only the address (a client-sent age is ignored). An account with no saved age (made before registration asked for it) is refused with `PROFILE_AGE_MISSING` on field `ownerAge`.
+- The owner's name and age come from their profile; `ownerDetails` supplies only the address (a client-sent age is ignored). An account with no birthdate or saved age is refused with `PROFILE_AGE_MISSING` on field `ownerAge`.
 - The owner must be 18 or older (`MIN_BOOKING_OWNER_AGE`); a younger owner is `OWNER_UNDERAGE` (field `ownerAge`). Each additional participant must also be 18 or older (`MIN_PARTICIPANT_AGE`); a younger one is `PARTICIPANT_UNDERAGE` on `additionalParticipants.<i>.age`. Walk-ins added at check-in may be under 18.
 - `additionalParticipants` is optional, at most 4 people. Ages are positive integers; addresses are non-blank.
 - Each additional participant's `firstName` and `lastName` are required; `middleName` and `suffix` are optional. The limits are the same as at sign-up (50 characters, suffix 10). Errors are `REQUIRED`, `TOO_LONG` or `INVALID_TYPE` on `additionalParticipants.<i>.firstName` and so on. The server builds the participant's `name` in the response from these parts. A single `name` is still accepted when neither `firstName` nor `lastName` is sent, for pages opened before this change.

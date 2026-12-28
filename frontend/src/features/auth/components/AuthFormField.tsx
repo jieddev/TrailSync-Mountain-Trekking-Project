@@ -7,6 +7,7 @@ type AuthFormFieldProps = {
   id: string
   inputMode?: 'numeric'
   label: string
+  max?: string
   min?: string
   name: string
   onBlur?: FocusEventHandler<HTMLInputElement>
@@ -26,6 +27,7 @@ export default function AuthFormField({
   id,
   inputMode,
   label,
+  max,
   min,
   name,
   onBlur,
@@ -57,6 +59,7 @@ export default function AuthFormField({
           className={`block w-full rounded-xl border border-[#c8d7cf] bg-white px-4 py-3 text-[#173a2e] outline-none transition placeholder:text-[#83958c] focus:border-[#008755] focus:ring-2 focus:ring-[#008755]/15 read-only:bg-[#f3f6f2] read-only:text-[#52675e] ${trailingAction ? 'pr-12' : ''}`}
           id={id}
           inputMode={inputMode}
+          max={max}
           min={min}
           name={name}
           onBlur={onBlur}

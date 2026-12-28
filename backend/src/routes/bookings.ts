@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { CURRENT_WAIVER_VERSION } from "../lib/agreements.js";
+import { accountAge } from "../lib/birth-date.js";
 import { guidesOnDuty } from "../lib/guide-queue.js";
 import { fail, type ErrorDetail as Details } from "../lib/http-errors.js";
 import { bookingInclude, bookingResponse, withTrailRestriction, withTrailRestrictions } from "../lib/booking-representation.js";
@@ -54,7 +55,7 @@ async function currentProfile(request: AuthenticatedRequest) {
   if (!request.authUser) return { error: "UNAUTHORIZED" as const };
   const user = await prisma.user.findUnique({
     where: { firebaseUid: request.authUser.firebaseUid },
-    select: { id: true, fullName: true, firstName: true, middleName: true, lastName: true, suffix: true, email: true, age: true, role: true },
+    select: { id: true, fullName: true, firstName: true, middleName: true, lastName: true, suffix: true, email: true, birthDate: true, age: true, role: true },
   });
   return user ?? { error: "PROFILE_NOT_FOUND" as const };
 }
@@ -110,8 +111,8 @@ bookingsRouter.post("/", receiptUpload, async (request, response) => {
     if (!nonblank(body.trailId)) details.push({ field: "trailId", code: "REQUIRED", message: "Select a trail." });
     details.push(...validateSchedule(body));
     const ownerDetails = body.ownerDetails && typeof body.ownerDetails === "object" && !Array.isArray(body.ownerDetails) ? body.ownerDetails as Record<string, unknown> : {};
-    // The owner's age is the one saved at registration; a client-sent age is ignored.
-    const ownerAge = profile.age;
+    // The owner's age comes from their account; a client-sent age is ignored.
+    const ownerAge = accountAge(profile);
     if (ownerAge === null) details.push({ field: "ownerAge", code: "PROFILE_AGE_MISSING", message: "Your account has no age saved, so it can't book yet. Contact the tourism office to add it." });
     else if (ownerAge < MIN_BOOKING_OWNER_AGE) details.push({ field: "ownerAge", code: "OWNER_UNDERAGE", message: `The person booking must be ${MIN_BOOKING_OWNER_AGE} or older.` });
     if (!nonblank(ownerDetails.address)) details.push({ field: "ownerDetails.address", code: "REQUIRED", message: "Address is required." });

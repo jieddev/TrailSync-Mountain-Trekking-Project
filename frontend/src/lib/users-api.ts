@@ -4,7 +4,8 @@ export { ApiError }
 
 type CreateUserInput = {
   acceptedTermsVersion: string
-  age: number
+  // YYYY-MM-DD.
+  birthDate: string
   firstName: string
   // Blank is saved as no middle name / no suffix.
   middleName: string
@@ -23,7 +24,8 @@ export type CurrentUserProfile = {
   lastName: string | null
   suffix: string | null
   email: string
-  // Null for accounts made before registration asked for it; they cannot book.
+  // Worked out from the birthdate. Null for accounts with no birthdate or saved
+  // age; they cannot book.
   age: number | null
   role: string
 }
