@@ -977,7 +977,7 @@ Errors: `422 VALIDATION_ERROR` (`INVALID_LOCATION`, `INVALID_DATE`, `INVALID_NOT
 
 ## 11. Groups on the trail and trek photos
 
-Guides' positions are **not tracked**: the guide app sends a location only with an SOS (§10) and as the geotag of a trek photo, and the coordinator's "On the trail" page shows which groups are trekking and when each started, beside the trail routes. Instead, the guide takes photos during the trek. The app keeps them on the phone with the moment and the place (the phone's GPS fix) each was taken, and uploads them one by one once the trek is `COMPLETED` and the phone is online. Coordinators view them on the completed booking.
+Guides' positions are **not tracked**: the guide app sends a location only with an SOS (§10) and as the geotag of a trek photo, and the coordinator's "On the trail" page shows which groups are trekking and when each started, beside the trail routes. Instead, the guide takes photos during the trek. The app keeps them on the phone with the moment and the place (the phone's GPS fix) each was taken, and uploads them one by one once the trek is `COMPLETED` and the phone is online. Coordinators view them on the completed booking, and the guide on their own completed trek in the app.
 
 ### `GET /api/v1/coordinator/live-treks`
 
@@ -1027,6 +1027,14 @@ A trek holds at most **10** photos. Photos are optional; a trek can be completed
 - **Safe to retry.** `201` returns the new photo. Sending a `clientId` already stored for the booking returns `200` with that photo and stores nothing, even when the trek is at its limit.
 
 Errors: `422 VALIDATION_ERROR` (`PHOTO_REQUIRED`, `UNSUPPORTED_FILE_TYPE`, `PHOTO_TOO_LARGE`, `UNEXPECTED_FILE`, `INVALID_CLIENT_ID`, `INVALID_DATE`, `INVALID_LOCATION`), `409 TREK_NOT_COMPLETED`, `409 PHOTO_LIMIT_REACHED` (the app stops uploading the rest), `404 BOOKING_NOT_FOUND` (also for another guide's booking), `401`, `403`, `500`.
+
+### `GET /api/v1/guides/me/hike-requests/:bookingId/photos`
+
+**Role:** `GUIDE`, for their own booking. Returns `{ "items": [...] }`, the trek's uploaded photos in the order they were taken. Each also has the `clientId` it was uploaded with, so the app can match it to the copy on the phone. Errors: `404 BOOKING_NOT_FOUND` (also for another guide's booking), `401`, `403`, `500`.
+
+### `GET /api/v1/guides/me/hike-requests/:bookingId/photos/:photoId/file`
+
+**Role:** `GUIDE`, for their own booking. Returns the image with its type and `Cache-Control: private, no-store`; the app keeps its own copy until the guide signs out. Errors: `404 PHOTO_NOT_FOUND` (also for another guide's booking), `401`, `403`, `500`.
 
 ### `GET /api/v1/coordinator/bookings/:bookingId/photos`
 
