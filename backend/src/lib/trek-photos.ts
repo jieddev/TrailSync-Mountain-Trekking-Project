@@ -10,7 +10,7 @@ import { detectImageType, sendImage } from "./receipt-upload.js";
 // Trek photos (API_CONTRACT_V1.md §11). The guide takes photos during the trek;
 // the app keeps them on the phone and uploads them one by one once the trek is
 // completed and it has a connection. Coordinators view them on the completed
-// booking.
+// booking, and the guide on their own completed trek in the app.
 
 export const MAX_PHOTOS_PER_TREK = 10;
 // The app shrinks photos to about 1600 px (a few hundred KB) before uploading.
@@ -194,9 +194,22 @@ export async function listPhotos(bookingId: string) {
   return booking ? booking.photos.map(photoResponse) : null;
 }
 
-export async function sendPhotoFile(response: Response, bookingId: string, photoId: string) {
+// The guide's own trek's photos, in the order they were taken; null for an
+// unknown booking or another guide's. clientId lets the app match each photo to
+// the copy it keeps on the phone.
+export async function listGuidePhotos(guideId: string, bookingId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { guideId: true, photos: { select: { ...photoSelect, clientId: true }, orderBy: [{ takenAt: "asc" }, { id: "asc" }] } },
+  });
+  if (!booking || booking.guideId !== guideId) return null;
+  return booking.photos.map((photo) => ({ ...photoResponse(photo), clientId: photo.clientId }));
+}
+
+// With a guideId, only a photo of that guide's own booking is found.
+export async function sendPhotoFile(response: Response, bookingId: string, photoId: string, guideId?: string) {
   const photo = await prisma.trekPhoto.findFirst({
-    where: { id: photoId, bookingId },
+    where: { id: photoId, bookingId, ...(guideId === undefined ? {} : { booking: { guideId } }) },
     select: { mimeType: true, file: { select: { data: true } } },
   });
   if (!photo?.file) return fail(response, 404, "PHOTO_NOT_FOUND", "Photo was not found.");

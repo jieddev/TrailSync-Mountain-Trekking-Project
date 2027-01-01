@@ -10,7 +10,7 @@ import { guideResponse, guideSelect } from "../lib/guide-representation.js";
 import { fail } from "../lib/http-errors.js";
 import { incidentResponse, latestIncident, parseSos, raiseSos } from "../lib/incidents.js";
 import { prisma } from "../lib/prisma.js";
-import { parsePhotoSubmission, photoResponse, photoUpload, recordPhoto } from "../lib/trek-photos.js";
+import { listGuidePhotos, parsePhotoSubmission, photoResponse, photoUpload, recordPhoto, sendPhotoFile } from "../lib/trek-photos.js";
 import { asObject } from "../lib/validation.js";
 import { requireFirebaseAuth } from "../middleware/require-firebase-auth.js";
 import { requireRole, type RoleRequest } from "../middleware/require-role.js";
@@ -156,6 +156,32 @@ guidesRouter.post("/me/hike-requests/:bookingId/photos", photoUpload, async (req
   } catch (error) {
     request.log?.error({ requestId: request.id, err: error }, "Guide trek photo upload failed");
     return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not upload the photo.");
+  }
+});
+
+// The photos already uploaded for the guide's own trek, so the app can show them
+// on the completed trek.
+guidesRouter.get("/me/hike-requests/:bookingId/photos", async (request, response) => {
+  try {
+    const guide = await currentGuide(request, response);
+    if (!guide) return;
+    const items = await listGuidePhotos(guide.id, String(request.params.bookingId));
+    if (!items) return refuse(response, "BOOKING_NOT_FOUND");
+    return response.status(200).json({ items });
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Guide trek photo list failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the trek photos.");
+  }
+});
+
+guidesRouter.get("/me/hike-requests/:bookingId/photos/:photoId/file", async (request, response) => {
+  try {
+    const guide = await currentGuide(request, response);
+    if (!guide) return;
+    return await sendPhotoFile(response, String(request.params.bookingId), String(request.params.photoId), guide.id);
+  } catch (error) {
+    request.log?.error({ requestId: request.id, err: error }, "Guide trek photo lookup failed");
+    return fail(response, 500, "INTERNAL_SERVER_ERROR", "Could not retrieve the photo.");
   }
 });
 

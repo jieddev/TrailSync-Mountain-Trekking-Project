@@ -188,6 +188,53 @@ describe("Guide uploads a trek photo", () => {
   });
 });
 
+describe("Guide views their own trek photos", () => {
+  it("lists the trek's photos with the app's id for each", async () => {
+    findBooking.mockResolvedValueOnce({ guideId: "g-juan", photos: [storedPhoto({ clientId })] } as never);
+    const response = await get(uploadPath);
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([{
+      id: "photo-1",
+      clientId,
+      takenAt: "2026-11-01T02:15:30.000Z",
+      location: { latitude: 11.0812, longitude: 124.7301, accuracyM: 8, distanceFromStartM: 1840 },
+      sizeBytes: JPEG.length,
+      createdAt: now.toISOString(),
+    }]);
+  });
+
+  it("hides another guide's booking and an unknown one", async () => {
+    findBooking.mockResolvedValueOnce({ guideId: "g-pedro", photos: [storedPhoto({ clientId })] } as never);
+    const other = await get(uploadPath);
+    expect(other.status).toBe(404);
+    expect(other.body.error.code).toBe("BOOKING_NOT_FOUND");
+    findBooking.mockResolvedValueOnce(null);
+    expect((await get(uploadPath)).status).toBe(404);
+  });
+
+  it("sends the image only from the guide's own booking", async () => {
+    findPhotoFile.mockResolvedValueOnce({ mimeType: "image/jpeg", file: { data: new Uint8Array(JPEG) } } as never);
+    const response = await get(`${uploadPath}/photo-1/file`);
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toBe("image/jpeg");
+    expect(response.headers["cache-control"]).toBe("private, no-store");
+    expect(findPhotoFile).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "photo-1", bookingId: "booking-1", booking: { guideId: "g-juan" } },
+    }));
+
+    findPhotoFile.mockResolvedValueOnce(null);
+    expect((await get(`${uploadPath}/photo-1/file`)).body.error.code).toBe("PHOTO_NOT_FOUND");
+  });
+
+  it("is only for guides", async () => {
+    userLookup.mockResolvedValue(coordinator as never);
+    expect((await get(uploadPath)).status).toBe(403);
+    expect((await get(`${uploadPath}/photo-1/file`)).status).toBe(403);
+    expect(findBooking).not.toHaveBeenCalled();
+    expect(findPhotoFile).not.toHaveBeenCalled();
+  });
+});
+
 describe("Coordinator views trek photos", () => {
   beforeEach(() => {
     userLookup.mockResolvedValue(coordinator as never);
